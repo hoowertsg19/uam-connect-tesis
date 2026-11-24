@@ -1,0 +1,30 @@
+{
+  admin off
+  auto_https disable_redirects
+}
+https://localhost:8443 {
+  tls internal
+  encode gzip
+  header {
+    X-Content-Type-Options nosniff
+    Referrer-Policy no-referrer
+    -Server
+  }
+  handle /api/* {
+    reverse_proxy backend:5000
+  }
+  redir /__mail /__mail/ 308
+  handle /__mail/* {
+    reverse_proxy mailpit:8025
+  }
+  @future path /app /app/*
+  handle @future {
+    respond "Canal Flutter Web fuera de esta aceptación" 404
+  }
+  handle {
+    reverse_proxy web-admin:3000
+  }
+}
+http://127.0.0.1:8080 {
+  respond /health "ok" 200
+}

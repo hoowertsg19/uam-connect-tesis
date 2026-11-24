@@ -1,0 +1,24 @@
+"use strict";
+// Fallos reversibles sólo en las instancias existentes del staging sintético.
+const https=require('node:https'),fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto'),cp=require('node:child_process');
+const {model,validate,docker}=require('./staging-config.cjs');const {request}=require('./staging-verify.cjs');
+const project='uam-staging-slice4',sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const ensure=(x,m)=>{if(!x)throw Error(m)};
+async function main(envfile,fixtureFile,output) {
+ ensure(validate(model(envfile,project)).configurationReady,'CONFIG_GUARD');const file=path.resolve(output);cp.execFileSync('git',['check-ignore','--quiet','--',file]);ensure(!fs.existsSync(file),'NEW_EVIDENCE_REQUIRED');const fixtures=JSON.parse(fs.readFileSync(fixtureFile));ensure(/^s5-[a-f0-9]{8}$/.test(fixtures.prefix),'FIXTURE_GUARD');
+ const id=s=>{const x=docker(['ps','-q','--filter','label=com.docker.compose.project='+project,'--filter','label=com.docker.compose.service='+s]).trim().split(/\s+/).filter(Boolean);ensure(x.length===1,'RUNNING_SERVICE_GUARD');return x[0]};
+ const api=id('backend'),worker=id('worker'),db=id('db'),caddy=id('caddy'),ca=docker(['exec',caddy,'cat','/data/caddy/pki/authorities/local/root.crt']);
+ const boundedRequest=(url,headers)=>new Promise((resolve,reject)=>{const started=Date.now();const q=https.request(url,{ca,family:4,headers,timeout:25000},r=>{r.resume();r.on('end',()=>resolve({status:r.statusCode,ms:Date.now()-started}));});q.on('timeout',()=>q.destroy(Error('DEPENDENCY_TIMEOUT_25S')));q.on('error',reject);q.end();});
+ const checks=[],timeline=[],save=()=>fs.writeFileSync(file,JSON.stringify({project,checks,timeline,externalAlertReceiver:'NOT_CONFIGURED'},null,2),{mode:0o600});
+ const add=(code,ok,details)=>{checks.push({code,ok:!!ok,...(details?{details}:{})});timeline.push({code,at:new Date().toISOString()});save();ensure(ok,code)};
+ const remote=code=>JSON.parse(docker(['exec','-i',api,'node'],"if(process.env.STAGING_SYNTHETIC_ONLY!=='true')throw Error('GUARD');const db=require('./src/config/prisma');(async()=>{const result=await(async()=>{"+code+"})();console.log(JSON.stringify(result));await db.$disconnect();})().catch(()=>process.exit(1));"));
+ let messageId;
+ try {
+  docker(['stop','--time','70',worker]);const user=fixtures.accounts.s1;const key='FAULT_S5:'+crypto.randomUUID();messageId=remote("const u=await db.user.findUnique({where:{id:"+JSON.stringify(user.id)+"}});if(!u.email.startsWith("+JSON.stringify(fixtures.prefix)+"))throw Error('USER_GUARD');const r=await db.$transaction(tx=>require('./src/services/notificationOutboxService').enqueueNotification(tx,{eventKey:"+JSON.stringify(key)+",userId:u.id,type:'GENERIC',message:'Aviso ficticio durante parada de worker',sendEmail:true}));return r.emailRecord.id;");
+  const status=()=>remote('return (await db.notification.findUnique({where:{id:'+JSON.stringify(messageId)+'}})).deliveryStatus;');add('B15_QUEUE_SURVIVES_WORKER_STOP',status()==='PENDING');docker(['start',worker]);let sent=false;for(let n=0;n<20;n++){if(status()==='SENT'){sent=true;break}await sleep(500)}add('B15_QUEUE_RECOVERS_ON_RESTART',sent);
+  docker(['stop','--time','10',db]);const ready=await request('https://localhost:8443/api/ready',ca),health=await request('https://localhost:8443/api/health',ca);add('B15_READY_503_LIVENESS_200',ready.status===503&&health.status===200,{ready:ready.status,liveness:health.status});const protectedResponse=await boundedRequest('https://localhost:8443/api/notifications',{Authorization:'Bearer '+user.token});add('B15_AUTH_DEPENDENCY_FAILS_CLOSED',protectedResponse.status===503,protectedResponse);
+  let unhealthy=false;for(let n=0;n<15;n++){const row=JSON.parse(docker(['exec',worker,'cat','/data/journal/notification-worker.json']));if(row.healthy===false){unhealthy=true;break}await sleep(500)}add('B15_HEARTBEAT_DETECTS_DATABASE_FAILURE',unhealthy);docker(['start',db]);let recovered=false;for(let n=0;n<45;n++){const r=await request('https://localhost:8443/api/ready',ca);const row=JSON.parse(docker(['exec',worker,'cat','/data/journal/notification-worker.json']));if(r.status===200&&row.healthy===true){recovered=true;break}await sleep(1000)}add('B15_READY_AND_WORKER_RECOVER',recovered);const again=await request('https://localhost:8443/api/notifications',ca,{headers:{Authorization:'Bearer '+user.token}});add('B15_SESSION_RECOVERS_WITHOUT_NEW_LOGIN',again.status===200);
+ } finally {docker(['start',db,worker]);save();}
+ console.log(JSON.stringify({passed:checks.every(c=>c.ok),checks:checks.length,externalAlertReceiver:'BLOCKED'}));
+}
+if(require.main===module)main(process.argv[2],process.argv[3],process.argv[4]).catch(()=>{console.error('SYNTHETIC_FAULT_ACCEPTANCE_FAILED: see sanitized evidence');process.exitCode=2});

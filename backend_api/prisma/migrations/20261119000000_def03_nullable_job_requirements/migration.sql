@@ -1,0 +1,3 @@
+ALTER TABLE "Job"
+  ALTER COLUMN "requirements" DROP NOT NULL,
+  ALTER COLUMN "requirements" DROP DEFAULT;

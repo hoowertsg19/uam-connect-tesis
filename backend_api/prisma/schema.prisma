@@ -1,0 +1,876 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ─── Catálogos (Anexo D, Tabla D17) ──────────────────────────────────────────
+
+enum Role {
+  ADMIN
+  STUDENT
+  ALUMNI
+  COMPANY
+}
+
+enum ApprovalStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum AcademicStatus {
+  STUDENT
+  ALUMNI
+}
+
+enum JobStatus {
+  DRAFT
+  PENDING_APPROVAL
+  OPEN
+  PAUSED
+  CLOSED
+  ARCHIVED
+  REJECTED
+}
+
+enum JobModality {
+  ON_SITE
+  HYBRID
+  REMOTE
+}
+
+enum OpportunityType {
+  VACANCY
+  INTERNSHIP
+}
+
+/// RN-05 / Figura 5: PENDING (Recibida) → REVIEWING → ACCEPTED | REJECTED;
+/// WITHDRAWN solo desde PENDING. No existe INTERVIEW.
+enum ApplicationStatus {
+  PENDING
+  REVIEWING
+  ACCEPTED
+  REJECTED
+  WITHDRAWN
+}
+
+/// Catálogo cerrado de 15 eventos auditables (Tabla C4).
+enum AuditEventType {
+  EV_APP_01 // Postulación recibida
+  EV_APP_02 // Cambio de estado por la empresa
+  EV_APP_03 // Retiro definitivo por el participante
+  EV_APP_04 // Sustitución de CV mientras está Recibida
+  EV_JOB_01 // Borrador creado
+  EV_JOB_02 // Enviada a aprobación
+  EV_JOB_03 // Decisión del coordinador (aprobada / rechazada)
+  EV_JOB_04 // Versión publicada
+  EV_JOB_05 // Cambio material iniciado (pausa por revisión)
+  EV_JOB_06 // Pausada / reanudada
+  EV_JOB_07 // Cerrada / archivada
+  EV_JOB_08 // Cambio material reenviado a aprobación
+  EV_ID_01 // Verificación de titularidad estudiantil
+  EV_ID_02 // Decisión sobre egresado
+  EV_CO_01 // Decisión sobre empresa
+}
+
+// ─── Identidad ───────────────────────────────────────────────────────────────
+
+model User {
+  id                 String         @id @default(uuid())
+  email              String         @unique
+  passwordHash       String
+  role               Role
+  mustChangePassword Boolean        @default(false)
+  profilePictureUrl  String?
+  /// ALUMNI nace PENDING hasta decisión del coordinador (RN-03).
+  approvalStatus     ApprovalStatus @default(APPROVED)
+  /// Verificación de titularidad estudiantil (EV-ID-01).
+  verifiedAt         DateTime?
+  emailVerifiedAt    DateTime?
+  privacyConsentAt DateTime?
+  privacyConsentVersion String?
+  notificationPreferences Json @default("{}")
+  authVersion        Int @default(0)
+  institutionalExceptionApproved Boolean @default(false)
+  createdAt          DateTime       @default(now())
+  updatedAt          DateTime       @updatedAt
+
+  studentProfile      StudentProfile?
+  companyProfile      CompanyProfile?
+  companyIdentityRequests CompanyIdentityChange[] @relation("CompanyIdentityRequester")
+  companyIdentityDecisions CompanyIdentityChange[] @relation("CompanyIdentityResolver")
+  companyOperationEvents CompanyOperationEvent[]
+  adminProfile        AdminProfile?
+  activityLogs        ActivityLog[]
+  applications        Application[]
+  passwordResetTokens PasswordResetToken[]
+  authSessions        AuthSession[]
+  pushInstallations PushInstallation[]
+  notifications       Notification[]
+  savedJobs           SavedJob[]
+  followedCompanies   CompanyFollow[]
+  cvDocuments         CvDocument[]
+  alumniDecisions     ApprovalDecision[]   @relation("AlumniDecisionTarget")
+  employmentDecisions InternshipEmploymentRevision[]
+}
+
+model AuthSession {
+  id                String    @id @default(uuid())
+  userId            String
+  user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role              Role
+  authVersion       Int
+  createdAt         DateTime  @default(now())
+  absoluteExpiresAt DateTime
+  idleExpiresAt     DateTime
+  revokedAt         DateTime?
+  refreshTokens     AuthRefreshToken[]
+
+  @@index([userId])
+  @@index([absoluteExpiresAt])
+}
+
+model AuthRefreshToken {
+  tokenHash  String      @id @db.VarChar(64)
+  sessionId  String
+  session    AuthSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  createdAt  DateTime    @default(now())
+  consumedAt DateTime?
+
+  @@index([sessionId])
+}
+
+model Notification {
+  pushDeliveries PushDelivery[]
+  id             String    @id @default(uuid())
+  userId         String
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  message        String
+  isRead         Boolean   @default(false)
+  type           String    @default("GENERIC")
+  metadata       Json?
+  /// Clave de idempotencia del aviso (RF-09): evita duplicados por reintento.
+  eventKey       String?
+  channel        String    @default("IN_APP")
+  deliveryStatus String    @default("SENT")
+  sentAt         DateTime?
+  attempts       Int @default(0)
+  nextAttemptAt  DateTime @default(now())
+  lockedUntil    DateTime?
+  lastError      String?
+  createdAt      DateTime  @default(now())
+
+  @@unique([eventKey, userId, channel])
+  @@index([userId, createdAt])
+}
+
+model SavedJob {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  jobId     String
+  job       Job      @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([userId, jobId])
+}
+
+model PasswordResetToken {
+  id        String   @id @default(uuid())
+  /// SHA-256 del OTP (nunca se guarda el código en claro).
+  token     String   @unique
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  attempts  Int      @default(0)
+  consumedAt DateTime?
+  sentAt DateTime @default(now())
+  sendCount Int @default(1)
+  windowStartedAt DateTime @default(now())
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+}
+
+// ─── Padrón institucional (Tabla D10) ────────────────────────────────────────
+
+model InstitutionalRecord {
+  id                 String         @id @default(uuid())
+  cif                String         @unique @db.VarChar(8)
+  academicStatus     AcademicStatus
+  institutionalEmail String?
+  fullName           String?
+  major              String?
+  active             Boolean        @default(true)
+  sourceBatch        String
+  importedByUserId   String?
+  importedAt         DateTime       @default(now())
+
+  studentProfiles StudentProfile[]
+  activityLogs    ActivityLog[]
+  academicEnrollments AcademicEnrollment[]
+}
+
+enum EnrollmentAcademicStatus {
+  ACTIVE
+  ALUMNI
+  GRADUATED
+  INACTIVE
+}
+
+model AcademicProgram {
+  code String @id @db.VarChar(80)
+  enrollments AcademicEnrollment[]
+}
+
+model AcademicEnrollment {
+  institutionalRecordId String
+  programCode String @db.VarChar(80)
+  institutionalRecord InstitutionalRecord @relation(fields: [institutionalRecordId], references: [id], onDelete: Restrict)
+  program AcademicProgram @relation(fields: [programCode], references: [code], onDelete: Restrict)
+  observations AcademicEnrollmentObservation[]
+  gradeConsents AcademicGradeConsent[]
+  internships InternshipPlacement[]
+  scheduleBlocks ParticipantScheduleBlock[]
+
+  @@id([institutionalRecordId, programCode])
+  @@index([programCode])
+}
+
+model AcademicEnrollmentObservation {
+  institutionalRecordId String
+  programCode String @db.VarChar(80)
+  rosterVersionId String
+  programName String @db.VarChar(200)
+  academicStatus EnrollmentAcademicStatus
+  sourceRow Int
+  gradeValue Decimal? @db.Decimal(12, 4)
+  gradeScaleCode String? @db.VarChar(80)
+  gradeAcademicPeriod String? @db.VarChar(80)
+  enrollment AcademicEnrollment @relation(fields: [institutionalRecordId, programCode], references: [institutionalRecordId, programCode], onDelete: Restrict, map: "AcademicEnrollmentObservation_enrollment_fkey")
+  rosterVersion InstitutionalRosterVersion @relation(fields: [rosterVersionId], references: [id], onDelete: Restrict)
+
+  @@id([institutionalRecordId, programCode, rosterVersionId])
+  @@index([rosterVersionId])
+}
+
+model AcademicGradeConsent {
+  applicationId String
+  companyProfileId String
+  institutionalRecordId String
+  programCode String @db.VarChar(80)
+  grantedAt DateTime @default(now())
+  revokedAt DateTime?
+  application Application @relation(fields: [applicationId], references: [id], onDelete: Restrict)
+  companyProfile CompanyProfile @relation(fields: [companyProfileId], references: [id], onDelete: Restrict)
+  enrollment AcademicEnrollment @relation(fields: [institutionalRecordId, programCode], references: [institutionalRecordId, programCode], onDelete: Restrict, map: "AcademicGradeConsent_enrollment_fkey")
+
+  @@id([applicationId, institutionalRecordId, programCode])
+  @@index([institutionalRecordId, programCode])
+  @@index([companyProfileId])
+}
+
+// ─── Perfiles ────────────────────────────────────────────────────────────────
+
+model StudentProfile {
+  id                  String   @id @default(uuid())
+  userId              String   @unique
+  user                User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  cif                 String   @unique
+  firstName           String
+  lastName            String
+  gender              String?
+  major               String
+  graduationYear      Int?
+  experience          String?
+  /// Referencia al almacén del CV vigente (espejo de currentCvDocument.storageKey).
+  cvUrl               String?
+  skills              String[]
+  preferredTracks     String[] @default([])
+  preferredModalities String[] @default([])
+  preferredCity       String?
+  availability        String?
+  languages           Json     @default("[]")
+  profileCompletedAt                DateTime?
+  registrationReviewedAt            DateTime?
+  profileCompletionAnimationShownAt DateTime?
+
+  institutionalRecordId String?
+  institutionalRecord   InstitutionalRecord? @relation(fields: [institutionalRecordId], references: [id], onDelete: SetNull)
+  currentCvDocumentId   String?
+  currentCvDocument     CvDocument?          @relation("CurrentCv", fields: [currentCvDocumentId], references: [id], onDelete: SetNull)
+
+  experienceProjects StudentExperienceProject[]
+  personalInformation StudentPersonalInformation?
+  weeklySchedule ParticipantWeeklySchedule?
+}
+
+model ParticipantWeeklySchedule {
+  userId String @id
+  profile StudentProfile @relation(fields: [userId], references: [userId], onDelete: Cascade)
+  revision Int @default(0)
+  availabilityDeclared Boolean @default(false)
+  shareAvailability Boolean @default(false)
+  blocks ParticipantScheduleBlock[]
+  document AcademicScheduleDocument?
+}
+
+enum ParticipantScheduleBlockKind {
+  CLASS
+  WORK
+}
+
+model ParticipantScheduleBlock {
+  id String @id @default(uuid())
+  userId String
+  schedule ParticipantWeeklySchedule @relation(fields: [userId], references: [userId], onDelete: Cascade)
+  kind ParticipantScheduleBlockKind
+  day Int
+  startMinute Int
+  endMinute Int
+  active Boolean @default(true)
+  title String? @db.VarChar(120)
+  period String? @db.VarChar(80)
+  institutionalRecordId String?
+  programCode String? @db.VarChar(80)
+  enrollment AcademicEnrollment? @relation(fields: [institutionalRecordId, programCode], references: [institutionalRecordId, programCode], onDelete: Restrict, map: "ParticipantScheduleBlock_enrollment_fkey")
+
+  @@index([userId, kind, day, startMinute], map: "ParticipantScheduleBlock_week_idx")
+}
+
+model AcademicScheduleDocument {
+  id String @id @default(uuid())
+  userId String @unique
+  schedule ParticipantWeeklySchedule @relation(fields: [userId], references: [userId], onDelete: Cascade)
+  storageKey String @unique
+  originalName String
+  mimeType String @default("application/pdf")
+  byteSize Int
+  sha256 String
+  createdAt DateTime @default(now())
+}
+
+/// Datos privados opcionales. La API persiste únicamente el sobre cifrado.
+model StudentPersonalInformation {
+  userId    String   @id
+  profile   StudentProfile @relation(fields: [userId], references: [userId], onDelete: Cascade)
+  revision  Int
+  payload   Bytes
+  updatedAt DateTime @updatedAt
+}
+
+model StudentExperienceProject {
+  id               String         @id @default(cuid())
+  studentProfileId String
+  studentProfile   StudentProfile @relation(fields: [studentProfileId], references: [id], onDelete: Cascade)
+  type             String
+  title            String
+  organization     String
+  startDate        DateTime
+  endDate          DateTime?
+  isCurrent        Boolean        @default(false)
+  description      String
+  skills           String[]       @default([])
+  projectUrl       String?
+  location         String?
+  sortOrder        Int            @default(0)
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+
+  @@index([studentProfileId])
+  @@index([studentProfileId, sortOrder])
+  @@index([studentProfileId, startDate])
+}
+
+model CompanyProfile {
+  notifyNewApplicants Boolean @default(true)
+  notifyJobApproval Boolean @default(true)
+  id              String         @id @default(uuid())
+  userId          String         @unique
+  user            User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  companyName     String
+  contactName     String
+  nif             String
+  sector          String
+  phone           String
+  location        String
+  officeAddress   String         @default("")
+  description     String?
+  website         String?        @db.VarChar(2048)
+  profileRevision Int            @default(0)
+  approvalStatus  ApprovalStatus @default(PENDING)
+  rejectionReason String?
+
+  jobs      Job[]
+  academicGradeConsents AcademicGradeConsent[]
+  followers CompanyFollow[]
+  employmentRevisions InternshipEmploymentRevision[]
+  photos    CompanyPhoto[]
+  decisions ApprovalDecision[] @relation("CompanyDecisionTarget")
+  identityChanges CompanyIdentityChange[]
+  operationStatus CompanyOperationStatus @default(ENABLED)
+  operationRevision Int @default(0)
+  lastSuspendedAt DateTime?
+  operationEvents CompanyOperationEvent[]
+}
+
+enum CompanyOperationStatus {
+  ENABLED
+  SUSPENDED
+}
+
+model CompanyOperationEvent {
+  id String @id @default(uuid())
+  companyProfileId String
+  adminUserId String
+  requestKey String @db.VarChar(32)
+  revision Int
+  fromStatus CompanyOperationStatus
+  toStatus CompanyOperationStatus
+  reason String @db.VarChar(1000)
+  createdAt DateTime @default(now())
+  company CompanyProfile @relation(fields: [companyProfileId], references: [id], onDelete: Restrict)
+  admin User @relation(fields: [adminUserId], references: [id], onDelete: Restrict)
+
+  @@unique([companyProfileId, requestKey])
+  @@unique([companyProfileId, revision])
+}
+
+enum CompanyIdentityChangeStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
+model CompanyIdentityChange {
+  id                String @id @default(uuid())
+  companyProfileId  String
+  requestedById     String
+  resolvedById      String?
+  requestKey        String @db.VarChar(32)
+  referenceRevision Int
+  previous          Json
+  proposed          Json
+  reason            String @db.VarChar(1000)
+  resolutionReason  String? @db.VarChar(1000)
+  status            CompanyIdentityChangeStatus @default(PENDING)
+  createdAt         DateTime @default(now())
+  resolvedAt        DateTime?
+  company           CompanyProfile @relation(fields: [companyProfileId], references: [id], onDelete: Restrict)
+  requester         User @relation("CompanyIdentityRequester", fields: [requestedById], references: [id], onDelete: Restrict)
+  resolver          User? @relation("CompanyIdentityResolver", fields: [resolvedById], references: [id], onDelete: Restrict)
+
+  @@unique([companyProfileId, requestKey])
+  @@index([companyProfileId, createdAt, id])
+  @@index([status, createdAt, id])
+}
+
+
+model CompanyFollow {
+  userId String
+  companyProfileId String
+  notificationsEnabled Boolean @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  companyProfile CompanyProfile @relation(fields: [companyProfileId], references: [id], onDelete: Cascade)
+
+  @@id([userId, companyProfileId])
+  @@index([companyProfileId, notificationsEnabled])
+}
+
+model CompanyPhoto {
+  id String @id @default(uuid())
+  companyProfileId String
+  companyProfile CompanyProfile @relation(fields: [companyProfileId], references: [id], onDelete: Cascade)
+  url String
+  publicId String @unique
+  caption String @default("")
+  createdAt DateTime @default(now())
+
+  @@index([companyProfileId, createdAt])
+}
+
+model AdminProfile {
+  id         String  @id @default(uuid())
+  userId     String  @unique
+  user       User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  firstName  String
+  lastName   String
+  department String?
+  phone      String?
+  isActive   Boolean @default(true)
+}
+
+// ─── CV inmutable (Tabla D6) ─────────────────────────────────────────────────
+
+/// Cada PDF subido es un documento inmutable con huella SHA-256 (RN-09).
+model CvDocument {
+  id           String   @id @default(uuid())
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  storageKey   String   @unique
+  sha256       String   @db.VarChar(64)
+  originalName String
+  mimeType     String   @default("application/pdf")
+  byteSize     Int
+  createdAt    DateTime @default(now())
+
+  currentOf    StudentProfile[] @relation("CurrentCv")
+  applications Application[]
+
+  @@index([userId, createdAt])
+}
+
+// ─── Oportunidades ───────────────────────────────────────────────────────────
+
+/// Copia de trabajo editable. La versión que ven los participantes es siempre
+/// la instantánea inmutable `currentVersion` (RN-10, RN-11).
+model Job {
+  id               String          @id @default(uuid())
+  companyProfileId String
+  companyProfile   CompanyProfile  @relation(fields: [companyProfileId], references: [id], onDelete: Cascade)
+  title            String
+  description      String
+  requirements     String?
+  sector           String?
+  opportunityType  OpportunityType @default(INTERNSHIP)
+  targetCareers    String[]        @default([])
+  location         String?
+  modality         JobModality     @default(ON_SITE)
+  offersSalary     Boolean         @default(false)
+  salaryMin        Int?
+  salaryMax        Int?
+  salaryRange      String?
+  slotsAvailable   Int             @default(1)
+  applicationLimit Int             @default(25)
+  schedule            String?
+  contactDetails      String?
+  benefitsConditions  String?
+  applicationDeadline DateTime?
+  status           JobStatus       @default(PENDING_APPROVAL)
+  reactivationReviewRequired Boolean @default(false)
+  publishedAt      DateTime?
+  archivedAt       DateTime?
+  currentVersionId String?
+  currentVersion   JobVersion?     @relation("CurrentVersion", fields: [currentVersionId], references: [id], onDelete: SetNull)
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+
+  applications Application[]
+  savedBy      SavedJob[]
+  versions     JobVersion[]        @relation("JobVersions")
+  events       JobEvent[]
+  decisions    ApprovalDecision[]  @relation("JobDecisionTarget")
+
+  @@index([status, createdAt])
+  @@index([companyProfileId, status])
+}
+
+/// Instantánea inmutable publicada (Tabla D18).
+model JobVersion {
+  id                  String          @id @default(uuid())
+  jobId               String
+  job                 Job             @relation("JobVersions", fields: [jobId], references: [id], onDelete: Restrict)
+  versionNumber       Int
+  title               String
+  description         String
+  requirements        String          @default("")
+  sector              String?
+  opportunityType     OpportunityType
+  targetCareers       String[]
+  location            String?
+  modality            JobModality
+  offersSalary        Boolean         @default(false)
+  salaryMin           Int?
+  salaryMax           Int?
+  salaryRange         String?
+  slotsAvailable      Int
+  applicationLimit    Int
+  schedule            String
+  contactDetails      String
+  benefitsConditions  String
+  applicationDeadline DateTime?
+  approvedByUserId    String?
+  createdAt           DateTime        @default(now())
+
+  currentOf    Job[]         @relation("CurrentVersion")
+  applications Application[]
+  internshipClassification InternshipClassification?
+
+  @@unique([jobId, versionNumber])
+  @@unique([id, jobId])
+}
+
+// ─── Postulaciones ───────────────────────────────────────────────────────────
+
+model Application {
+  id           String            @id @default(uuid())
+  userId       String
+  user         User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  jobId        String
+  job          Job               @relation(fields: [jobId], references: [id], onDelete: Restrict)
+  status       ApplicationStatus @default(PENDING)
+  /// Espejo de cvDocument.storageKey (compatibilidad con clientes existentes).
+  appliedCvUrl String?
+  cvDocumentId String?
+  cvDocument   CvDocument?       @relation(fields: [cvDocumentId], references: [id], onDelete: Restrict)
+  jobVersionId String?
+  jobVersion   JobVersion?       @relation(fields: [jobVersionId], references: [id], onDelete: Restrict)
+  /// Identificador generado por el cliente para reconciliar reintentos (CP-23).
+  idempotencyId String?          @unique
+  requestHash String?
+  withdrawnAt  DateTime?
+  appliedAt    DateTime          @default(now())
+  updatedAt    DateTime          @default(now()) @updatedAt
+
+  events ApplicationEvent[]
+  academicGradeConsents AcademicGradeConsent[]
+  internship InternshipPlacement?
+
+  @@unique([id, userId])
+  @@unique([userId, jobId])
+  @@index([jobId, status])
+}
+
+enum InternshipKind {
+  CURRICULAR
+  NON_CURRICULAR
+}
+
+enum InternshipStatus {
+  ACCEPTED_PENDING_START
+  ACTIVE
+  COMPLETED
+  CANCELLED
+}
+
+model InternshipClassification {
+  jobVersionId String @id
+  kind InternshipKind
+  jobVersion JobVersion @relation(fields: [jobVersionId], references: [id], onDelete: Restrict)
+}
+
+model InternshipPlacement {
+  applicationId String @id
+  userId String
+  institutionalRecordId String?
+  programCode String? @db.VarChar(80)
+  kind InternshipKind?
+  status InternshipStatus?
+  reservedAt DateTime?
+  startedAt DateTime?
+  endedAt DateTime?
+  cancelRequestedAt DateTime?
+  reconciledAt DateTime?
+  application Application @relation(fields: [applicationId, userId], references: [id, userId], onDelete: Restrict, map: "InternshipPlacement_application_fkey")
+  enrollment AcademicEnrollment? @relation(fields: [institutionalRecordId, programCode], references: [institutionalRecordId, programCode], onDelete: Restrict, map: "InternshipPlacement_enrollment_fkey")
+  employmentRevisions InternshipEmploymentRevision[]
+
+  @@unique([applicationId, userId])
+  @@unique([applicationId, status])
+  @@index([userId, status])
+  @@index([institutionalRecordId, programCode])
+}
+
+enum InternshipEmploymentStatus {
+  HIRED
+  NOT_HIRED
+}
+
+model InternshipEmploymentRevision {
+  applicationId String
+  revision Int
+  placementStatus InternshipStatus @default(COMPLETED)
+  companyProfileId String
+  actorUserId String
+  actorRole Role
+  status InternshipEmploymentStatus
+  hiredOn DateTime? @db.Date
+  position String? @db.VarChar(160)
+  reason String? @db.VarChar(1000)
+  decidedAt DateTime @default(now())
+  placement InternshipPlacement @relation(fields: [applicationId, placementStatus], references: [applicationId, status], onDelete: Restrict, onUpdate: Restrict, map: "InternshipEmploymentRevision_placement_fkey")
+  company CompanyProfile @relation(fields: [companyProfileId], references: [id], onDelete: Restrict)
+  actor User @relation(fields: [actorUserId], references: [id], onDelete: Restrict)
+
+  @@id([applicationId, revision])
+  @@index([companyProfileId])
+  @@index([actorUserId])
+}
+
+// ─── Historial auditable (Tablas D7, D8, D9, D16) ────────────────────────────
+
+model ApplicationEvent {
+  id                  String            @id @default(uuid())
+  applicationId       String
+  application         Application       @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  eventType           AuditEventType
+  actorUserId         String?
+  fromStatus          ApplicationStatus?
+  toStatus            ApplicationStatus?
+  previousCvDocumentId String?
+  newCvDocumentId     String?
+  jobVersionId        String?
+  metadata            Json?
+  createdAt           DateTime          @default(now())
+
+  @@index([applicationId, createdAt])
+}
+
+model JobEvent {
+  id                 String         @id @default(uuid())
+  jobId              String
+  job                Job            @relation(fields: [jobId], references: [id], onDelete: Restrict)
+  eventType          AuditEventType
+  actorUserId        String?
+  fromStatus         JobStatus?
+  toStatus           JobStatus?
+  previousJobVersionId String?
+  newJobVersionId    String?
+  metadata           Json?
+  createdAt          DateTime       @default(now())
+
+  decisions ApprovalDecision[] @relation("ReviewRequestEvent")
+
+  @@unique([id, jobId])
+  @@index([jobId, createdAt])
+}
+
+/// Decisión administrativa con objetivo exclusivo (CHECK en la migración).
+model ApprovalDecision {
+  id                   String         @id @default(uuid())
+  decision             ApprovalStatus
+  reason               String?
+  decidedByUserId      String
+  decidedAt            DateTime       @default(now())
+  companyProfileId     String?
+  companyProfile       CompanyProfile? @relation("CompanyDecisionTarget", fields: [companyProfileId], references: [id], onDelete: Restrict)
+  jobId                String?
+  job                  Job?           @relation("JobDecisionTarget", fields: [jobId], references: [id], onDelete: Restrict)
+  alumniUserId         String?
+  alumniUser           User?          @relation("AlumniDecisionTarget", fields: [alumniUserId], references: [id], onDelete: Restrict)
+  /// JobEvent EV-JOB-02 que originó la solicitud revisada.
+  reviewRequestEventId String? @unique
+  reviewRequestEvent   JobEvent?      @relation("ReviewRequestEvent", fields: [reviewRequestEventId], references: [id], onDelete: Restrict)
+
+  @@index([jobId])
+  @@index([companyProfileId])
+  @@index([alumniUserId])
+}
+
+model ActivityLog {
+  id                    String          @id @default(uuid())
+  userId                String
+  user                  User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  actionType            String
+  entityName            String
+  details               String?
+  eventType             AuditEventType?
+  subjectUserId         String?
+  institutionalRecordId String?
+  institutionalRecord   InstitutionalRecord? @relation(fields: [institutionalRecordId], references: [id], onDelete: SetNull)
+  verificationResult    String?
+  createdAt             DateTime        @default(now())
+
+  @@index([createdAt])
+}
+
+/// Configuración operativa editable por el coordinador (umbrales de avisos).
+model SystemSetting {
+  key             String   @id
+  value           String
+  updatedByUserId String?
+  updatedAt       DateTime @default(now()) @updatedAt
+}
+
+
+/// Las proyecciones del padrón permanecen en el XLSX privado. Las matrículas codificadas tienen observaciones por versión.
+model InstitutionalRosterVersion {
+  id String @id @default(uuid())
+  sha256 String @unique @db.VarChar(64)
+  storageKey String @unique
+  filename String
+  recordCount Int
+  activeStudents Int
+  activeAlumni Int
+  activatedByUserId String
+  activatedAt DateTime @default(now())
+  academicObservations AcademicEnrollmentObservation[]
+}
+
+model EmailVerificationChallenge {
+  id String @id @default(uuid())
+  userId String @unique
+  email String
+  codeHash String
+  expiresAt DateTime
+  attempts Int @default(0)
+  consumedAt DateTime?
+  sentAt DateTime @default(now())
+  sendCount Int @default(1)
+  windowStartedAt DateTime @default(now())
+  sourceVersionId String?
+  createdAt DateTime @default(now())
+}
+
+/// Registro previo a BEGIN para reconciliar respuestas de commit inciertas.
+model ApplicationAttempt {
+  id String @id
+  userId String
+  jobId String
+  jobVersionId String
+  requestHash String
+  state String @default("PENDING")
+  applicationId String?
+  errorCode String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([userId, createdAt])
+}
+
+model FileUploadIntent {
+  id String @id @default(uuid())
+  storageKey String @unique
+  userId String
+  applicationAttemptId String?
+  state String @default("PENDING")
+  lastError String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([state, createdAt])
+}
+
+model PushInstallation {
+  id String @id
+  userId String
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  platform String
+  authVersion Int @default(0)
+  token String @unique
+  enabled Boolean @default(true)
+  revision Int @default(1)
+  updatedAt DateTime @updatedAt
+  deliveries PushDelivery[]
+  @@index([userId, enabled])
+}
+
+model PushDelivery {
+  id String @id @default(uuid())
+  notificationId String
+  notification Notification @relation(fields: [notificationId], references: [id], onDelete: Cascade)
+  installationId String
+  installation PushInstallation @relation(fields: [installationId], references: [id], onDelete: Cascade)
+  installationRevision Int
+  status String @default("PENDING")
+  attempts Int @default(0)
+  nextAttemptAt DateTime @default(now())
+  lockedUntil DateTime?
+  acceptedAt DateTime?
+  lastError String?
+  createdAt DateTime @default(now())
+  @@unique([notificationId, installationId])
+  @@index([status, nextAttemptAt])
+}

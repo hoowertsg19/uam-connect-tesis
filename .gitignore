@@ -1,0 +1,103 @@
+# Monorepo Root Ignore
+
+# Global ignores
+.vscode/
+.idea/
+*.swp
+*.log
+.DS_Store
+.env
+
+# Recursive directory ignores
+node_modules/
+**/node_modules/
+build/
+**/build/
+.dart_tool/
+**/.dart_tool/
+dist/
+**/dist/
+
+# Flutter specific
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+pubspec.lock
+ios/Flutter/Generated.xcconfig
+ios/Flutter/flutter_export_environment.sh
+
+# Agents & Tools
+.agents/
+.claude/settings.local.json
+.claude/worktrees/
+app_movil/.claude/
+app_movil/WARP.md
+app_movil/devtools_options.yaml
+.sixth/
+skills-lock.json
+tatus
+
+# Local diagnostics
+**/bugreport-*.zip
+
+*.hprof
+
+# Datos y configuración privados del despliegue
+backend_api/data/
+backend_api/uploads/
+*.env
+.env.*
+!.env.example
+!.env.*.example
+!*.env.example
+outputs/**/scenario*.json
+outputs/**/backup*/
+*.dump
+*.pgdump
+*.dpapi
+*.pgcred
+postgres-local.json
+# Aplicación Flutter: fijar dependencias verificadas
+!app_movil/pubspec.lock
+
+# Copia local de código anterior a la remediación; no publicar
+outputs/**/baseline*.zip
+
+# Resultados, trazas y herramientas locales: pueden contener datos de prueba o personales.
+/outputs/
+/output/
+._cache_adb.exe
+.playwright-cli/
+*.sarif
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.key
+*.pem
+**/key.properties
+**/service-account*.json
+**/service_account*.json
+**/credentials.json
+# Documentos/dumps personales: adjuntarlos nunca forma parte del código fuente.
+*.pdf
+*.sql
+!backend_api/prisma/migrations/**/migration.sql
+!backend_api/scripts/web01-thesis-grants.sql
+/backend_api/vendor/qpdf/
+/backend_api/public/robots.txt
+*.kdbx
+
+# Copias y resultados locales de entregas y auditorías.
+/PROJECT_TRANSFER/
+/PROJECT_TRANSFER_UAM_CONNECT_v1.0.zip
+/Informe_Ejecucion_Pruebas_UAM_Connect.docx
+/SCA_CANDIDATO_SLICE6.csv
+
+# Generated release verification
+.next/
+.vercel/
+*.tsbuildinfo
+playwright-report/
+test-results/
+/SEC04_EVIDENCE/

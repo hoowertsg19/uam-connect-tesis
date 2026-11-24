@@ -1,0 +1,93 @@
+{
+  "snapshot": {
+    "people": [
+      {
+        "userId": "user-t01",
+        "cif": "00112233",
+        "currentCvDocumentId": "cv-t01",
+        "enrollments": [
+          {
+            "id": "enrollment-a",
+            "programCode": "TEST-A",
+            "academicStatus": "ACTIVE",
+            "verifiedGrade": {
+              "value": "88.50",
+              "scaleCode": "TEST-SCALE",
+              "academicPeriod": "TEST-PERIOD",
+              "rosterVersionId": "roster-t01"
+            }
+          },
+          {
+            "id": "enrollment-b",
+            "programCode": "TEST-B",
+            "academicStatus": "ALUMNI",
+            "verifiedGrade": null
+          }
+        ]
+      }
+    ],
+    "companies": [
+      { "id": "company-a", "operationalStatus": "ACTIVE" },
+      { "id": "company-b", "operationalStatus": "ACTIVE" }
+    ],
+    "applications": [
+      {
+        "id": "application-a",
+        "userId": "user-t01",
+        "companyId": "company-a",
+        "opportunityType": "INTERNSHIP",
+        "status": "ACCEPTED",
+        "enrollmentId": "enrollment-a",
+        "cvDocumentId": "cv-t01"
+      },
+      {
+        "id": "application-b",
+        "userId": "user-t01",
+        "companyId": "company-b",
+        "opportunityType": "INTERNSHIP",
+        "status": "REVIEWING",
+        "enrollmentId": "enrollment-b",
+        "cvDocumentId": "cv-t01"
+      },
+      {
+        "id": "application-c",
+        "userId": "user-t01",
+        "companyId": "company-b",
+        "opportunityType": "VACANCY",
+        "status": "PENDING",
+        "enrollmentId": null,
+        "cvDocumentId": "cv-t01"
+      }
+    ],
+    "internships": [
+      {
+        "applicationId": "application-a",
+        "curricular": true,
+        "status": "ACCEPTED_PENDING_START",
+        "employmentOutcome": null
+      }
+    ]
+  },
+  "gradeAuthorization": {
+    "companyId": "company-a",
+    "applicationId": "application-a",
+    "enrollmentId": "enrollment-a",
+    "status": "GRANTED"
+  },
+  "legacy": {
+    "institutionalCheck": {
+      "success": true,
+      "data": {
+        "eligible": true,
+        "academicStatus": "STUDENT",
+        "mayRequestAlumniReview": false
+      },
+      "message": "Consulta institucional realizada."
+    },
+    "profileFragment": {
+      "cif": "00112233",
+      "major": "Carrera sintética A",
+      "currentCvDocumentId": "cv-t01"
+    }
+  }
+}

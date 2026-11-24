@@ -1,0 +1,28 @@
+# Candidato local linux/amd64. Combinar con docker-compose.staging.yml y
+# STAGING_HTTPS_PORT=18443. Requiere los artefactos exactos del informe Slice 7.
+# Ejecutar en un proyecto dedicado, con --no-build --pull never.
+x-local: &local
+  platform: linux/amd64
+  pull_policy: never
+
+x-api: &api
+  <<: *local
+  image: "sha256:0eb860d432ea5b69082318c2a1c7a7bb05bccf29c178cce413a594482e75cb4c"
+
+services:
+  db:
+    <<: *local
+    image: docker.io/library/postgres@sha256:f4610795587492cd4fb887c2dc3de301b813278bb6f616992061141b5f15ac36
+  bootstrap: *api
+  migrate: *api
+  backend: *api
+  worker: *api
+  web-admin:
+    <<: *local
+    image: "sha256:b7e60dee2dbce759db3e858cb3dd216ffa8e72a41473e5bcaf6b058ba3e4aeea"
+  mailpit:
+    <<: *local
+    image: axllent/mailpit@sha256:0790692be935ea4420d085694f7985b1f692ca6a8771ab0e0bd8ba75ac180498
+  caddy:
+    <<: *local
+    image: docker.io/library/caddy@sha256:e8d293dca35c033c4eb958d77b9096098e34da2987da3954acc0028267c6cc9b

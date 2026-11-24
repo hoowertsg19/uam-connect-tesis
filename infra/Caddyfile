@@ -1,0 +1,25 @@
+{
+  email {$ACME_EMAIL}
+}
+{$PILOT_DOMAIN} {
+  encode zstd gzip
+  header {
+    Strict-Transport-Security "max-age=31536000"
+    X-Content-Type-Options nosniff
+    Referrer-Policy strict-origin-when-cross-origin
+    -Server
+  }
+  handle /api/* {
+    reverse_proxy backend:5000
+  }
+  redir /app /app/ 308
+  handle_path /app/* {
+    root * /srv/flutter-web
+    header Cache-Control no-store
+    try_files {path} /index.html
+    file_server
+  }
+  handle {
+    reverse_proxy web-admin:3000
+  }
+}

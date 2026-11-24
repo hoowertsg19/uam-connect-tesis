@@ -1,0 +1,129 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "../styles/participant.css";
+@import "../styles/company.css";
+
+@theme inline {
+  --font-sans: var(--font-poppins), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-heading: var(--font-poppins), ui-sans-serif, system-ui, -apple-system, sans-serif;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --color-uam-brand: #0099a8;
+  --color-uam-action: #007985;
+  --color-uam-action-contrast: #007a87;
+  --color-uam-deep-dark: #073f4b;
+  --color-uam-ink: #142e38;
+  --color-uam-heading: #14343e;
+  --color-uam-muted: #566d77;
+  --color-uam-secondary-text: #647982;
+  --color-uam-line: #d8e3e6;
+  --color-uam-tint: #e7f6f6;
+  --color-uam-canvas: #f4f7f8;
+  --color-uam-page: #fbfdfd;
+  --color-uam-cyan: #0ed8dd;
+  --color-uam-error: #b33232;
+  --color-uam-error-bg: #fdeeee;
+  --color-uam-warning: #825500;
+  --color-uam-warning-bg: #fff4d9;
+  --color-uam-success: #17694a;
+  --color-uam-success-bg: #e9f5ee;
+
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-2xl: 22px;
+  --radius-3xl: 24px;
+
+  --duration-micro: 120ms;
+  --duration-interaction: 140ms;
+  --duration-state: 180ms;
+  --duration-panel: 240ms;
+}
+
+:root {
+  --background: #f4f7f8;
+  --foreground: #142e38;
+  --card: #ffffff;
+  --card-foreground: #142e38;
+  --popover: #ffffff;
+  --popover-foreground: #142e38;
+  --primary: #007985;
+  --primary-foreground: #ffffff;
+  --secondary: #e7f6f6;
+  --secondary-foreground: #007a87;
+  --muted: #f0fafb;
+  --muted-foreground: #566d77;
+  --accent: #e7f6f6;
+  --accent-foreground: #007a87;
+  --destructive: #b33232;
+  --destructive-foreground: #ffffff;
+  --border: #d8e3e6;
+  --input: #d8e3e6;
+  --ring: #0099a8;
+  --radius: 0.75rem;
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  html {
+    font-family: var(--font-sans);
+    color: var(--foreground);
+    background-color: var(--background);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    min-height: 100dvh;
+    background-color: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+  }
+
+  :focus-visible {
+    outline: 3px solid #0099a8;
+    outline-offset: 2px;
+  }
+}
+
+/* Fondo editorial del panel izquierdo en AUTH-01 */
+.uam-editorial-grid {
+  background-color: #073f4b;
+  background-image:
+    linear-gradient(to right, rgba(196, 248, 243, 0.09) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(196, 248, 243, 0.07) 1px, transparent 1px);
+  background-size: 53px 105px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

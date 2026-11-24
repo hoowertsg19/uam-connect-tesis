@@ -1,0 +1,60 @@
+{
+  "timezone": "America/Managua",
+  "generatedAt": "2026-10-25T20:00:00Z",
+  "publishedOpportunities": {
+    "totalDistinctJobs": 12,
+    "byType": {
+      "VACANCY": 7,
+      "INTERNSHIP": 5
+    },
+    "byStatus": {
+      "OPEN": 9,
+      "CLOSED": 3
+    }
+  },
+  "applications": {
+    "totalAttempts": 23,
+    "uniqueParticipants": 8,
+    "byStatus": {
+      "PENDING": 8,
+      "REVIEWING": 5,
+      "ACCEPTED": 4,
+      "REJECTED": 3,
+      "WITHDRAWN": 3
+    }
+  },
+  "opportunitiesByCareer": [
+    {
+      "career": "Sistemas",
+      "opportunitiesCount": 7,
+      "applicationsCount": 14
+    },
+    {
+      "career": "Civil",
+      "opportunitiesCount": 5,
+      "applicationsCount": 9
+    }
+  ],
+  "companyActivity": {
+    "registered": 9,
+    "approved": 6,
+    "rejected": 1,
+    "pending": 2,
+    "withPublishedOpportunities": 5
+  },
+  "selectedParticipants": {
+    "uniqueSelectedUsers": 3,
+    "totalAcceptedApplications": 4,
+    "byOpportunityType": {
+      "VACANCY": 2,
+      "INTERNSHIP": 2
+    },
+    "scopeDisclaimer": "Refleja selecciones en plataforma, no contratación comprobada."
+  },
+  "responseTimes": {
+    "medianHoursToFirstReview": 24.5,
+    "medianHoursToDecision": 72.25,
+    "sampleSizeReviews": 9,
+    "sampleSizeDecisions": 4
+  }
+}

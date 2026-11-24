@@ -1,0 +1,69 @@
+{
+  "name": "bolsa_trabajo_uam",
+  "version": "1.0.0",
+  "main": "index.js",
+  "scripts": {
+    "test": "node scripts/run-unit-tests.cjs",
+    "prisma:generate": "prisma generate",
+    "build:vercel": "node scripts/build-vercel.cjs",
+    "dev": "npm run prisma:generate && nodemon src/index.js",
+    "start": "npm run prisma:generate && node src/index.js",
+    "notification:worker": "node src/workers/notificationWorker.js",
+    "postgres:backup": "node scripts/local-postgres-backup.cjs",
+    "mail:verify": "node scripts/verify-mail.cjs",
+    "mail:previews": "node scripts/send-mail-previews.cjs",
+    "design:previews": "node scripts/preview-communications.cjs",
+    "test:integration": "node scripts/run-isolated-tests.cjs",
+    "test:integration:local": "node scripts/run-local-postgres-tests.cjs",
+    "ai:verify": "node scripts/verify-ai.cjs",
+    "pilot:preflight": "node scripts/pilot-preflight.cjs",
+    "security:staged": "node scripts/check-sensitive-files.cjs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "description": "",
+  "dependencies": {
+    "@aws-sdk/client-s3": "^3.1169.0",
+    "@aws-sdk/s3-request-presigner": "3.1169.0",
+    "@google/genai": "^1.52.0",
+    "@prisma/adapter-pg": "^7.10.1",
+    "@prisma/client": "^7.10.1",
+    "@vercel/functions": "3.11.3",
+    "bcryptjs": "^3.0.3",
+    "cloudinary": "^2.11.0",
+    "cors": "^2.8.6",
+    "dotenv": "^17.4.2",
+    "exceljs": "^4.4.0",
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.3",
+    "firebase-admin": "^14.5.0",
+    "helmet": "^8.3.0",
+    "jsonwebtoken": "^9.0.3",
+    "multer": "^2.5.0",
+    "nodemailer": "^10.3.1",
+    "pdfjs-dist": "6.5.438",
+    "pdfkit": "^0.20.2",
+    "pg": "^8.23.1",
+    "prisma": "^7.10.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "saxes": "6.0.0",
+    "sharp": "^0.35.5",
+    "yauzl": "3.4.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.14"
+  },
+  "overrides": {
+    "minimatch": "^11.0.3",
+    "exceljs": {
+      "uuid": "11.1.1"
+    },
+    "@prisma/config": {
+      "effect": "3.22.5"
+    },
+    "fast-xml-parser": "5.12.1"
+  }
+}

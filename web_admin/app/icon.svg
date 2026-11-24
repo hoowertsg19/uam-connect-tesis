@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <title>Administración de UAM Connect</title>
+  <defs>
+    <linearGradient id="institutional" x1="8" y1="4" x2="58" y2="64" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#0099A8"/>
+      <stop offset="1" stop-color="#006B76"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="url(#institutional)"/>
+  <path d="M32 10 51 18v14c0 11-8 18-19 23-11-5-19-12-19-23V18Z" fill="#FFFFFF"/>
+  <rect x="23" y="23" width="8" height="17" rx="2" fill="#006B76"/>
+  <rect x="34" y="23" width="8" height="7" rx="2" fill="#0099A8"/>
+  <rect x="34" y="33" width="8" height="7" rx="2" fill="#0099A8"/>
+</svg>

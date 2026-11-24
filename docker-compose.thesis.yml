@@ -1,0 +1,59 @@
+name: uam-connect-thesis
+
+x-thesis-safety: &thesis-safety
+  NODE_ENV: production
+  CV_LOCAL_DIR: /data/cvs
+  INSTITUTIONAL_ROSTER_DIR: /data/rosters
+  PDF_VALIDATION_MODE: qpdf
+  PRIVACY_POLICY_APPROVED: "false"
+  PRIVATE_PERSONAL_PROFILE_ENABLED: "false"
+  AI_EXTERNAL_ENABLED: "false"
+  AI_MATCH_ENABLED: "false"
+  ACADEMIC_SCHEDULE_AI_ENABLED: "false"
+  PUSH_ENABLED: "false"
+  MAIL_MODE: disabled
+
+x-thesis-storage: &thesis-storage
+  - thesis_cvs:/data/cvs
+  - thesis_rosters:/data/rosters
+  - thesis_journal:/data/journal
+
+services:
+  backend:
+    image: uam-connect-api:thesis
+    build: ./backend_api
+    env_file: "${THESIS_API_ENV_FILE:?Define THESIS_API_ENV_FILE}"
+    environment:
+      <<: *thesis-safety
+      PORT: "5000"
+    ports:
+      - "127.0.0.1:${THESIS_API_PORT:-5000}:5000"
+    volumes: *thesis-storage
+    restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]
+
+  worker:
+    image: uam-connect-api:thesis
+    env_file: "${THESIS_WORKER_ENV_FILE:?Define THESIS_WORKER_ENV_FILE}"
+    environment:
+      <<: *thesis-safety
+      WORKER_HEARTBEAT_PATH: /data/journal/notification-worker.json
+    command: ["node", "src/workers/notificationWorker.js"]
+    volumes: *thesis-storage
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+    stop_grace_period: 70s
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: ["CMD", "node", "scripts/check-worker-health.js"]
+      interval: 30s
+      timeout: 5s
+      start_period: 30s
+      retries: 3
+
+volumes:
+  thesis_cvs:
+  thesis_rosters:
+  thesis_journal:

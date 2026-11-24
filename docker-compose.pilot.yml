@@ -1,0 +1,144 @@
+name: uam-connect-pilot
+
+x-api-environment: &api-environment
+  NODE_ENV: production
+  PORT: "5000"
+  DATABASE_URL: ${DATABASE_URL:?Configure DATABASE_URL externo}
+  JWT_SECRET: ${JWT_SECRET:?Configure JWT_SECRET aleatorio}
+  IMAGE_STORAGE_PROVIDER: ${IMAGE_STORAGE_PROVIDER:-cloudinary}
+  R2_ACCOUNT_ID: ${R2_ACCOUNT_ID:-}
+  R2_ENDPOINT: ${R2_ENDPOINT:-}
+  R2_PRIVATE_BUCKET: ${R2_PRIVATE_BUCKET:-uam-connect-private}
+  R2_PRIVATE_ACCESS_KEY_ID: ${R2_PRIVATE_ACCESS_KEY_ID:-}
+  R2_PRIVATE_SECRET_ACCESS_KEY: ${R2_PRIVATE_SECRET_ACCESS_KEY:-}
+  R2_PUBLIC_BUCKET: ${R2_PUBLIC_BUCKET:-uam-connect-public}
+  R2_PUBLIC_ACCESS_KEY_ID: ${R2_PUBLIC_ACCESS_KEY_ID:-}
+  R2_PUBLIC_SECRET_ACCESS_KEY: ${R2_PUBLIC_SECRET_ACCESS_KEY:-}
+  OTP_SECRET: ${OTP_SECRET:?Configure OTP_SECRET aleatorio independiente}
+  CORS_ORIGIN: https://${PILOT_DOMAIN:?Configure PILOT_DOMAIN}
+  FRONTEND_URL: https://${PILOT_DOMAIN}
+  SUPPORT_EMAIL: ${SUPPORT_EMAIL:-}
+  PRIVACY_POLICY_VERSION: ${PRIVACY_POLICY_VERSION:-}
+  PRIVACY_CONTACT_EMAIL: ${PRIVACY_CONTACT_EMAIL:-}
+  PRIVACY_RESPONSIBLE: ${PRIVACY_RESPONSIBLE:-}
+  PRIVACY_RETENTION_DAYS: ${PRIVACY_RETENTION_DAYS:-}
+  PRIVACY_POLICY_APPROVED: ${PRIVACY_POLICY_APPROVED:-false}
+  PRIVACY_PURPOSE: ${PRIVACY_PURPOSE:-}
+  PRIVACY_NOTICE_TEXT: ${PRIVACY_NOTICE_TEXT:-}
+  CV_STORAGE_DRIVER: supabase
+  CV_LOCAL_DIR: /data/cvs
+  INSTITUTIONAL_ROSTER_DIR: /data/rosters
+  SUPABASE_URL: ${SUPABASE_URL:?Configure Supabase URL}
+  SUPABASE_SERVICE_ROLE_KEY: ${SUPABASE_SERVICE_ROLE_KEY:?Configure clave privada Supabase}
+  SUPABASE_CV_BUCKET: ${SUPABASE_CV_BUCKET:-private-cvs}
+  CLOUDINARY_CLOUD_NAME: ${CLOUDINARY_CLOUD_NAME:-}
+  CLOUDINARY_API_KEY: ${CLOUDINARY_API_KEY:-}
+  CLOUDINARY_API_SECRET: ${CLOUDINARY_API_SECRET:-}
+  PDF_VALIDATION_MODE: qpdf
+  AI_MATCH_ENABLED: "false"
+  AI_EXTERNAL_ENABLED: "false"
+  PUSH_ENABLED: ${PUSH_ENABLED:-false}
+  PUSH_PILOT_USER_IDS: ${PUSH_PILOT_USER_IDS:-}
+  MAIL_MODE: ${MAIL_MODE:-smtp}
+  MAIL_FROM: ${MAIL_FROM:-}
+  SMTP_HOST: ${SMTP_HOST:-}
+  SMTP_PORT: ${SMTP_PORT:-587}
+  SMTP_USER: ${SMTP_USER:-}
+  SMTP_PASS: ${SMTP_PASS:-}
+
+x-private-volumes: &private-volumes
+  - uam_cv_uploads:/data/cvs
+  - uam_rosters:/data/rosters
+  - uam_journal:/data/journal
+
+services:
+  migrate:
+    build: ./backend_api
+    image: uam-connect-api:pilot
+    environment: *api-environment
+    command: ["npx", "prisma", "migrate", "deploy"]
+    healthcheck:
+      disable: true
+    restart: "no"
+    security_opt: ["no-new-privileges:true"]
+
+  backend:
+    image: uam-connect-api:pilot
+    build: ./backend_api
+    environment: *api-environment
+    expose: ["5000"]
+    volumes: *private-volumes
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:5000/api/ready || exit 1"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 20s
+
+  worker:
+    image: uam-connect-api:pilot
+    environment:
+      <<: *api-environment
+      WORKER_HEARTBEAT_PATH: /data/journal/notification-worker.json
+    command: ["node", "src/workers/notificationWorker.js"]
+    volumes: *private-volumes
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+    stop_grace_period: 70s
+    healthcheck:
+      test: ["CMD", "node", "scripts/check-worker-health.js"]
+      interval: 30s
+      timeout: 5s
+      start_period: 30s
+      retries: 3
+    security_opt: ["no-new-privileges:true"]
+
+  web-admin:
+    build:
+      context: ./web_admin
+      args:
+        NEXT_PUBLIC_API_URL: https://${PILOT_DOMAIN}/api
+    environment:
+      NODE_ENV: production
+      NEXT_PUBLIC_API_URL: https://${PILOT_DOMAIN}/api
+    expose: ["3000"]
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]
+
+  caddy:
+    image: caddy:2-alpine
+    environment:
+      PILOT_DOMAIN: ${PILOT_DOMAIN}
+      ACME_EMAIL: ${ACME_EMAIL:?Configure contacto ACME}
+    ports: ["80:80", "443:443", "443:443/udp"]
+    volumes:
+      - ./infra/Caddyfile:/etc/caddy/Caddyfile:ro
+      # Generar previamente Flutter web con --base-href=/app/.
+      - type: bind
+        source: ./app_movil/build/web
+        target: /srv/flutter-web
+        read_only: true
+        bind:
+          create_host_path: false
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on: [web-admin, backend]
+    restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]
+
+volumes:
+  uam_cv_uploads:
+  uam_rosters:
+  uam_journal:
+  caddy_data:
+  caddy_config:

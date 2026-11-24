@@ -1,0 +1,22 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "npm ci",
+  "buildCommand": "npm run build:vercel",
+  "functions": {
+    "api/uam-entry.js": {
+      "maxDuration": 60,
+      "includeFiles": "vendor/qpdf/**"
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/",
+      "destination": "/api/uam-entry?__uam_path=health"
+    },
+    {
+      "source": "/api/:__uam_route(.*)",
+      "destination": "/api/uam-entry?__uam_path=:__uam_route"
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+node_modules
+.env
+.env.*
+!.env.example
+uploads
+data
+outputs
+*.dump
+*.pdf
+*.log
+.git
+Dockerfile
+.dockerignore
+test_*.js
+create_test_student.js

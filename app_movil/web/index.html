@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <!--
+    If you are serving your web app in a path other than the root, change the
+    href value below to reflect the base path you are serving from.
+
+    The path provided below has to start and end with a slash "/" in order for
+    it to work correctly.
+
+    For more details:
+    * https://developer.mozilla.org/en-US/docs/Web/HTML/Element/base
+
+    This is a placeholder for base href that will be replaced by the value of
+    the `--base-href` argument provided to `flutter build`.
+  -->
+  <base href="$FLUTTER_BASE_HREF">
+
+  <meta charset="UTF-8">
+  <meta name="theme-color" content="#FFFFFF">
+  <style>
+    html, body { margin: 0; background: #FFFFFF; }
+    #uam-boot { padding: 32px; max-width: 480px; margin: 15vh auto; color: #1f2937; font-family: Poppins, sans-serif; }
+    #uam-boot button { padding: 12px 20px; font: inherit; }
+  </style>
+  <link rel="stylesheet" href="vendor/cropperjs-1.6.2/cropper.min.css">
+  <script src="vendor/cropperjs-1.6.2/cropper.min.js" defer></script>
+  <meta content="IE=Edge" http-equiv="X-UA-Compatible">
+  <meta name="description" content="Oportunidades profesionales para la comunidad UAM.">
+
+  <!-- iOS meta tags & icons -->
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="UAM Connect">
+  <link rel="apple-touch-icon" href="icons/Icon-192.png">
+
+  <!-- Favicon -->
+  <link rel="icon" type="image/png" href="favicon.png"/>
+
+  <title>UAM Connect</title>
+  <link rel="manifest" href="manifest.json">
+</head>
+<body>
+  <div id="uam-boot" role="status" aria-live="polite">
+    <strong>UAM Connect</strong>
+    <p id="uam-boot-message">Estamos iniciando la aplicación…</p>
+    <button id="uam-boot-retry" type="button" hidden>Volver a intentar</button>
+  </div>
+  <noscript>Necesitas habilitar JavaScript para utilizar UAM Connect.</noscript>
+  <script src="boot_status.js"></script>
+  <!--
+    You can customize the "flutter_bootstrap.js" script.
+    This is useful to provide a custom configuration to the Flutter loader
+    or to give the user feedback during the initialization process.
+
+    For more details:
+    * https://docs.flutter.dev/platform-integration/web/initialization
+  -->
+  <script src="flutter_bootstrap.js" async></script>
+</body>
+</html>

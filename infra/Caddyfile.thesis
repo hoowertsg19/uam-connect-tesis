@@ -1,0 +1,11 @@
+{$THESIS_API_HOST} {
+	header X-Robots-Tag "noindex, nofollow"
+
+	@reviewers remote_ip {$THESIS_REVIEWER_CIDRS}
+	handle @reviewers {
+		reverse_proxy 127.0.0.1:5000
+	}
+	handle {
+		respond "Acceso restringido a la demostración de tesis." 403
+	}
+}

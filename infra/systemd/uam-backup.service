@@ -1,0 +1,14 @@
+[Unit]
+Description=Respaldo verificado UAM Connect
+Requires=docker.service
+After=docker.service network-online.target
+
+[Service]
+Type=oneshot
+User=root
+EnvironmentFile=/etc/uam-connect/backup.env
+ExecStart=/usr/bin/node /opt/uam-connect/backend_api/scripts/scheduled-backup.js
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+TimeoutStartSec=30min

@@ -1,0 +1,517 @@
+/* Login Screen 1 */
+
+position: relative;
+width: 430px;
+height: 932px;
+
+background: #FFFFFF;
+border-radius: 26px;
+
+
+/* Background */
+
+position: absolute;
+width: 904px;
+height: 1262px;
+left: -218px;
+top: -44px;
+
+
+
+/* Ellipse 3 */
+
+position: absolute;
+width: 397px;
+height: 397px;
+left: 212px;
+top: 821px;
+
+background: radial-gradient(50% 50% at 50% 50%, #0099A8 0%, rgba(0, 153, 168, 0) 100%);
+opacity: 0.58;
+
+
+/* Ellipse 2 */
+
+position: absolute;
+width: 397px;
+height: 397px;
+left: -218px;
+top: 800px;
+
+background: radial-gradient(50% 50% at 50% 50%, #0099A8 0%, rgba(0, 153, 168, 0) 100%);
+opacity: 0.58;
+
+
+/* imagen jaguarcin login*/
+
+position: absolute;
+width: 438px;
+height: 393px;
+left: -7px;
+top: -44px;
+
+background: url(jaguarcinlogin.png);
+
+
+/* Rectangle 1 */
+
+position: absolute;
+width: 447px;
+height: 803px;
+left: -5px;
+top: 299px;
+
+background: radial-gradient(90.16% 143.01% at 15.32% 21.04%, rgba(0, 153, 168, 0.2) 0%, rgba(255, 255, 255, 0.2) 77.08%, rgba(0, 153, 168, 0.2) 100%) /* warning: gradient uses a rotation that is not supported by CSS and may not behave as expected */;
+backdrop-filter: blur(40px);
+/* Nota: backdrop-filter tiene una compatibilidad mínima con navegadores */
+border-radius: 59px;
+
+
+/* Ellipse 1 */
+
+position: absolute;
+width: 397px;
+height: 397px;
+left: 289px;
+top: 181px;
+
+background: radial-gradient(50% 50% at 50% 50%, #0099A8 0%, rgba(0, 153, 168, 0) 100%);
+opacity: 0.58;
+
+
+/* Signin Button */
+
+position: absolute;
+width: 314px;
+height: 50px;
+left: 65px;
+top: 609px;
+
+
+
+/* Rectangle 2 */
+
+position: absolute;
+width: 314px;
+height: 50px;
+left: 65px;
+top: 609px;
+
+background: linear-gradient(90.3deg, #0099A8 0.16%, #50AEA9 101.62%);
+border-radius: 15px;
+
+
+/* Iniciar Sesión */
+
+position: absolute;
+width: 120px;
+height: 27px;
+left: 162px;
+top: 620px;
+
+font-family: 'Poppins';
+font-style: normal;
+font-weight: 500;
+font-size: 17.9182px;
+line-height: 27px;
+/* idéntica a la altura del cuadro */
+
+color: #FFFFFF;
+
+
+
+/* Username */
+
+position: absolute;
+width: 314px;
+height: 55px;
+left: 58px;
+top: 409px;
+
+
+
+/* Card */
+
+position: absolute;
+width: 314px;
+height: 55px;
+left: 58px;
+top: 409px;
+
+
+
+/* Rectangle 3 */
+
+box-sizing: border-box;
+
+position: absolute;
+width: 314px;
+height: 55px;
+left: 58px;
+top: 409px;
+
+background: url(.png), radial-gradient(90.16% 143.01% at 15.32% 21.04%, rgba(255, 255, 255, 0.2) 0%, rgba(255, 255, 255, 0.0447917) 77.08%, rgba(255, 255, 255, 0) 100%) /* warning: gradient uses a rotation that is not supported by CSS and may not behave as expected */;
+background-blend-mode: overlay, normal;
+backdrop-filter: blur(6.07811px);
+/* Nota: backdrop-filter tiene una compatibilidad mínima con navegadores */
+border-radius: 8px;
+
+
+/* Rectangle 1 */
+
+box-sizing: border-box;
+
+position: absolute;
+width: 314px;
+height: 55px;
+left: 58px;
+top: 409px;
+
+background: url(.png), radial-gradient(90.16% 143.01% at 15.32% 21.04%, rgba(255, 255, 255, 0.2) 0%, rgba(255, 255, 255, 0.0447917) 77.08%, rgba(255, 255, 255, 0) 100%) /* warning: gradient uses a rotation that is not supported by CSS and may not behave as expected */;
+background-blend-mode: overlay, normal;
+backdrop-filter: blur(6.07811px);
+/* Nota: backdrop-filter tiene una compatibilidad mínima con navegadores */
+border-radius: 8px;
+
+
+/* Vector */
+
+position: absolute;
+left: 18.14%;
+right: 77.82%;
+top: 46.03%;
+bottom: 52.18%;
+
+background: #A4A4A4;
+
+
+/* Username */
+
+position: absolute;
+width: 75px;
+height: 21px;
+left: 116px;
+top: 426px;
+
+font-family: 'Poppins';
+font-style: normal;
+font-weight: 500;
+font-size: 14.33px;
+line-height: 21px;
+
+color: #A4A4A4;
+
+
+
+/* Username */
+
+position: absolute;
+width: 75px;
+height: 21px;
+left: 58px;
+top: 376px;
+
+font-family: 'Poppins';
+font-style: normal;
+font-weight: 500;
+font-size: 14.33px;
+line-height: 21px;
+
+color: #0099A8;
+
+
+
+/* Password */
+
+position: absolute;
+width: 70px;
+height: 21px;
+left: 58px;
+top: 476px;
+
+font-family: 'Poppins';
+font-style: normal;
+font-weight: 500;
+font-size: 14.33px;
+line-height: 21px;
+
+color: #A4A4A4;
+
+
+
+/* Password */
+
+position: absolute;
+width: 70px;
+height: 21px;
+left: 58px;
+top: 476px;
+
+font-family: 'Poppins';
+font-style: normal;
+font-weight: 500;
+font-size: 14.33px;
+line-height: 21px;
+
+color: #0099A8;
+
+
+
+/* ¿Olvidaste la contraseña? */
+
+position: absolute;
+width: 149px;
+height: 17px;
+left: 147px;
+top: 566px;
+
+font-family: 'Poppins';
+font-style: normal;
+font-weight: 500;
+font-size: 11.33px;
+line-height: 17px;
+/* idéntica a la altura del cuadro */
+
+color: #A4A4A4;
+
+
+
+/* Password */
+
+position: absolute;
+width: 314px;
+height: 55px;
+left: 59px;
+top: 503px;
+
+
+
+/* Card */
+
+position: absolute;
+width: 314px;
+height: 55px;
+left: 59px;
+top: 503px;
+
+
+
+/* Rectangle 3 */
+
+box-sizing: border-box;
+
+position: absolute;
+width: 314px;
+height: 55px;
+left: 59px;
+top: 503px;
+
+background: url(.png), radial-gradient(90.16% 143.01% at 15.32% 21.04%, rgba(255, 255, 255, 0.2) 0%, rgba(255, 255, 255, 0.0447917) 77.08%, rgba(255, 255, 255, 0) 100%) /* warning: gradient uses a rotation that is not supported by CSS and may not behave as expected */;
+background-blend-mode: overlay, normal;
+backdrop-filter: blur(6.07811px);
+/* Nota: backdrop-filter tiene una compatibilidad mínima con navegadores */
+border-radius: 8px;
+
+
+/* Rectangle 1 */
+
+box-sizing: border-box;
+
+position: absolute;
+width: 314px;
+height: 55px;
+left: 59px;
+top: 503px;
+
+background: url(.png), radial-gradient(90.16% 143.01% at 15.32% 21.04%, rgba(255, 255, 255, 0.2) 0%, rgba(255, 255, 255, 0.0447917) 77.08%, rgba(255, 255, 255, 0) 100%) /* warning: gradient uses a rotation that is not supported by CSS and may not behave as expected */;
+background-blend-mode: overlay, normal;
+backdrop-filter: blur(6.07811px);
+/* Nota: backdrop-filter tiene una compatibilidad mínima con navegadores */
+border-radius: 8px;
+
+
+/* Vector */
+
+position: absolute;
+left: 18.37%;
+right: 77.37%;
+top: 56.08%;
+bottom: 41.95%;
+
+background: #A4A4A4;
+
+
+/* Vector */
+
+position: absolute;
+left: 78.6%;
+right: 17.33%;
+top: 56.33%;
+bottom: 42.16%;
+
+background: #A4A4A4;
+
+
+/* Frame 1433 */
+
+/* Disposición automática */
+display: flex;
+flex-direction: row;
+align-items: flex-start;
+padding: 0px;
+gap: 3.03px;
+
+position: absolute;
+width: 71px;
+height: 5.2px;
+left: 117px;
+top: 528px;
+
+
+
+/* Ellipse 5 */
+
+width: 5.2px;
+height: 5.2px;
+
+background: #A4A4A4;
+
+/* Auto layout interior */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Ellipse 6 */
+
+width: 5.2px;
+height: 5.2px;
+
+background: #A4A4A4;
+
+/* Auto layout interior */
+flex: none;
+order: 1;
+flex-grow: 0;
+
+
+/* Ellipse 7 */
+
+width: 5.2px;
+height: 5.2px;
+
+background: #A4A4A4;
+
+/* Auto layout interior */
+flex: none;
+order: 2;
+flex-grow: 0;
+
+
+/* Ellipse 8 */
+
+width: 5.2px;
+height: 5.2px;
+
+background: #A4A4A4;
+
+/* Auto layout interior */
+flex: none;
+order: 3;
+flex-grow: 0;
+
+
+/* Ellipse 9 */
+
+width: 5.2px;
+height: 5.2px;
+
+background: #A4A4A4;
+
+/* Auto layout interior */
+flex: none;
+order: 4;
+flex-grow: 0;
+
+
+/* Ellipse 10 */
+
+width: 5.2px;
+height: 5.2px;
+
+background: #A4A4A4;
+
+/* Auto layout interior */
+flex: none;
+order: 5;
+flex-grow: 0;
+
+
+/* Ellipse 11 */
+
+width: 5.2px;
+height: 5.2px;
+
+background: #A4A4A4;
+
+/* Auto layout interior */
+flex: none;
+order: 6;
+flex-grow: 0;
+
+
+/* Ellipse 12 */
+
+width: 5.2px;
+height: 5.2px;
+
+background: #A4A4A4;
+
+/* Auto layout interior */
+flex: none;
+order: 7;
+flex-grow: 0;
+
+
+/* Ellipse 13 */
+
+width: 5.2px;
+height: 5.2px;
+
+background: #A4A4A4;
+
+/* Auto layout interior */
+flex: none;
+order: 8;
+flex-grow: 0;
+
+
+/* Title */
+
+position: absolute;
+width: 258px;
+height: 60px;
+left: 86px;
+top: 310px;
+
+filter: drop-shadow(0px 4px 4px rgba(0, 0, 0, 0.25));
+
+
+/* ¡Bienvenido! */
+
+position: absolute;
+width: 258px;
+height: 60px;
+left: 86px;
+top: 310px;
+
+font-family: 'Poppins';
+font-style: normal;
+font-weight: 600;
+font-size: 40.3288px;
+line-height: 60px;
+
+color: #0099A8;
+
+border: 1px solid rgba(255, 255, 255, 0.28);
+text-shadow: 0px 4px 4px rgba(0, 0, 0, 0.25);

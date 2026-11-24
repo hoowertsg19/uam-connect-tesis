@@ -1,0 +1,11 @@
+[Unit]
+Description=Respaldos UAM Connect dos veces al día
+
+[Timer]
+OnCalendar=*-*-* 02,14:00:00 America/Managua
+Persistent=true
+RandomizedDelaySec=120
+Unit=uam-backup.service
+
+[Install]
+WantedBy=timers.target

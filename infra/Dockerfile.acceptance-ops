@@ -1,0 +1,27 @@
+# Herramienta aislada; sólo clientes PG16 y dependencias del backup existente.
+FROM uam-connect-api:staging AS application
+FROM postgres:16-alpine
+COPY --from=application /usr/local/bin/node /usr/local/bin/node
+COPY --from=application /usr/lib/libstdc++.so.6* /usr/lib/
+COPY --from=application /usr/lib/libgcc_s.so.1 /usr/lib/libgcc_s.so.1
+WORKDIR /app
+COPY --from=application /app/node_modules/pg /app/node_modules/pg
+COPY --from=application /app/node_modules/pg-connection-string /app/node_modules/pg-connection-string
+COPY --from=application /app/node_modules/pg-pool /app/node_modules/pg-pool
+COPY --from=application /app/node_modules/pg-protocol /app/node_modules/pg-protocol
+COPY --from=application /app/node_modules/pg-types /app/node_modules/pg-types
+COPY --from=application /app/node_modules/pg-int8 /app/node_modules/pg-int8
+COPY --from=application /app/node_modules/postgres-array /app/node_modules/postgres-array
+COPY --from=application /app/node_modules/postgres-bytea /app/node_modules/postgres-bytea
+COPY --from=application /app/node_modules/postgres-date /app/node_modules/postgres-date
+COPY --from=application /app/node_modules/postgres-interval /app/node_modules/postgres-interval
+COPY --from=application /app/node_modules/xtend /app/node_modules/xtend
+COPY --from=application /app/node_modules/pgpass /app/node_modules/pgpass
+COPY --from=application /app/node_modules/split2 /app/node_modules/split2
+COPY --from=application /app/node_modules/pg-cloudflare /app/node_modules/pg-cloudflare
+COPY --from=application /app/scripts/backup-restore.js /app/scripts/backup-restore.js
+COPY --from=application /app/scripts/backup-storage.js /app/scripts/backup-storage.js
+RUN node --version && pg_dump --version && pg_restore --version
+USER 1000:1000
+ENTRYPOINT ["node"]
+CMD ["-"]

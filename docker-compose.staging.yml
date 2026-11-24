@@ -1,0 +1,182 @@
+# Laboratorio de aceptación privado. NO combinar con compose.pilot/dev.
+name: uam-staging
+
+x-env: &env
+  NODE_ENV: production
+  PORT: "5000"
+  STAGING_SYNTHETIC_ONLY: "true"
+  DATABASE_URL: postgresql://uam_runtime:${STAGING_RUNTIME_PASSWORD:?Use staging-config init}@db:5432/uam_staging
+  JWT_SECRET: ${STAGING_JWT_SECRET:?Use staging-config init}
+  IMAGE_STORAGE_PROVIDER: ${IMAGE_STORAGE_PROVIDER:-cloudinary}
+  R2_ACCOUNT_ID: ${R2_ACCOUNT_ID:-}
+  R2_ENDPOINT: ${R2_ENDPOINT:-}
+  R2_PRIVATE_BUCKET: ${R2_PRIVATE_BUCKET:-uam-connect-private}
+  R2_PRIVATE_ACCESS_KEY_ID: ${R2_PRIVATE_ACCESS_KEY_ID:-}
+  R2_PRIVATE_SECRET_ACCESS_KEY: ${R2_PRIVATE_SECRET_ACCESS_KEY:-}
+  R2_PUBLIC_BUCKET: ${R2_PUBLIC_BUCKET:-uam-connect-public}
+  R2_PUBLIC_ACCESS_KEY_ID: ${R2_PUBLIC_ACCESS_KEY_ID:-}
+  R2_PUBLIC_SECRET_ACCESS_KEY: ${R2_PUBLIC_SECRET_ACCESS_KEY:-}
+  OTP_SECRET: ${STAGING_OTP_SECRET:?Use staging-config init}
+  STAGING_HTTPS_PORT: "${STAGING_HTTPS_PORT:-8443}"
+  CORS_ORIGIN: https://localhost:${STAGING_HTTPS_PORT:-8443}
+  FRONTEND_URL: https://localhost:${STAGING_HTTPS_PORT:-8443}
+  CV_STORAGE_DRIVER: local
+  CV_LOCAL_DIR: /data/cvs
+  INSTITUTIONAL_ROSTER_DIR: /data/rosters
+  PDF_VALIDATION_MODE: qpdf
+  AI_MATCH_ENABLED: "false"
+  AI_EXTERNAL_ENABLED: "false"
+  PUSH_ENABLED: "false"
+  MAIL_MODE: local
+  SMTP_HOST: mailpit
+  SMTP_PORT: "1025"
+  MAIL_FROM: staging@example.invalid
+  SUPPORT_EMAIL: support@example.invalid
+  PRIVACY_POLICY_APPROVED: ${STAGING_REGISTRATION_ENABLED:-false}
+  PRIVACY_POLICY_VERSION: synthetic-staging-v1
+  PRIVACY_RESPONSIBLE: Equipo ficticio de aceptación
+  PRIVACY_CONTACT_EMAIL: privacy@example.invalid
+  PRIVACY_RETENTION_DAYS: "7"
+  PRIVACY_PURPOSE: Pruebas privadas con cuentas y documentos exclusivamente ficticios.
+  PRIVACY_NOTICE_TEXT: ENTORNO SINTETICO. Solo se admiten cuentas y archivos ficticios para pruebas privadas. Este aviso no es una aprobación institucional ni autoriza tratar datos personales reales. El correo se captura en Mailpit sin entrega externa.
+
+x-volumes: &volumes
+  - staging_cvs:/data/cvs
+  - staging_rosters:/data/rosters
+  - staging_journal:/data/journal
+
+x-security: &security
+  security_opt: ["no-new-privileges:true"]
+  logging:
+    driver: json-file
+    options: {max-size: "10m", max-file: "3"}
+
+services:
+  db:
+    <<: *security
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: uam_staging
+      POSTGRES_PASSWORD: ${STAGING_POSTGRES_PASSWORD:?Use staging-config init}
+    networks: [data]
+    volumes: [staging_pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: [CMD-SHELL, "pg_isready -U postgres -d uam_staging"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  bootstrap:
+    <<: *security
+    image: uam-connect-api:staging
+    build: ./backend_api
+    command: [node, scripts/staging-database.cjs, bootstrap]
+    environment:
+      STAGING_SYNTHETIC_ONLY: "true"
+      DATABASE_URL: postgresql://postgres:${STAGING_POSTGRES_PASSWORD:?required}@db:5432/uam_staging
+      STAGING_RUNTIME_PASSWORD: ${STAGING_RUNTIME_PASSWORD:?required}
+      STAGING_MIGRATOR_PASSWORD: ${STAGING_MIGRATOR_PASSWORD:?required}
+    networks: [data]
+    depends_on:
+      db: {condition: service_healthy}
+    restart: "no"
+    healthcheck: {disable: true}
+
+  migrate:
+    <<: *security
+    image: uam-connect-api:staging
+    command: [node, scripts/staging-database.cjs, migrate]
+    environment:
+      STAGING_SYNTHETIC_ONLY: "true"
+      DATABASE_URL: postgresql://uam_migrator:${STAGING_MIGRATOR_PASSWORD:?required}@db:5432/uam_staging
+    networks: [data]
+    depends_on:
+      bootstrap: {condition: service_completed_successfully}
+    restart: "no"
+    healthcheck: {disable: true}
+
+  backend:
+    <<: *security
+    image: uam-connect-api:staging
+    command: [node, --require, ./scripts/staging-private-files.cjs, src/index.js]
+    environment: *env
+    networks: [edge, data, mail]
+    volumes: *volumes
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+      mailpit: {condition: service_healthy}
+    deploy: {replicas: 1}
+
+  worker:
+    <<: *security
+    image: uam-connect-api:staging
+    command: [node, --require, ./scripts/staging-private-files.cjs, src/workers/notificationWorker.js]
+    environment:
+      <<: *env
+      WORKER_HEARTBEAT_PATH: /data/journal/notification-worker.json
+    networks: [data, mail]
+    volumes: *volumes
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+      mailpit: {condition: service_healthy}
+    stop_grace_period: 70s
+    healthcheck:
+      test: [CMD, node, scripts/check-worker-health.js]
+      interval: 15s
+      timeout: 5s
+      start_period: 30s
+      retries: 3
+
+  web-admin:
+    <<: *security
+    image: uam-connect-web:staging
+    build:
+      context: ./web_admin
+      args: {NEXT_PUBLIC_API_URL: "https://localhost:${STAGING_HTTPS_PORT:-8443}/api"}
+    networks: [edge]
+    depends_on:
+      backend: {condition: service_healthy}
+
+  mailpit:
+    <<: *security
+    image: axllent/mailpit@sha256:0790692be935ea4420d085694f7985b1f692ca6a8771ab0e0bd8ba75ac180498
+    networks: [mail]
+    environment: {MP_DISABLE_VERSION_CHECK: "true", MP_LABEL: "SOLO DATOS SINTETICOS", MP_WEBROOT: "/__mail/"}
+    # Sin relay/forwarding ni acceso a Internet; buzón efímero sintético.
+    healthcheck:
+      test: [CMD, /mailpit, readyz]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  caddy:
+    <<: *security
+    image: docker.io/library/caddy:2.11.9-alpine@sha256:e8d293dca35c033c4eb958d77b9096098e34da2987da3954acc0028267c6cc9b
+    networks: [ingress, edge, mail]
+    ports: ["127.0.0.1:${STAGING_HTTPS_PORT:-8443}:8443"]
+    volumes:
+      - ./infra/Caddyfile.staging:/etc/caddy/Caddyfile:ro
+      - staging_caddy_data:/data
+      - staging_caddy_config:/config
+    depends_on:
+      backend: {condition: service_healthy}
+      web-admin: {condition: service_healthy}
+    healthcheck:
+      test: [CMD-SHELL, "wget -qO- http://127.0.0.1:8080/health || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+networks:
+  ingress: {driver: bridge}
+  edge: {internal: true}
+  data: {internal: true}
+  mail: {internal: true}
+
+volumes:
+  staging_pgdata:
+  staging_cvs:
+  staging_rosters:
+  staging_journal:
+  staging_caddy_data:
+  staging_caddy_config:
