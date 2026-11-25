@@ -24,7 +24,7 @@ test('Excel es fuente directa; reemplazo inválido y archivo alterado no habilit
   };
   const service = createRosterSource({ db, rootDir: dir });
   await assert.rejects(() => service.lookupCif('22010713'), e => e.statusCode === 503);
-  const buffer = await fs.readFile(path.resolve(__dirname, '../../outputs/padron_pruebas/Padron_UAM_Pruebas.xlsx'));
+  const buffer = await require('./syntheticRosterFixture').buildSyntheticRosterFixture();
   const source = await service.activateRoster({ buffer, actorUserId: 'admin', filename: 'padron.xlsx' });
   assert.equal(source.recordCount, 22);
   assert.equal(source.activeStudents, 10);

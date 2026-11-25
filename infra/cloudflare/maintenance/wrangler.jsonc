@@ -1,0 +1,14 @@
+{
+  "$schema": "https://developers.cloudflare.com/workers/wrangler/configuration/",
+  "name": "uam-connect-maintenance",
+  "account_id": "59abcc16821adc10117469dd29b208b5",
+  "main": "src/index.mjs",
+  "compatibility_date": "2026-11-24",
+  "workers_dev": false,
+  "routes": [],
+  "triggers": { "crons": ["*/15 * * * *"] },
+  "observability": {
+    "enabled": true,
+    "logs": { "enabled": true, "invocation_logs": false }
+  }
+}

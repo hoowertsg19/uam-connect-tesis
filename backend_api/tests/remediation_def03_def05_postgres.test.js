@@ -43,6 +43,10 @@ if (process.env.RUN_DATABASE_TESTS !== '1') {
       const binary = /pdf|spreadsheet/.test(response.headers.get('content-type') || '');
       const data = binary ? Buffer.from(await response.arrayBuffer()) : await response.json();
       assert.equal(response.status, status, route + ' ' + JSON.stringify(binary ? 'archivo' : data));
+      if (binary) {
+        const extension = (response.headers.get('content-type') || '').includes('pdf') ? 'pdf' : 'xlsx';
+        assert.match(response.headers.get('content-disposition') || '', new RegExp('^attachment;.*\\.' + extension, 'i'));
+      }
       return binary ? data : data.data;
     }
 
@@ -193,6 +197,49 @@ if (process.env.RUN_DATABASE_TESTS !== '1') {
       await request(route + '/export' + query, companyA, 403);
       await request(route + '/export' + query + '&companyId=' + idB, admin, 400);
     });
+
+    await t.test('CP-10 coteja 14 vacantes, 11 postulaciones y dos seleccionados distintos en los tres formatos', async () => {
+      const period = new Date('2026-03-02T12:00:00Z');
+      const jobs = await db.job.createManyAndReturn({ data: Array.from({ length: 14 }, (_, index) => ({
+        ...payload, title: 'Prueba CP-10 ' + index, companyProfileId: idA, status: 'OPEN', createdAt: period,
+      })) });
+      await db.application.createMany({ data: jobs.slice(0, 11).map((job, index) => ({
+        userId: index === 2 ? alumni.id : student.id,
+        jobId: job.id, status: index < 3 ? 'ACCEPTED' : 'PENDING', appliedAt: period,
+      })) });
+      const filter = '?startDate=2026-03-02&endDate=2026-03-02&modality=REMOTE&opportunityType=VACANCY&companyProfileId=' + idA;
+      const data = await request('/admin/reports' + filter, admin, 200);
+      const measures = [
+        ['Oportunidades distintas', data.publishedOpportunities.totalDistinctJobs, 14],
+        ['Postulaciones totales', data.applications.totalAttempts, 11],
+        ['Participantes únicos seleccionados', data.selectedParticipants.uniqueSelectedUsers, 2],
+      ];
+      assert.equal(data.selectedParticipants.totalAcceptedApplications, 3);
+      for (const key of ['publishedOpportunities', 'applications', 'opportunitiesByCareer', 'companyActivity', 'selectedParticipants', 'responseTimes']) assert.ok(key in data);
+      const xlsx = new ExcelJS.Workbook();
+      await xlsx.xlsx.load(await request('/admin/reports/export' + filter + '&format=xlsx', admin, 200));
+      const rows = [];
+      xlsx.worksheets.forEach(sheet => sheet.eachRow(row => rows.push(row.values)));
+      const binary = await request('/admin/reports/export' + filter + '&format=pdf', admin, 200);
+      const { getDocument } = await import('pdfjs-dist/legacy/build/pdf.mjs');
+      const loading = getDocument({ data: new Uint8Array(binary), useSystemFonts: false });
+      const pdf = await loading.promise;
+      let content = '';
+      try {
+        for (let p = 1; p <= pdf.numPages; p++) {
+          const page = await pdf.getPage(p);
+          content += (await page.getTextContent()).items.map(x => x.str).join(' ') + ' ';
+        }
+      } finally {
+        await loading.destroy();
+      }
+      for (const [label, json, expected] of measures) {
+        assert.equal(json, expected);
+        assert.ok(rows.some(row => row.includes(label) && row.at(-1) === expected), label);
+        assert.ok(content.replace(/\s+/g,' ').includes(label + ' ' + expected), label);
+      }
+    });
+
 
     if (adminWebUrl) {
       await t.test('DEF-05 en navegador: aplica empresa y descarga XLSX y PDF', async (browserTest) => {

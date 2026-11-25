@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
@@ -16,6 +16,8 @@ import {
   type ApiError,
 } from "@/lib/apiClient";
 
+const subscribeHydration = () => () => {};
+
 /**
  * Página de Login - Panel de Administración Académica UAM
  * Conectada al endpoint POST /api/auth/login del backend.
@@ -27,10 +29,17 @@ export default function LoginPage() {
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const isHydrated = useSyncExternalStore(subscribeHydration, () => true, () => false);
+  const submitting = useRef(false);
+  const disabled = !isHydrated || cargando;
+
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (!isHydrated || submitting.current) return;
+    submitting.current = true;
     setError(null);
     setCargando(true);
+    let navigating = false;
 
     try {
       const result = await loginAdmin({ email, password });
@@ -55,11 +64,13 @@ export default function LoginPage() {
           mustChangePassword: result.mustChangePassword,
         }) === "/cambiar-contrasena"
       ) {
-        router.push("/cambiar-contrasena");
+        router.replace("/cambiar-contrasena");
+        navigating = true;
         return;
       }
 
-      router.push("/dashboard");
+      router.replace("/dashboard");
+      navigating = true;
     } catch (err: unknown) {
       const apiErr = err as ApiError;
       setError(
@@ -67,7 +78,10 @@ export default function LoginPage() {
           "Error al conectar con el servidor. Verifica tu conexión.",
       );
     } finally {
-      setCargando(false);
+      if (!navigating) {
+        submitting.current = false;
+        setCargando(false);
+      }
     }
   };
 
@@ -95,14 +109,14 @@ export default function LoginPage() {
             alt="UAM Panel Administrador"
             className="h-14 mx-auto object-contain"
           />
-          <p className="text-xs text-slate-500 text-center mt-1 tracking-wide">
+          <h1 className="text-xs text-slate-600 text-center mt-1 tracking-wide">
             Panel de Administración Académica
-          </p>
+          </h1>
         </CardHeader>
 
         {/* ── Cuerpo del formulario ── */}
         <CardContent className="px-7 pb-7 pt-4">
-          <form onSubmit={handleSubmit} className="space-y-5" noValidate>
+          <form method="post" action="/" onSubmit={handleSubmit} className="space-y-5" aria-busy={cargando} noValidate>
             {/* Campo: Correo Electrónico */}
             <div className="space-y-1.5">
               <Label
@@ -124,6 +138,7 @@ export default function LoginPage() {
                   autoComplete="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
+                  disabled={disabled}
                   required
                   className="pl-9 bg-slate-100 border-0 focus-visible:ring-2 focus-visible:ring-[#0099a8]/50 text-slate-700 placeholder:text-slate-600 rounded-lg h-10"
                 />
@@ -160,6 +175,7 @@ export default function LoginPage() {
                   autoComplete="current-password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
+                  disabled={disabled}
                   required
                   className="pl-9 bg-slate-100 border-0 focus-visible:ring-2 focus-visible:ring-[#0099a8]/50 text-slate-700 rounded-lg h-10"
                 />
@@ -185,7 +201,7 @@ export default function LoginPage() {
             {/* Botón principal: Iniciar Sesión */}
             <Button
               type="submit"
-              disabled={cargando}
+              disabled={disabled}
               id="btn-iniciar-sesion"
               className="
                 w-full h-11 rounded-xl font-semibold text-sm text-white

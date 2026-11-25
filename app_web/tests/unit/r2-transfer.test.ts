@@ -1,3 +1,4 @@
+import { Blob as NativeBlob, File as NativeFile } from "node:buffer";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const r2 = "https://" + "a".repeat(32) + ".r2.cloudflarestorage.com/private-test/quarantine/fixture?X-Amz-Signature=synthetic";
@@ -41,9 +42,10 @@ describe("Traslado de documentos de tesis", () => {
 
   it("descarga un PDF autorizado y comprueba el tamaño con un fetch independiente", async () => {
     const api = await client();
+    vi.stubGlobal("File", NativeFile);
     const fetcher = vi.fn<typeof fetch>()
       .mockResolvedValueOnce(json({ url: r2, filename: "privado.pdf", mimeType: "application/pdf", byteSize: 3 }))
-      .mockResolvedValueOnce(new Response("pdf", { headers: { "Content-Type": "application/pdf" } }));
+      .mockResolvedValueOnce(Object.assign(new Response("pdf", { headers: { "Content-Type": "application/pdf" } }), { blob: async () => new NativeBlob(["pdf"], { type: "application/pdf" }) }));
     vi.stubGlobal("fetch", fetcher);
     const result = await api.getPrivateCv("/profile/student/cv/download", new AbortController().signal);
     expect(result.name).toBe("privado.pdf");

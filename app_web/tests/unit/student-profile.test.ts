@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { File as NativeFile } from "node:buffer";
+import { Blob as NativeBlob, File as NativeFile } from "node:buffer";
 import { ApiClient } from "@/lib/api";
 import type { ParticipantProfile } from "@/features/participant/dashboard-api";
 import { getProfileCompletion } from "@/features/participant/profile-completion";
@@ -43,8 +43,9 @@ describe("Perfil profesional del participante", () => {
   it("descarga el PDF autenticado y rechaza una respuesta de otra sesión", async () => {
     let token = "synthetic-session-a";
     const onUnauthorized = vi.fn();
-    const fakeFetch = vi.fn(async () => new Response("%PDF-1.7", { headers: { "Content-Type": "application/pdf" } }));
+    const fakeFetch = vi.fn<typeof fetch>(async () => Object.assign(new Response("%PDF-1.7", { headers: { "Content-Type": "application/pdf" } }), { blob: async () => new NativeBlob(["%PDF-1.7"], { type: "application/pdf" }) }));
     vi.stubGlobal("fetch", fakeFetch);
+    vi.stubGlobal("File", NativeFile);
     try {
       const client = new ApiClient({ getToken: () => token, onUnauthorized });
       const signal = new AbortController().signal;
@@ -56,7 +57,7 @@ describe("Perfil profesional del participante", () => {
       }));
       fakeFetch.mockImplementationOnce(async () => {
         token = "synthetic-session-b";
-        return new Response("%PDF-1.7", { headers: { "Content-Type": "application/pdf" } });
+        return Object.assign(new Response("%PDF-1.7", { headers: { "Content-Type": "application/pdf" } }), { blob: async () => new NativeBlob(["%PDF-1.7"], { type: "application/pdf" }) });
       });
       await expect(client.getPrivateCv("/profile/student/cv/download", signal)).rejects.toMatchObject({ kind: "aborted" });
       fakeFetch.mockResolvedValueOnce(new Response(JSON.stringify({ code: "SESSION_REVOKED" }), {

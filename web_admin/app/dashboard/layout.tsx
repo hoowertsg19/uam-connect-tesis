@@ -433,6 +433,7 @@ export default function DashboardLayout({
   if (!authorized)
     return (
       <main className="mx-auto grid min-h-dvh w-full max-w-lg content-center gap-6 p-6">
+        {pathname === "/dashboard/reportes" && <h1 className="text-xl font-semibold">Reportes e indicadores</h1>}
         {error ? (
           <AdminError message={error} onRetry={() => void verify()} />
         ) : (

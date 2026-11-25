@@ -55,7 +55,7 @@ export function ParticipantSidebar({
           return (
             <li key={key} className={index === 5 ? "participant-nav__secondary" : undefined}>
               {href ? (
-                <Link href={href} onClick={() => onNavigate?.(href)} aria-label={key === "notifications" && unreadNotifications > 0 ? `${text}, ${unreadNotifications} sin leer` : text} aria-current={active ? "page" : undefined} className={className}>
+                <Link href={href} onClick={() => onNavigate?.(href)} aria-label={text} aria-description={key === "notifications" && unreadNotifications > 0 ? `${unreadNotifications} sin leer` : undefined} aria-current={active ? "page" : undefined} className={className}>
                   {content}
                 </Link>
               ) : (

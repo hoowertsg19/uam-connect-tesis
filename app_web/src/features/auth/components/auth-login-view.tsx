@@ -479,7 +479,7 @@ export function AuthLoginView({ track }: AuthLoginViewProps) {
                   size="lg"
                   loading={isBusy}
                   disabled={controlsDisabled}
-                  className="mt-1 w-full px-3 motion-reduce:active:translate-y-0 sm:whitespace-normal lg:px-6"
+                  className="mt-1 w-full px-3 transition-none disabled:text-[#354C56] motion-reduce:active:translate-y-0 sm:whitespace-normal lg:px-6"
                 >
                   Iniciar sesión
                 </Button>

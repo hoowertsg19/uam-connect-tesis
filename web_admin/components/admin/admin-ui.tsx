@@ -219,7 +219,7 @@ export function SelectField({
     <Field>
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
       <Select value={value} onValueChange={onChange} disabled={disabled}>
-        <SelectTrigger id={id} className="w-full">
+        <SelectTrigger id={id} className="w-full bg-white text-slate-800">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>

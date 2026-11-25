@@ -33,7 +33,9 @@ async function buildReportPdf(data, rows, {
   subtitle = "Oportunidades, participación y seguimiento",
   summary,
 } = {}) {
+  const regularFont = path.join(ASSETS, "fonts/Poppins-Regular.ttf");
   const doc = new PDFDocument({
+    font: regularFont,
     size: "A4",
     margins: { top: 42, left: 42, right: 42, bottom: 42 },
     bufferPages: true,
@@ -49,7 +51,7 @@ async function buildReportPdf(data, rows, {
     doc.on("end", () => resolve(Buffer.concat(chunks)));
     doc.on("error", reject);
   });
-  doc.registerFont("Poppins", path.join(ASSETS, "fonts/Poppins-Regular.ttf"));
+  doc.registerFont("Poppins", regularFont);
   doc.registerFont(
     "Poppins-SemiBold",
     path.join(ASSETS, "fonts/Poppins-SemiBold.ttf"),

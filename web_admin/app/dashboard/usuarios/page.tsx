@@ -543,7 +543,7 @@ function ParticipantsContent() {
                 type="button"
                 onClick={() => setActiveTab("PARTICIPANTS")}
                 className={cn(
-                  "px-4 py-2 rounded-xl text-xs font-bold transition-all",
+                  "px-4 py-2 rounded-xl text-xs font-bold transition-shadow focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#006b76]",
                   activeTab === "PARTICIPANTS"
                     ? "bg-[#007680] text-white shadow-sm"
                     : "text-slate-600 hover:text-slate-900",
@@ -555,7 +555,7 @@ function ParticipantsContent() {
                 type="button"
                 onClick={() => setActiveTab("ROSTER")}
                 className={cn(
-                  "px-4 py-2 rounded-xl text-xs font-bold transition-all",
+                  "px-4 py-2 rounded-xl text-xs font-bold transition-shadow focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#006b76]",
                   activeTab === "ROSTER"
                     ? "bg-[#007680] text-white shadow-sm"
                     : "text-slate-600 hover:text-slate-900",
@@ -602,7 +602,7 @@ function ParticipantsContent() {
                   value={roleFilter}
                   onValueChange={(v) => setRoleFilter(v ?? "ALL")}
                 >
-                  <SelectTrigger aria-label="Rol académico" className="w-44 h-10 rounded-xl bg-white text-xs font-semibold">
+                  <SelectTrigger aria-label="Rol académico" className="w-44 h-10 rounded-xl bg-white text-xs font-semibold text-slate-800">
                     <SelectValue placeholder="Rol académico" />
                   </SelectTrigger>
                   <SelectContent>
@@ -618,7 +618,7 @@ function ParticipantsContent() {
                   value={statusFilter}
                   onValueChange={(v) => setStatusFilter(v ?? "ALL")}
                 >
-                  <SelectTrigger aria-label="Estado de aprobación" className="w-48 h-10 rounded-xl bg-white text-xs font-semibold">
+                  <SelectTrigger aria-label="Estado de aprobación" className="w-48 h-10 rounded-xl bg-white text-xs font-semibold text-slate-800">
                     <SelectValue placeholder="Estado de aprobación" />
                   </SelectTrigger>
                   <SelectContent>
