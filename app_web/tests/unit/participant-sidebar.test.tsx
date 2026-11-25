@@ -3,11 +3,14 @@ import { describe, expect, it } from "vitest";
 import { ParticipantSidebar } from "@/components/layout/participant-sidebar";
 
 describe("Navegación de participante", () => {
-  it("conserva la etiqueta visible de Notificaciones y anuncia el contador por separado", () => {
-    render(<ParticipantSidebar destinations={{ notifications: "/student-notifications" }} unreadNotifications={2} />);
-    const link = screen.getByRole("link", { name: /^Notificaciones$/ });
-    expect(link).toHaveAccessibleDescription("2 sin leer");
+  it.each([
+    [0, "Notificaciones"],
+    [2, "Notificaciones 2 sin leer"],
+  ])("mantiene el texto visible en el nombre accesible con %i avisos", (unreadNotifications, expectedName) => {
+    render(<ParticipantSidebar destinations={{ notifications: "/student-notifications" }} unreadNotifications={unreadNotifications} />);
+    const link = screen.getByRole("link", { name: expectedName });
+    expect(link).toHaveAccessibleName(expectedName);
     expect(link).toHaveTextContent("Notificaciones");
-    expect(link).toHaveTextContent("2");
+    if (unreadNotifications) expect(link).toHaveTextContent(expectedName.replace(" sin leer", ""));
   });
 });

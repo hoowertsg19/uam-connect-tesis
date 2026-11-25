@@ -50,16 +50,18 @@ export function ParticipantSidebar({
           const href = destinations[key];
           const active = key === activeItem;
           const text = bottom && key === "applications" ? "Historial" : bottom && key === "profile" ? "Perfil" : label;
-          const content = <><Icon aria-hidden="true" /><span>{text}</span>{key === "notifications" && unreadNotifications > 0 && <span aria-hidden="true" className="participant-nav__count">{unreadNotifications}</span>}</>;
+          const badge = key === "notifications" && unreadNotifications > 0 ? unreadNotifications : null;
+          const accessibleLabel = badge === null ? text : [text, badge, "sin leer"].join(" ");
+          const content = <><Icon aria-hidden="true" /><span>{text}{badge !== null && " "}</span>{badge !== null && <span aria-hidden="true" className="participant-nav__count">{badge}</span>}</>;
           const className = cn("participant-nav__item", active && "participant-nav__item--active");
           return (
             <li key={key} className={index === 5 ? "participant-nav__secondary" : undefined}>
               {href ? (
-                <Link href={href} onClick={() => onNavigate?.(href)} aria-label={text} aria-description={key === "notifications" && unreadNotifications > 0 ? `${unreadNotifications} sin leer` : undefined} aria-current={active ? "page" : undefined} className={className}>
+                <Link href={href} onClick={() => onNavigate?.(href)} aria-label={accessibleLabel} aria-current={active ? "page" : undefined} className={className}>
                   {content}
                 </Link>
               ) : (
-                <span className={className} aria-label={text} aria-disabled="true" title="Disponible en una próxima fase">
+                <span className={className} aria-label={accessibleLabel} aria-disabled="true" title="Disponible en una próxima fase">
                   {content}
                 </span>
               )}
