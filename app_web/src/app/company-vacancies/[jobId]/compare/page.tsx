@@ -17,7 +17,7 @@ export default async function CompanyCompareRoute({
   const initialIds = parseComparisonIds(ids, MAX_COMPARED_CANDIDATES);
   return (
     <ProtectedRouteGuard allowedRoles={["COMPANY"]} loginTrack="company">
-      <CompanyJobApplicantsView key={JSON.stringify([jobId, ...initialIds])} jobId={jobId} initialIds={initialIds} />
+      <CompanyJobApplicantsView key={JSON.stringify([jobId, ...initialIds])} jobId={jobId} initialIds={initialIds} comparisonRoute />
     </ProtectedRouteGuard>
   );
 }

@@ -5,6 +5,7 @@ describe("Identificadores en enlaces de comparación", () => {
   it("conserva el orden y admite el límite del cliente", () => {
     expect(parseComparisonIds("segundo,primero", 2)).toEqual(["segundo", "primero"]);
     expect(parseComparisonIds("c,b,a", 3)).toEqual(["c", "b", "a"]);
+    expect(parseComparisonIds("primero", 3, 1)).toEqual(["primero"]);
   });
 
   it.each([null, "uno", "uno,uno", "uno,dos,tres", "uno,//otro", "uno,%2f", ["uno,dos", "tres,cuatro"], `uno,${"a".repeat(101)}`])(

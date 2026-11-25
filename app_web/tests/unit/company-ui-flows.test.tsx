@@ -14,6 +14,7 @@ import { createEmptyVacancyForm } from "@/features/company/vacancies/types";
 import { tabSessionStore } from "@/lib/auth/tab-session-store";
 
 const pushMock = vi.hoisted(() => vi.fn());
+const replaceMock = vi.hoisted(() => vi.fn());
 const searchQuery = vi.hoisted(() => ({ value: "" }));
 
 const mockSessionState = vi.hoisted(() => ({
@@ -49,7 +50,7 @@ const mockSessionState = vi.hoisted(() => ({
 }));
 
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: pushMock, replace: vi.fn() }),
+  useRouter: () => ({ push: pushMock, replace: replaceMock }),
   useSearchParams: () => new URLSearchParams(searchQuery.value),
 }));
 
@@ -63,6 +64,7 @@ describe("M06 — Flujos UI empresariales y aislamiento M01–M05", () => {
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
     pushMock.mockReset();
+    replaceMock.mockReset();
     searchQuery.value = "";
     tabSessionStore.clear();
     mockSessionState.status = "authenticated";
@@ -535,8 +537,8 @@ describe("M06 — Flujos UI empresariales y aislamiento M01–M05", () => {
         user: { studentProfile: { firstName, lastName: "QA", major, graduationYear } },
       })),
     };
-    vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(JSON.stringify({ success: true, message: "ok", data }), { headers: { "Content-Type": "application/json" } }));
-    render(<CompanyJobApplicantsView jobId="job-1" />);
+    vi.spyOn(globalThis, "fetch").mockImplementation(async () => Response.json({ success: true, message: "ok", data }));
+    const view = render(<CompanyJobApplicantsView key="list" jobId="job-1" />);
     const first = await screen.findByRole("checkbox", { name: "Comparar a Ana QA" });
     expect(screen.queryByText(/Candidata ajena/)).not.toBeInTheDocument();
     const compare = screen.getByRole("button", { name: "Comparar candidatos" });
@@ -544,10 +546,16 @@ describe("M06 — Flujos UI empresariales y aislamiento M01–M05", () => {
     expect(compare).toBeDisabled();
     fireEvent.click(screen.getByRole("checkbox", { name: "Comparar a Daniel QA" }));
     fireEvent.click(compare);
-    expect(screen.getByRole("columnheader", { name: "Daniel QA" })).toBeInTheDocument();
+    expect(replaceMock).toHaveBeenLastCalledWith("/company-vacancies/job-1/compare?ids=app-0%2Capp-1");
+    view.rerender(<CompanyJobApplicantsView key="compare" jobId="job-1" initialIds={["app-0", "app-1", "app-2"]} comparisonRoute />);
+    expect(await screen.findByRole("columnheader", { name: "Daniel QA" })).toBeInTheDocument();
+    expect(screen.queryByText(/Candidata ajena/)).not.toBeInTheDocument();
     expect(screen.getByRole("cell", { name: "2028" })).toBeInTheDocument();
     expect(screen.getAllByRole("cell", { name: "Sin información registrada" }).length).toBeGreaterThan(0);
     fireEvent.click(within(screen.getByRole("table")).getByRole("button", { name: "Quitar a Daniel QA de la comparación" }));
+    expect(replaceMock).toHaveBeenLastCalledWith("/company-vacancies/job-1/applicants?selected=app-0");
+    view.rerender(<CompanyJobApplicantsView key="return" jobId="job-1" initialIds={["app-0"]} />);
+    expect(await screen.findByRole("checkbox", { name: "Comparar a Ana QA" })).toBeChecked();
     expect(screen.getByRole("button", { name: "Comparar candidatos" })).toBeDisabled();
   });
 

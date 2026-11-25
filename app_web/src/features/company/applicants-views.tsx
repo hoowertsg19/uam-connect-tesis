@@ -4,7 +4,7 @@ import { cvFormatLabel } from "@/lib/cv-file";
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   ArrowLeft,
   CheckCircle2,
@@ -295,7 +295,12 @@ export function CompanyApplicantsGlobalView() {
 /**
  * Listado por vacante `/company-vacancies/[jobId]/applicants`
  */
-export function CompanyJobApplicantsView({ jobId, initialIds }: { jobId: string; initialIds?: string[] }) {
+export function CompanyJobApplicantsView({ jobId, initialIds, comparisonRoute = false }: {
+  jobId: string;
+  initialIds?: string[];
+  comparisonRoute?: boolean;
+}) {
+  const router = useRouter();
   const guard = useCompanySessionGuard();
   const [data, setData] = useState<CompanyJobApplicationsResponse | null>(null);
   const [statusFilter, setStatusFilter] = useState<ApplicationStatus | "">("");
@@ -303,10 +308,10 @@ export function CompanyJobApplicantsView({ jobId, initialIds }: { jobId: string;
   const [error, setError] = useState<string | null>(null);
   const [reloadTick, setReloadTick] = useState(0);
   const [selectedIds, setSelectedIds] = useState(initialIds ?? []);
-  const [comparing, setComparing] = useState(Boolean(initialIds?.length));
   const [unavailableSelection, setUnavailableSelection] = useState(false);
   const compareButton = useRef<HTMLButtonElement>(null);
   const selectionHeading = useRef<HTMLHeadingElement>(null);
+  const restoreSelectionFocus = useRef(!comparisonRoute && Boolean(initialIds?.length));
 
   const loadJobApplicants = useCallback(
     async (signal: AbortSignal) => {
@@ -320,7 +325,6 @@ export function CompanyJobApplicantsView({ jobId, initialIds }: { jobId: string;
         if (res.job.id !== jobId) {
           setData(null);
           setSelectedIds([]);
-          setComparing(false);
           setError("No pudimos verificar que las postulaciones pertenezcan a esta vacante.");
           return;
         }
@@ -336,7 +340,6 @@ export function CompanyJobApplicantsView({ jobId, initialIds }: { jobId: string;
           if (normalized.status === 401 || normalized.status === 403 || normalized.status === 404) {
             setData(null);
             setSelectedIds([]);
-            setComparing(false);
           }
           setError(normalized.message);
         }
@@ -359,21 +362,21 @@ export function CompanyJobApplicantsView({ jobId, initialIds }: { jobId: string;
   const byId = new Map(data?.applications.map((item) => [item.id, item]));
   const candidates = selectedIds.flatMap((id) => byId.get(id) ?? []);
   const vacancyPath = `/company-vacancies/${encodeURIComponent(jobId)}`;
-  const setComparisonLocation = (ids: string[]) => {
-    const path = ids.length >= 2
-      ? `${vacancyPath}/compare?${new URLSearchParams({ ids: ids.join(",") })}`
-      : `${vacancyPath}/applicants`;
-    window.history.replaceState(null, "", path);
+  const openComparison = (ids: string[]) => {
+    const query = new URLSearchParams({ ids: ids.join(",") });
+    router.replace(`${vacancyPath}/compare?${query}`);
   };
-  const backToSelection = (remaining: number) => {
-    setComparing(false);
-    setUnavailableSelection(false);
-    setComparisonLocation([]);
-    requestAnimationFrame(() => {
-      if (remaining >= 2) compareButton.current?.focus();
-      else selectionHeading.current?.focus();
-    });
+  const backToSelection = (ids: string[]) => {
+    const query = new URLSearchParams({ selected: ids.join(",") });
+    router.replace(`${vacancyPath}/applicants?${query}`);
   };
+
+  useEffect(() => {
+    if (!data || !restoreSelectionFocus.current) return;
+    restoreSelectionFocus.current = false;
+    const target = candidates.length >= 2 ? compareButton.current : selectionHeading.current;
+    target?.focus();
+  }, [data, candidates.length]);
 
   const visibleApplications =
     data?.applications.filter((app) => !statusFilter || app.status === statusFilter) ?? [];
@@ -424,13 +427,13 @@ export function CompanyJobApplicantsView({ jobId, initialIds }: { jobId: string;
 
             {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
             {unavailableSelection && <p role="status" className="text-sm text-uam-muted">Algunas postulaciones del enlace no están disponibles para esta vacante.</p>}
-            {comparing && candidates.length >= 2 ? (
+            {comparisonRoute && candidates.length >= 2 ? (
               <CandidateComparison jobId={jobId} candidates={candidates}
-                onBack={() => backToSelection(candidates.length)}
+                onBack={() => backToSelection(candidates.map(({ id }) => id))}
                 onRemove={(id) => {
-                  setSelectedIds((previous) => previous.filter((item) => item !== id));
-                  if (candidates.length === 2) backToSelection(1);
-                  else setComparisonLocation(candidates.filter((item) => item.id !== id).map((item) => item.id));
+                  const remaining = candidates.filter((item) => item.id !== id).map((item) => item.id);
+                  if (remaining.length < 2) backToSelection(remaining);
+                  else openComparison(remaining);
                 }} />
             ) : (
               <section className="company-panel grid gap-4" aria-labelledby="candidate-selection-heading">
@@ -444,11 +447,7 @@ export function CompanyJobApplicantsView({ jobId, initialIds }: { jobId: string;
                   </div>
                   <Button asChild size="sm">
                     <button ref={compareButton} type="button" disabled={candidates.length < 2}
-                      onClick={() => {
-                        setUnavailableSelection(false);
-                        setComparing(true);
-                        setComparisonLocation(selectedIds);
-                      }}>
+                      onClick={() => openComparison(candidates.map(({ id }) => id))}>
                       Comparar candidatos
                     </button>
                   </Button>

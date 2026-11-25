@@ -4,10 +4,10 @@ export function isResourceId(value: string): boolean {
   return routeId.test(value);
 }
 
-export function parseComparisonIds(value: string | string[] | null | undefined, limit: number): string[] {
+export function parseComparisonIds(value: string | string[] | null | undefined, limit: number, minimum = 2): string[] {
   if (typeof value !== "string" || value.length > limit * 101 - 1) return [];
   const ids = value.split(",");
-  if (ids.length < 2 || ids.length > limit || !ids.every(isResourceId)) return [];
+  if (ids.length < minimum || ids.length > limit || !ids.every(isResourceId)) return [];
   return new Set(ids).size === ids.length ? ids : [];
 }
 

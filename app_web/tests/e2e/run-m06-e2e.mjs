@@ -524,6 +524,7 @@ try {
     assert.equal(await compare.isDisabled(), true);
     await secondCandidate.check();
     await compare.press("Enter");
+    await employerPage.waitForURL((url) => url.pathname.endsWith("/compare") && url.searchParams.get("ids")?.split(",").length === 2);
     const comparison = employerPage.getByRole("table", { name: "Datos de las candidaturas seleccionadas" });
     await comparison.getByRole("columnheader", { name: "Daniel Castillo" }).waitFor();
     await employerPage.waitForFunction(() => document.activeElement?.id === "candidate-compare-heading");
@@ -543,11 +544,14 @@ try {
     await mobile.getByRole("button", { name: "Descargar CV de Sofía Mendoza" }).press("Enter");
     assert.deepEqual(await fs.readFile(await (await compareDownloadPromise).path()), cv);
     await mobile.getByRole("button", { name: "Quitar a Daniel Castillo de la comparación" }).press("Enter");
+    await employerPage.waitForURL((url) => url.pathname.endsWith("/applicants") && url.searchParams.get("selected") === data.application.id);
     await compare.waitFor();
+    assert.equal(await firstCandidate.isChecked(), true);
     await employerPage.waitForFunction(() => document.activeElement?.id === "candidate-selection-heading");
     assert.equal(await compare.isDisabled(), true);
     await secondCandidate.check();
     await compare.click();
+    await employerPage.waitForURL((url) => url.pathname.endsWith("/compare"));
     await employerPage.reload();
     await mobile.getByRole("link", { name: "Ver expediente de Daniel Castillo" }).press("Enter");
     await employerPage.waitForURL((url) => url.pathname.endsWith(`/applicants/${data.secondApplication.id}`));
