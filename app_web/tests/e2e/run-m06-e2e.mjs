@@ -336,6 +336,7 @@ try {
     // 3. Perfil empresarial: edición y persistencia
     await employerPage.goto(`${webUrl}/company-profile`);
     await employerPage.getByRole("heading", { level: 1, name: "Perfil empresarial" }).waitFor();
+    await employerPage.getByRole("button", { name: "Editar perfil", exact: true }).click();
     await employerPage.getByLabel("Dirección de oficina").fill("Managua, Centro Corporativo UAM #42");
     await employerPage.getByRole("button", { name: "Guardar cambios del perfil" }).click();
     await employerPage.getByText("Perfil empresarial actualizado correctamente.").waitFor();

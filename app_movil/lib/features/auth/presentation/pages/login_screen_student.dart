@@ -567,6 +567,9 @@ class _LoginScreenStudentState extends ConsumerState<LoginScreenStudent> {
                                           prefixIcon:
                                               Icons.lock_outline_rounded,
                                           suffixIcon: IconButton(
+                                            tooltip: _obscurePassword
+                                                ? 'Mostrar contraseña'
+                                                : 'Ocultar contraseña',
                                             onPressed: () => setState(
                                               () => _obscurePassword =
                                                   !_obscurePassword,

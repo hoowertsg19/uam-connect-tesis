@@ -431,6 +431,9 @@ class _CompanyLoginScreenState extends ConsumerState<CompanyLoginScreen> {
                                           obscureText: _obscurePassword,
                                           prefixIcon: Icons.key_outlined,
                                           suffixIcon: IconButton(
+                                            tooltip: _obscurePassword
+                                                ? 'Mostrar contraseña'
+                                                : 'Ocultar contraseña',
                                             onPressed: () {
                                               setState(() {
                                                 _obscurePassword =

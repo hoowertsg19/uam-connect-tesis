@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -375,8 +376,10 @@ void main() {
           overrides: [startupProvider.overrideWith((ref) async {})],
         );
         addTearDown(container.dispose);
-        await container.read(sessionProvider.future);
-        await container.read(sessionProvider.notifier).setToken('jwt-activo');
+        await tester.runAsync(() async {
+          await container.read(sessionProvider.future);
+          await container.read(sessionProvider.notifier).setToken('jwt-activo');
+        });
 
         await tester.pumpWidget(
           UncontrolledProviderScope(
@@ -413,7 +416,20 @@ void main() {
         await tester.enterText(find.byType(TextField), '192.168.88.20:5000');
         await tester.ensureVisible(find.text('Guardar y usar'));
         await tester.pumpAndSettle();
-        await tester.tap(find.text('Guardar y usar'));
+        await tester.runAsync(() async {
+          final cleared = Completer<void>();
+          final subscription = container.listen(sessionProvider, (_, value) {
+            if (value.asData?.value == '' && !cleared.isCompleted) {
+              cleared.complete();
+            }
+          });
+          try {
+            await tester.tap(find.text('Guardar y usar'));
+            await cleared.future.timeout(const Duration(seconds: 3));
+          } finally {
+            subscription.close();
+          }
+        });
         await tester.pumpAndSettle();
 
         expect(ApiConfig.baseUrl, 'http://192.168.88.20:5000/api/');

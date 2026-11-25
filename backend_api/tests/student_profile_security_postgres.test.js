@@ -215,7 +215,7 @@ test('perfil participante y foto: autorización HTTP y persistencia PostgreSQL',
     photoTest.mock.method(globalThis, 'fetch', (input, options) => input === fakeProvider
       ? Promise.resolve(new Response(jpeg, { headers: { 'Content-Type': 'image/jpeg' } }))
       : transport(input, options));
-    const read = async (url, user) => fetch(base + url, { headers: user ? { Authorization: `Bearer ${token(user)}` } : {} });
+    const read = async (url, user) => fetch(base + url, { headers: user ? { Authorization: `Bearer ${await token(user)}` } : {} });
     assert.equal((await read(photoUrl, null)).status, 401);
     assert.equal((await read(photoUrl, admin)).status, 404);
     assert.equal((await read(photoUrl, student)).status, 404);
