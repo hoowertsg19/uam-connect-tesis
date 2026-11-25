@@ -5,6 +5,9 @@ export type CompanyProfileDraft = Required<{ [Field in keyof CompanyProfileUpdat
 export function companyProfileDraft(profile?: Partial<Record<keyof CompanyProfileDraft, string | null>>): CompanyProfileDraft {
   return {
     phone: profile?.phone ?? "",
+    recruiterAcademicLevel: profile?.recruiterAcademicLevel ?? "",
+    corporatePhone: profile?.corporatePhone ?? "",
+    phoneExtension: profile?.phoneExtension ?? "",
     sector: profile?.sector ?? "",
     location: profile?.location ?? "",
     officeAddress: profile?.officeAddress ?? "",
@@ -18,7 +21,7 @@ export function companyProfilePatch(original: CompanyProfileDraft, draft: Compan
   for (const field of Object.keys(original) as (keyof CompanyProfileDraft)[]) {
     if (draft[field] === original[field]) continue;
     const value = draft[field].trim();
-    if (field === "description" || field === "website") changes[field] = value || null;
+    if (field === "description" || field === "website" || field === "phoneExtension") changes[field] = value || null;
     else changes[field] = value;
   }
   return changes;

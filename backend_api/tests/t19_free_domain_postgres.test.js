@@ -381,6 +381,7 @@ if (!runDatabase) {
         nif: 'J0310000009999',
         sector: 'Tecnología',
         phone: '88882222',
+      recruiterAcademicLevel: 'OTHER', corporatePhone: '22550000',
         location: 'Managua',
         officeAddress: 'Rotonda El Güegüense 2c al sur',
       },

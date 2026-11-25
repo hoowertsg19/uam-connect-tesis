@@ -118,6 +118,9 @@ export interface CompanyProfile {
   nif: string;
   sector: string;
   phone: string;
+  recruiterAcademicLevel?: string | null;
+  corporatePhone?: string | null;
+  phoneExtension?: string | null;
   location: string;
   officeAddress: string;
   website?: string | null;
@@ -784,6 +787,11 @@ export async function registerCompany(payload: {
   nif: string;
   sector: string;
   phone: string;
+  recruiterAcademicLevel: string;
+  corporatePhone: string;
+  phoneExtension?: string | null;
+  consentAccepted: true;
+  consentVersion: string;
   location: string;
   officeAddress: string;
   email: string;

@@ -43,6 +43,9 @@ class CompanyProfileData {
     required this.nif,
     required this.sector,
     required this.phone,
+    this.recruiterAcademicLevel,
+    this.corporatePhone,
+    this.phoneExtension,
     required this.location,
     this.officeAddress = '',
     this.website,
@@ -61,6 +64,9 @@ class CompanyProfileData {
   final String nif;
   final String sector;
   final String phone;
+  final String? recruiterAcademicLevel;
+  final String? corporatePhone;
+  final String? phoneExtension;
   final String location;
   final String officeAddress;
   final String? website;
@@ -80,6 +86,9 @@ class CompanyProfileData {
       nif: json['nif'] as String? ?? '',
       sector: json['sector'] as String? ?? '',
       phone: json['phone'] as String? ?? '',
+      recruiterAcademicLevel: json['recruiterAcademicLevel'] as String?,
+      corporatePhone: json['corporatePhone'] as String?,
+      phoneExtension: json['phoneExtension'] as String?,
       location: json['location'] as String? ?? '',
       officeAddress: json['officeAddress'] as String? ?? '',
       description: json['description'] as String?,
@@ -101,6 +110,9 @@ class CompanyProfileData {
     String? companyName,
     String? sector,
     String? phone,
+    String? recruiterAcademicLevel,
+    String? corporatePhone,
+    String? Function()? phoneExtension,
     String? location,
     String? officeAddress,
     String? description,
@@ -116,6 +128,12 @@ class CompanyProfileData {
       nif: nif,
       sector: sector ?? this.sector,
       phone: phone ?? this.phone,
+      recruiterAcademicLevel:
+          recruiterAcademicLevel ?? this.recruiterAcademicLevel,
+      corporatePhone: corporatePhone ?? this.corporatePhone,
+      phoneExtension: phoneExtension == null
+          ? this.phoneExtension
+          : phoneExtension(),
       location: location ?? this.location,
       officeAddress: officeAddress ?? this.officeAddress,
       description: clearDescription ? null : description ?? this.description,
@@ -244,6 +262,11 @@ class CompanyProfileNotifier extends AsyncNotifier<CompanyProfileData> {
       final updated = current.copyWith(
         sector: data['sector'] as String?,
         phone: data['phone'] as String?,
+        recruiterAcademicLevel: data['recruiterAcademicLevel'] as String?,
+        corporatePhone: data['corporatePhone'] as String?,
+        phoneExtension: data.containsKey('phoneExtension')
+            ? () => data['phoneExtension'] as String?
+            : null,
         location: data['location'] as String?,
         officeAddress: data['officeAddress'] as String?,
         description: data['description'] as String?,

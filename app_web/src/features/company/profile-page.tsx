@@ -37,6 +37,7 @@ import {
 import { CompanyIdentityChanges } from "./identity-changes";
 import { resolveMediaSrc } from "./media-src";
 import { companyProfileDraft, companyProfilePatch, type CompanyProfileDraft } from "./profile-draft";
+import { AcademicLevelField, CorporatePhoneFields, isCompanyPhone, isPhoneExtension } from "./contact-fields";
 import { useCompanySessionGuard } from "./session-guard";
 
 export function CompanyProfilePage() {
@@ -48,7 +49,7 @@ export function CompanyProfilePage() {
 
   const catalog = useCompanySectors();
   const [draft, setDraft] = useState(() => companyProfileDraft());
-  const { sector, phone, location, officeAddress, description, website } = draft;
+  const { sector, phone, recruiterAcademicLevel, corporatePhone, phoneExtension, location, officeAddress, description, website } = draft;
   const [editing, setEditing] = useState(false);
   const [customSector, setCustomSector] = useState(false);
   const [conflict, setConflict] = useState(false);
@@ -114,6 +115,15 @@ export function CompanyProfilePage() {
     if (!profile || !editing || conflict || savingProfile) return;
     setProfileFeedback(null);
     const patch = companyProfilePatch(companyProfileDraft(profile), draft);
+    if ((patch.corporatePhone !== undefined && !isCompanyPhone(corporatePhone)) ||
+      !isPhoneExtension(phoneExtension) || (phoneExtension.trim() && !corporatePhone.trim())) {
+      setProfileFeedback({ kind: "err", text: "Ingresa un teléfono corporativo válido y, si corresponde, una extensión de 1 a 10 dígitos." });
+      return;
+    }
+    if (patch.recruiterAcademicLevel === "") {
+      setProfileFeedback({ kind: "err", text: "Selecciona un nivel académico." });
+      return;
+    }
     if (!Object.keys(patch).length) {
       finishEditing();
       return;
@@ -377,9 +387,10 @@ export function CompanyProfilePage() {
                     </div>
                   </div>
 
-                  <div className="grid gap-4 sm:grid-cols-2">
+                  <fieldset className="grid min-w-0 gap-4 sm:grid-cols-2">
+                    <legend className="mb-2 font-bold text-[#073F4B]">Información del reclutador</legend>
                     <div className="grid gap-1.5">
-                      <Label htmlFor="company-phone">Teléfono</Label>
+                      <Label htmlFor="company-phone">Teléfono personal del reclutador</Label>
                       <Input
                         id="company-phone"
                         ref={phoneField}
@@ -391,6 +402,14 @@ export function CompanyProfilePage() {
                         required
                       />
                     </div>
+                    <AcademicLevelField id="profile-academic-level" value={recruiterAcademicLevel}
+                      onChange={value => updateField("recruiterAcademicLevel", value)} disabled={!editing || savingProfile || conflict} />
+                  </fieldset>
+                  <fieldset className="grid min-w-0 gap-4 sm:grid-cols-2">
+                    <legend className="mb-2 font-bold text-[#073F4B]">Información de la empresa</legend>
+                    <CorporatePhoneFields id="profile-corporate-phone" phone={corporatePhone} extension={phoneExtension}
+                      onPhoneChange={value => updateField("corporatePhone", value)}
+                      onExtensionChange={value => updateField("phoneExtension", value)} disabled={!editing || savingProfile || conflict} />
                     <div className="grid gap-1.5">
                       <Label htmlFor="company-location">Departamento</Label>
                       <select
@@ -407,7 +426,7 @@ export function CompanyProfilePage() {
                         ))}
                       </select>
                     </div>
-                  </div>
+                  </fieldset>
 
                   <div className="grid gap-1.5">
                     <Label htmlFor="company-address">Dirección de oficina</Label>

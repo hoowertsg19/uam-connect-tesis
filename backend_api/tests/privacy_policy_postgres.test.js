@@ -20,7 +20,7 @@ else {
     };
     const suffix = crypto.randomUUID();
     const student = { email: `${suffix}@uamv.edu.ni`, password: 'Testing123!', cif: '99887766', firstName: 'Prueba', lastName: 'Sintética', major: 'Sistemas', role: 'ALUMNI', consentAccepted: true, consentVersion: 'privacy-test-v3' };
-    const company = { email: `co-${suffix}@example.invalid`, companyName: 'Empresa ficticia', contactName: 'Equipo', nif: suffix, sector: 'Prueba', phone: '00000000', location: 'Managua', officeAddress: 'Ficticia', consentAccepted: true, consentVersion: 'privacy-test-v3' };
+    const company = { email: `co-${suffix}@example.invalid`, companyName: 'Empresa ficticia', contactName: 'Equipo', nif: suffix, sector: 'Prueba', phone: '00000000', recruiterAcademicLevel: 'OTHER', corporatePhone: '22550000', location: 'Managua', officeAddress: 'Ficticia', consentAccepted: true, consentVersion: 'privacy-test-v3' };
     try {
       const historical = await db.user.create({ data: { email: `history-${suffix}@example.invalid`, passwordHash: 'fixture', role: 'STUDENT', privacyConsentVersion: 'historical-v1', privacyConsentAt: new Date('2026-01-01') } });
       const admin = await db.user.create({ data: { email: `admin-${suffix}@example.invalid`, passwordHash: 'fixture', role: 'ADMIN' } });

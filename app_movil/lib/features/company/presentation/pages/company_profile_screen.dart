@@ -13,6 +13,7 @@ import 'package:bolsa_trabajo_uam/core/widgets/recovered_profile_photo_dialog.da
 import '../../../../core/utils/masked_email.dart';
 import 'package:bolsa_trabajo_uam/core/widgets/institutional_surface.dart';
 import 'package:flutter/material.dart';
+import 'package:bolsa_trabajo_uam/core/widgets/company_contact_fields.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import '../widgets/company_workspace_content.dart';
 import '../widgets/company_identity_changes.dart';
@@ -69,6 +70,9 @@ class _CompanyProfileScreenState extends ConsumerState<_CompanyProfileContent> {
   final _companyNameCtrl = TextEditingController();
   final _sectorCtrl = TextEditingController();
   final _phoneCtrl = TextEditingController();
+  final _corporatePhoneCtrl = TextEditingController();
+  final _phoneExtensionCtrl = TextEditingController();
+  String _recruiterAcademicLevel = '';
   final _descriptionCtrl = TextEditingController();
   final _websiteCtrl = TextEditingController();
   final _nifCtrl = TextEditingController();
@@ -109,6 +113,8 @@ class _CompanyProfileScreenState extends ConsumerState<_CompanyProfileContent> {
     _companyNameCtrl.dispose();
     _sectorCtrl.dispose();
     _phoneCtrl.dispose();
+    _corporatePhoneCtrl.dispose();
+    _phoneExtensionCtrl.dispose();
     _descriptionCtrl.dispose();
     _websiteCtrl.dispose();
     _nifCtrl.dispose();
@@ -133,6 +139,9 @@ class _CompanyProfileScreenState extends ConsumerState<_CompanyProfileContent> {
 
     _sectorCtrl.text = data.sector;
 
+    _recruiterAcademicLevel = data.recruiterAcademicLevel ?? '';
+    _corporatePhoneCtrl.text = data.corporatePhone ?? '';
+    _phoneExtensionCtrl.text = data.phoneExtension ?? '';
     final fullPhone = data.phone;
     if (fullPhone.contains(' ')) {
       final parts = fullPhone.split(' ');
@@ -200,6 +209,18 @@ class _CompanyProfileScreenState extends ConsumerState<_CompanyProfileContent> {
       _isOtherSector ? _otherSectorCtrl.text : _sectorCtrl.text,
       original.sector,
     );
+    add(
+      'recruiterAcademicLevel',
+      _recruiterAcademicLevel,
+      original.recruiterAcademicLevel,
+    );
+    add('corporatePhone', _corporatePhoneCtrl.text, original.corporatePhone);
+    add(
+      'phoneExtension',
+      _phoneExtensionCtrl.text,
+      original.phoneExtension,
+      nullable: true,
+    );
     add('location', _locationTypeAheadCtrl.text, original.location);
     add('officeAddress', _officeAddressCtrl.text, original.officeAddress);
     add(
@@ -210,6 +231,17 @@ class _CompanyProfileScreenState extends ConsumerState<_CompanyProfileContent> {
     );
     add('website', _websiteCtrl.text, original.website, nullable: true);
 
+    if ((changes.containsKey('corporatePhone') &&
+            !isCompanyContactPhone(_corporatePhoneCtrl.text)) ||
+        !isCompanyPhoneExtension(_phoneExtensionCtrl.text) ||
+        (_phoneExtensionCtrl.text.trim().isNotEmpty &&
+            _corporatePhoneCtrl.text.trim().isEmpty)) {
+      setState(
+        () => _editError =
+            'Ingresa un teléfono corporativo válido y, si corresponde, una extensión de 1 a 10 dígitos.',
+      );
+      return;
+    }
     if (changes.isEmpty) {
       _cancelEdit();
       return;
@@ -1011,10 +1043,10 @@ class _CompanyProfileScreenState extends ConsumerState<_CompanyProfileContent> {
           // ── Contacto y Ubicacion ─────────────────────────────
           _buildCardGroup(
             icon: Icons.contact_mail,
-            title: 'Contacto y Direccion',
+            title: 'Información del reclutador',
             children: [
               Text(
-                'Telefono de contacto',
+                'Teléfono personal del reclutador',
                 style: AppTextStyles.poppins(
                   size: 13.sp,
                   weight: FontWeight.w600,
@@ -1066,7 +1098,7 @@ class _CompanyProfileScreenState extends ConsumerState<_CompanyProfileContent> {
                       ),
                       Expanded(
                         child: Semantics(
-                          label: 'Teléfono de contacto',
+                          label: 'Teléfono personal del reclutador',
                           child: TextFormField(
                             controller: _phoneCtrl,
                             readOnly: !_editable,
@@ -1101,6 +1133,28 @@ class _CompanyProfileScreenState extends ConsumerState<_CompanyProfileContent> {
                     ],
                   ),
                 ),
+              ),
+              SizedBox(height: 16.h),
+              RecruiterAcademicLevelField(
+                value: _recruiterAcademicLevel,
+                onChanged: _editable
+                    ? (level) => setState(
+                        () => _recruiterAcademicLevel =
+                            level ?? _recruiterAcademicLevel,
+                      )
+                    : null,
+              ),
+            ],
+          ),
+          SizedBox(height: 24.h),
+          _buildCardGroup(
+            icon: Icons.business_outlined,
+            title: 'Información de la empresa',
+            children: [
+              CompanyCorporatePhoneFields(
+                phone: _corporatePhoneCtrl,
+                extension: _phoneExtensionCtrl,
+                readOnly: !_editable,
               ),
               SizedBox(height: 16.h),
               _buildLocationField(),

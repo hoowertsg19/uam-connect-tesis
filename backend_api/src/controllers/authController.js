@@ -10,6 +10,7 @@ const { logFailure } = require('../utils/logFailure');
 const crypto = require('crypto');
 const { z } = require('zod');
 const { isSectorInput, companySectorLabel } = require('../constants/companySectors');
+const { academicLevel, contactPhone, phoneExtension } = require('../constants/companyContact');
 const prisma = require('../config/prisma');
 const { recordStudentVerificationEvent } = require('../services/auditService');
 const { enqueueNotification } = require('../services/notificationOutboxService');
@@ -113,7 +114,10 @@ const companyRegisterSchema = z.object({
   sector: z.string()
     .refine(isSectorInput, 'Selecciona un sector económico válido.')
     .transform(companySectorLabel),
-  phone: z.string().trim().min(1, 'El teléfono es requerido.'),
+  phone: contactPhone('Teléfono personal del reclutador'),
+  recruiterAcademicLevel: academicLevel,
+  corporatePhone: contactPhone('Teléfono corporativo'),
+  phoneExtension: phoneExtension.optional(),
   location: z.string().trim().min(1, 'La ubicación es requerida.'),
   officeAddress: z.string().optional(),
   address: z.string().optional(),

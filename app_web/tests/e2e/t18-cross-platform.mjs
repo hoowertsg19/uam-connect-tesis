@@ -143,7 +143,7 @@ export async function verifyCrossPlatform({ context, prisma, student, company, d
 
       proxy.select("next");
       await employer.goto(origin + "/company-profile");
-      const phone = employer.getByLabel("Teléfono", { exact: true });
+      const phone = employer.getByLabel("Teléfono personal del reclutador", { exact: true });
       await phone.waitFor();
       await employer.waitForFunction((value) => Array.from(document.querySelectorAll("input"))
         .some((input) => input.value === value), phoneFromFlutter);

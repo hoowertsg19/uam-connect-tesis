@@ -10,6 +10,9 @@ class CompanyRegistrationState {
   final String contactName;
   final String corporateEmail;
   final String contactPhone;
+  final String recruiterAcademicLevel;
+  final String corporatePhone;
+  final String phoneExtension;
   final String location;
   final String officeAddress;
 
@@ -23,6 +26,9 @@ class CompanyRegistrationState {
     this.contactName = '',
     this.corporateEmail = '',
     this.contactPhone = '',
+    this.recruiterAcademicLevel = '',
+    this.corporatePhone = '',
+    this.phoneExtension = '',
     this.location = '',
     this.officeAddress = '',
   });
@@ -37,6 +43,9 @@ class CompanyRegistrationState {
     String? contactName,
     String? corporateEmail,
     String? contactPhone,
+    String? recruiterAcademicLevel,
+    String? corporatePhone,
+    String? phoneExtension,
     String? location,
     String? officeAddress,
   }) {
@@ -50,6 +59,10 @@ class CompanyRegistrationState {
       contactName: contactName ?? this.contactName,
       corporateEmail: corporateEmail ?? this.corporateEmail,
       contactPhone: contactPhone ?? this.contactPhone,
+      recruiterAcademicLevel:
+          recruiterAcademicLevel ?? this.recruiterAcademicLevel,
+      corporatePhone: corporatePhone ?? this.corporatePhone,
+      phoneExtension: phoneExtension ?? this.phoneExtension,
       location: location ?? this.location,
       officeAddress: officeAddress ?? this.officeAddress,
     );
@@ -66,6 +79,9 @@ class CompanyRegistrationState {
       'contactName': contactName,
       'corporateEmail': corporateEmail,
       'contactPhone': contactPhone,
+      'recruiterAcademicLevel': recruiterAcademicLevel,
+      'corporatePhone': corporatePhone,
+      'phoneExtension': phoneExtension,
       'location': location,
       'officeAddress': officeAddress,
     };
@@ -98,6 +114,9 @@ class CompanyRegistrationNotifier extends Notifier<CompanyRegistrationState> {
     required String contactName,
     required String corporateEmail,
     required String contactPhone,
+    required String recruiterAcademicLevel,
+    required String corporatePhone,
+    String phoneExtension = '',
     required String location,
     required String officeAddress,
   }) {
@@ -107,6 +126,9 @@ class CompanyRegistrationNotifier extends Notifier<CompanyRegistrationState> {
       contactName: contactName,
       corporateEmail: corporateEmail,
       contactPhone: contactPhone,
+      recruiterAcademicLevel: recruiterAcademicLevel,
+      corporatePhone: corporatePhone,
+      phoneExtension: phoneExtension,
       location: location,
       officeAddress: officeAddress,
     );

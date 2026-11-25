@@ -92,6 +92,9 @@ export interface CompanyProfileDetail {
   nif: string;
   sector: string;
   phone: string;
+  recruiterAcademicLevel?: string | null;
+  corporatePhone?: string | null;
+  phoneExtension?: string | null;
   location: string;
   officeAddress: string;
   description: string | null;
@@ -107,6 +110,9 @@ export interface CompanyProfileDetail {
 export interface CompanyProfileUpdatePayload {
   website?: string | null;
   phone?: string;
+  recruiterAcademicLevel?: string;
+  corporatePhone?: string;
+  phoneExtension?: string | null;
   sector?: string;
   description?: string | null;
   location?: string;

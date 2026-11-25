@@ -1,10 +1,14 @@
 'use strict';
 
 const { z } = require('zod');
+const { academicLevel, contactPhone, phoneExtension } = require('../constants/companyContact');
 const { isSectorInput, companySectorLabel, sectorKey } = require('../constants/companySectors');
 
 const editableLabels = Object.freeze({
-  phone: 'Teléfono',
+  phone: 'Teléfono personal del reclutador',
+  recruiterAcademicLevel: 'Nivel académico',
+  corporatePhone: 'Teléfono corporativo',
+  phoneExtension: 'Extensión',
   sector: 'Sector',
   location: 'Ubicación',
   officeAddress: 'Dirección de oficinas',
@@ -42,12 +46,13 @@ const website = z.string().transform(normalized).pipe(z.string().max(2048, 'Máx
     } catch { return false; }
   }, 'Ingresa una URL completa http o https, sin credenciales.')
   .transform((value) => value || null);
-const phone = unsafe('Ingresa un número de teléfono válido.').pipe(z.string().max(20, 'Máximo 20 caracteres.'))
-  .refine((value) => /^\+?[0-9 ().-]+$/.test(value) && /^\d{7,15}$/.test(value.replace(/\D/g, '')),
-    'Ingresa de 7 a 15 dígitos con prefijo opcional.');
 
 const schema = z.strictObject({
-  phone: phone.optional(), sector: unsafe('Introduce una etiqueta de sector válida.').optional(),
+  phone: contactPhone('Teléfono personal del reclutador').optional(),
+  recruiterAcademicLevel: academicLevel.optional(),
+  corporatePhone: contactPhone('Teléfono corporativo').optional(),
+  phoneExtension: phoneExtension.optional(),
+  sector: unsafe('Introduce una etiqueta de sector válida.').optional(),
   location: requiredText(200).optional(), officeAddress: requiredText(250).optional(),
   description: description.nullable().optional(), website: website.nullable().optional(),
 });
@@ -78,6 +83,9 @@ function parseProfilePatch(body) {
 
 function profileChanges(current, input) {
   const changes = { ...input };
+  if (changes.phoneExtension && !(changes.corporatePhone ?? current.corporatePhone)) {
+    return { error: invalid(['phoneExtension', 'corporatePhone'], 'Agrega el teléfono corporativo antes de registrar la extensión.') };
+  }
   if (changes.sector !== undefined) {
     if (changes.sector === current.sector) {
       delete changes.sector; // Conserva el valor histórico literal.

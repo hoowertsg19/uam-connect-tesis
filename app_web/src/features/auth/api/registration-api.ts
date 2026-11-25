@@ -100,6 +100,9 @@ export interface CompanyRegisterPayload {
   nif: string;
   sector: string;
   phone: string;
+  recruiterAcademicLevel: string;
+  corporatePhone: string;
+  phoneExtension?: string | null;
   location: string;
   officeAddress: string;
   description: string;

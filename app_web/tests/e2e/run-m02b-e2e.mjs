@@ -36,7 +36,7 @@ const { Client: PgClient } = requireFromBackend("pg");
 const { PrismaClient } = requireFromBackend("@prisma/client");
 const { PrismaPg } = requireFromBackend("@prisma/adapter-pg");
 const ExcelJS = requireFromBackend("exceljs");
-const jwt = requireFromBackend("jsonwebtoken");
+const { fixtureAccess } = requireFromBackend("./tests/fixtures/accessSession.cjs");
 const dotenv = requireFromBackend("dotenv");
 
 function assert(condition, message) {
@@ -236,17 +236,13 @@ async function seedRosterAndAdmin({
     },
   });
 
-  const adminToken = jwt.sign(
-    { userId: admin.id, role: "ADMIN", authVersion: 0 },
-    TEST_JWT_SECRET,
-  );
-
   // Preparar entorno para activar padrón oficial usando el servicio real de backend_api
   process.env.DATABASE_URL = testDbUrl.toString();
   process.env.JWT_SECRET = TEST_JWT_SECRET;
   process.env.OTP_SECRET = TEST_OTP_SECRET;
   process.env.INSTITUTIONAL_ROSTER_DIR = tmpRosterDir;
   process.env.NODE_ENV = "test";
+  const adminToken = await fixtureAccess(prisma, admin);
 
   const workbook = new ExcelJS.Workbook();
   const sheet = workbook.addWorksheet("Padron");
@@ -671,7 +667,10 @@ async function main() {
 
     await tabCompany.getByLabel(/Nombre del contacto responsable/i).fill("Lucía Ramírez");
     await tabCompany.getByLabel(/Correo corporativo/i).fill("talento@techni.com");
-    await tabCompany.getByLabel(/Teléfono de contacto/i).fill("88776655");
+    await tabCompany.getByLabel(/Teléfono personal del reclutador/i).fill("88776655");
+    await tabCompany.getByLabel("Nivel académico").selectOption("MASTERS");
+    await tabCompany.getByLabel("Teléfono corporativo").fill("+505 22550000");
+    await tabCompany.getByLabel("Extensión").fill("0042");
     await tabCompany.getByLabel(/Dirección exacta de oficina/i).fill("Km 6 Carretera a Masaya");
     await tabCompany.getByLabel(/Acepto el Aviso de Privacidad/i).check();
     await tabCompany.getByRole("button", { name: /Enviar solicitud de empresa/i }).click();
@@ -689,6 +688,10 @@ async function main() {
     });
     assert(companyProfile, "La empresa registrada debe existir en PostgreSQL.");
     assert(companyProfile.sector === "Transporte y almacenamiento", "El alta debe conservar el sector seleccionado.");
+    assert(companyProfile.phone === "+505 88776655", "Debe conservar el teléfono personal.");
+    assert(companyProfile.recruiterAcademicLevel === "MASTERS", "Debe conservar el nivel académico.");
+    assert(companyProfile.corporatePhone === "+505 22550000", "Debe conservar el teléfono corporativo.");
+    assert(companyProfile.phoneExtension === "0042", "Debe conservar la extensión con ceros.");
     const approveRes = await fetch(
       `${API_BASE_URL}/admin/companies/${companyProfile.id}/approve`,
       {

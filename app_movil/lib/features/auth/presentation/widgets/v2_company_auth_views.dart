@@ -281,6 +281,8 @@ class V2CompanyRegisterStep2View extends StatelessWidget {
     required this.phoneController,
     required this.locationController,
     required this.officeAddressController,
+    this.academicLevelField = const SizedBox.shrink(),
+    this.corporatePhoneFields = const SizedBox.shrink(),
     required this.countryPrefixes,
     required this.selectedDialCode,
     required this.inlineError,
@@ -298,6 +300,8 @@ class V2CompanyRegisterStep2View extends StatelessWidget {
   final TextEditingController phoneController;
   final TextEditingController locationController;
   final TextEditingController officeAddressController;
+  final Widget academicLevelField;
+  final Widget corporatePhoneFields;
   final List<Map<String, String>> countryPrefixes;
   final String selectedDialCode;
   final String? inlineError;
@@ -335,6 +339,11 @@ class V2CompanyRegisterStep2View extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            Text(
+              'Información del reclutador',
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            const SizedBox(height: 12),
             AppFormField(
               label: 'Nombre del Contacto (*)',
               hint: 'Ingresa el nombre del reclutador',
@@ -349,6 +358,20 @@ class V2CompanyRegisterStep2View extends StatelessWidget {
               },
             ),
             const SizedBox(height: 16),
+            academicLevelField,
+            const SizedBox(height: 16),
+            _PhoneContactGroup(
+              countryPrefixes: countryPrefixes,
+              selectedDialCode: selectedDialCode,
+              phoneController: phoneController,
+              onDialCodeChanged: onDialCodeChanged,
+            ),
+            const SizedBox(height: 16),
+            Text(
+              'Información de la empresa',
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            const SizedBox(height: 12),
             AppFormField(
               label: 'Correo Electrónico Corporativo (*)',
               hint: 'correo@empresa.com',
@@ -368,12 +391,7 @@ class V2CompanyRegisterStep2View extends StatelessWidget {
               },
             ),
             const SizedBox(height: 16),
-            _PhoneContactGroup(
-              countryPrefixes: countryPrefixes,
-              selectedDialCode: selectedDialCode,
-              phoneController: phoneController,
-              onDialCodeChanged: onDialCodeChanged,
-            ),
+            corporatePhoneFields,
             const SizedBox(height: 16),
             _DepartmentInputGroup(
               locationController: locationController,
@@ -474,7 +492,7 @@ class _PhoneContactGroup extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          'Teléfono de Contacto (*)',
+          'Teléfono personal del reclutador (*)',
           style: Theme.of(context).textTheme.labelLarge?.copyWith(
             color: AppAdaptiveTokens.v2Ink,
             fontWeight: FontWeight.w600,

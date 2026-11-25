@@ -163,6 +163,9 @@ export interface CompanyProfileSummary {
   nif: string;
   sector: string;
   phone: string;
+  recruiterAcademicLevel?: string | null;
+  corporatePhone?: string | null;
+  phoneExtension?: string | null;
   location: string;
   officeAddress: string | null;
   description: string | null;

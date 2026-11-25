@@ -16,7 +16,10 @@ void main() {
     notifier.updateStep2(
       contactName: 'Contacto',
       corporateEmail: 'empresa@example.org',
-      contactPhone: '0000',
+      contactPhone: '+505 88887777',
+      recruiterAcademicLevel: 'MASTERS',
+      corporatePhone: '+505 22550000',
+      phoneExtension: '0042',
       location: 'Departamento',
       officeAddress: 'Oficina',
       consentAccepted: true,
@@ -25,10 +28,18 @@ void main() {
       container.read(companyRegistrationProvider).toMap()['consentAccepted'],
       true,
     );
+    final data = container.read(companyRegistrationProvider).toMap();
+    expect(data['contactPhone'], '+505 88887777');
+    expect(data['corporatePhone'], '+505 22550000');
+    expect(data['recruiterAcademicLevel'], 'MASTERS');
+    expect(data['phoneExtension'], '0042');
     notifier.updateStep2(
       contactName: 'Contacto',
       corporateEmail: 'empresa@example.org',
-      contactPhone: '0000',
+      contactPhone: '+505 88887777',
+      recruiterAcademicLevel: 'MASTERS',
+      corporatePhone: '+505 22550000',
+      phoneExtension: '0042',
       location: 'Departamento',
       officeAddress: 'Oficina',
       consentAccepted: false,

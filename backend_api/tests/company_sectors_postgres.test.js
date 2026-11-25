@@ -65,6 +65,7 @@ test('T14 catálogo, alta, perfil, filtros, administración y reportes sobre Pos
   const registration = {
     email: 'new-' + suffix + '@example.invalid', companyName: 'Empresa nueva ' + suffix, nif: 'QA-' + suffix,
     contactName: 'Contacto QA', sector: '  TRANSPORTE   Y ALMACENAMIENTO ', phone: '00000000',
+    recruiterAcademicLevel: 'OTHER', corporatePhone: '22550000',
     location: 'Managua', officeAddress: 'Zona QA', description: 'Empresa sintética desechable.',
     consentAccepted: true, consentVersion: 'pilot-2026-10-24',
   };

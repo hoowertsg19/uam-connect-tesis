@@ -11,6 +11,7 @@ import {
 
 import { SectorCatalogStatus, useCompanySectors } from "@/features/company/sector-catalog";
 import { Button } from "@/components/ui/button";
+import { AcademicLevelField, CorporatePhoneFields, isCompanyPhone, isPhoneExtension } from "@/features/company/contact-fields";
 import { Input } from "@/components/ui/input";
 import {
   registerCompany,
@@ -70,6 +71,9 @@ export function CompanyRegisterView({
     CENTRAL_AMERICA_DIAL_CODES[0].code,
   );
   const [phoneDigits, setPhoneDigits] = useState("");
+  const [recruiterAcademicLevel, setRecruiterAcademicLevel] = useState("");
+  const [corporatePhone, setCorporatePhone] = useState("");
+  const [phoneExtension, setPhoneExtension] = useState("");
   const [location, setLocation] = useState<string>(NICARAGUA_DEPARTMENTS[0]);
   const [officeAddress, setOfficeAddress] = useState("");
   const [termsAccepted, setTermsAccepted] = useState(termsPreaccepted);
@@ -136,6 +140,18 @@ export function CompanyRegisterView({
       return;
     }
 
+    if (!recruiterAcademicLevel) {
+      setErrorMessage("Selecciona el nivel académico del reclutador.");
+      return;
+    }
+    if (!isCompanyPhone(corporatePhone)) {
+      setErrorMessage("Ingresa un teléfono corporativo válido de 7 a 15 dígitos.");
+      return;
+    }
+    if (!isPhoneExtension(phoneExtension)) {
+      setErrorMessage("La extensión debe contener de 1 a 10 dígitos.");
+      return;
+    }
     if (!location.trim() || officeAddress.trim().length < 6) {
       setErrorMessage(
         "Indica el departamento y la dirección exacta de oficina.",
@@ -172,6 +188,9 @@ export function CompanyRegisterView({
         nif,
         sector,
         phone: `${dialCode} ${cleanDigits}`,
+        recruiterAcademicLevel,
+        corporatePhone: corporatePhone.trim(),
+        phoneExtension: phoneExtension.trim() || null,
         location,
         officeAddress,
         description,
@@ -331,6 +350,8 @@ export function CompanyRegisterView({
 
       {step === 2 ? (
         <form onSubmit={handleStep2Submit} noValidate className="space-y-4">
+          <fieldset className="min-w-0 space-y-4">
+            <legend className="mb-2 font-bold text-[#073F4B]">Información del reclutador</legend>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
               <label
@@ -349,23 +370,8 @@ export function CompanyRegisterView({
               />
             </div>
 
-            <div className="space-y-1.5">
-              <label
-                htmlFor="company-email-input"
-                className="block text-sm font-semibold text-[#142E38]"
-              >
-                Correo corporativo
-              </label>
-              <Input
-                id="company-email-input"
-                type="email"
-                placeholder="talento@empresa.com"
-                value={email}
-                onChange={(event) => setEmail(event.target.value)}
-                disabled={submitting}
-                required
-              />
-            </div>
+            <AcademicLevelField id="company-academic-level" value={recruiterAcademicLevel}
+              onChange={setRecruiterAcademicLevel} disabled={submitting} required />
           </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -374,7 +380,7 @@ export function CompanyRegisterView({
                 htmlFor="company-phone-digits"
                 className="block text-sm font-semibold text-[#142E38]"
               >
-                Teléfono de contacto (8 dígitos)
+                Teléfono personal del reclutador (8 dígitos)
               </label>
               <div className="flex gap-2">
                 <select
@@ -392,6 +398,7 @@ export function CompanyRegisterView({
                 </select>
                 <Input
                   id="company-phone-digits"
+                  type="tel"
                   inputMode="numeric"
                   placeholder="88887777"
                   maxLength={8}
@@ -406,6 +413,19 @@ export function CompanyRegisterView({
               </div>
             </div>
 
+          </div>
+          </fieldset>
+
+          <fieldset className="min-w-0 space-y-4">
+            <legend className="mb-2 font-bold text-[#073F4B]">Información de la empresa</legend>
+            <div className="grid gap-1.5">
+              <label htmlFor="company-email-input" className="text-sm font-semibold text-[#142E38]">Correo corporativo</label>
+              <Input id="company-email-input" type="email" value={email}
+                onChange={event => setEmail(event.target.value)} disabled={submitting} required />
+            </div>
+            <CorporatePhoneFields id="company-corporate-phone" phone={corporatePhone} extension={phoneExtension}
+              onPhoneChange={setCorporatePhone} onExtensionChange={setPhoneExtension} disabled={submitting} required />
+            <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
               <label
                 htmlFor="company-location-select"
@@ -445,6 +465,8 @@ export function CompanyRegisterView({
               required
             />
           </div>
+
+          </fieldset>
 
           <div className="rounded-2xl border border-[#D8E3E6] bg-[#FBFDFD] p-4">
             <label className="flex cursor-pointer items-start gap-3">

@@ -119,6 +119,17 @@ export function DecisionHistory({ decisions }: { decisions: Decision[] }) {
     </Card>
   );
 }
+const recruiterAcademicLevels: Record<string, string> = {
+  SECONDARY: "Secundaria",
+  HIGHER_TECHNICAL: "Técnico superior",
+  UNIVERSITY_IN_PROGRESS: "Universitario en curso",
+  BACHELOR_ENGINEERING: "Licenciatura / Ingeniería",
+  SPECIALIZATION: "Especialización",
+  MASTERS: "Maestría",
+  DOCTORATE: "Doctorado",
+  OTHER: "Otro",
+};
+
 function Info({ label, value }: { label: string; value?: string | null }) {
   return (
     <div className="grid min-w-0 gap-1.5">
@@ -288,10 +299,17 @@ export function CaseDetail({
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                <dl className="grid gap-6 sm:grid-cols-2">
+                <h3 className="mb-3 font-semibold">Información del reclutador</h3>
+                <dl className="mb-6 grid gap-6 sm:grid-cols-2">
                   <Info label="Contacto" value={company.contactName} />
+                  <Info label="Teléfono personal del reclutador" value={company.phone} />
+                  <Info label="Nivel académico" value={recruiterAcademicLevels[company.recruiterAcademicLevel ?? ""]} />
+                </dl>
+                <h3 className="mb-3 font-semibold">Información de la empresa</h3>
+                <dl className="grid gap-6 sm:grid-cols-2">
                   <Info label="Correo" value={company.user?.email} />
-                  <Info label="Teléfono" value={company.phone} />
+                  <Info label="Teléfono corporativo" value={company.corporatePhone} />
+                  <Info label="Extensión" value={company.phoneExtension} />
                   <Info label="NIF" value={company.nif} />
                   <Info label="Sector" value={company.sector} />
                   <Info label="Ubicación" value={company.location} />

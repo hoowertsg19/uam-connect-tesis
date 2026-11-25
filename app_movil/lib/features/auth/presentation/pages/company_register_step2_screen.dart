@@ -1,3 +1,4 @@
+import 'package:bolsa_trabajo_uam/core/widgets/company_contact_fields.dart';
 import '../widgets/registration_progress.dart';
 import '../widgets/v2_company_auth_views.dart';
 import 'package:bolsa_trabajo_uam/core/navigation_back.dart';
@@ -28,6 +29,9 @@ class _CompanyRegisterStep2ScreenState
   final TextEditingController _corporateEmailController =
       TextEditingController();
   final TextEditingController _phoneController = TextEditingController();
+  final _corporatePhoneController = TextEditingController();
+  final _phoneExtensionController = TextEditingController();
+  String _recruiterAcademicLevel = '';
   final TextEditingController _locationController = TextEditingController();
   final TextEditingController _officeAddressController =
       TextEditingController();
@@ -56,6 +60,9 @@ class _CompanyRegisterStep2ScreenState
     );
 
     _contactNameController.text = current.contactName;
+    _recruiterAcademicLevel = current.recruiterAcademicLevel;
+    _corporatePhoneController.text = current.corporatePhone;
+    _phoneExtensionController.text = current.phoneExtension;
     _corporateEmailController.text = current.corporateEmail;
 
     final String currentPhone = current.contactPhone;
@@ -76,6 +83,8 @@ class _CompanyRegisterStep2ScreenState
     _contactNameController.dispose();
     _corporateEmailController.dispose();
     _phoneController.dispose();
+    _corporatePhoneController.dispose();
+    _phoneExtensionController.dispose();
     _locationController.dispose();
     _officeAddressController.dispose();
     super.dispose();
@@ -150,6 +159,9 @@ class _CompanyRegisterStep2ScreenState
           contactName: _contactNameController.text.trim(),
           corporateEmail: _corporateEmailController.text.trim(),
           contactPhone: '$_selectedDialCode ${_phoneController.text.trim()}',
+          recruiterAcademicLevel: _recruiterAcademicLevel,
+          corporatePhone: _corporatePhoneController.text.trim(),
+          phoneExtension: _phoneExtensionController.text.trim(),
           location: _locationController.text.trim(),
           officeAddress: _officeAddressController.text.trim(),
         );
@@ -159,12 +171,25 @@ class _CompanyRegisterStep2ScreenState
 
   @override
   Widget build(BuildContext context) {
+    final academicLevelField = RecruiterAcademicLevelField(
+      value: _recruiterAcademicLevel,
+      onChanged: (level) =>
+          setState(() => _recruiterAcademicLevel = level ?? ''),
+      requiredForRegistration: true,
+    );
+    final corporatePhoneFields = CompanyCorporatePhoneFields(
+      phone: _corporatePhoneController,
+      extension: _phoneExtensionController,
+      requiredForRegistration: true,
+    );
     if (kIsWeb) {
       return V2CompanyRegisterStep2View(
         formKey: _formKey,
         contactNameController: _contactNameController,
         corporateEmailController: _corporateEmailController,
         phoneController: _phoneController,
+        academicLevelField: academicLevelField,
+        corporatePhoneFields: corporatePhoneFields,
         locationController: _locationController,
         officeAddressController: _officeAddressController,
         countryPrefixes: _countryPrefixes,
@@ -273,6 +298,8 @@ class _CompanyRegisterStep2ScreenState
                           description:
                               'Indica quién recibirá la respuesta de coordinación. La solicitud queda sujeta a revisión.',
                         ),
+                        const _FieldLabel(text: 'Información del reclutador'),
+                        SizedBox(height: 12.h),
                         _FieldLabel(text: 'Nombre del Contacto (*)'),
                         SizedBox(height: 8.h),
                         TextFormField(
@@ -294,33 +321,11 @@ class _CompanyRegisterStep2ScreenState
                           },
                         ),
                         SizedBox(height: 16.h),
-                        _FieldLabel(text: 'Correo Electrónico Corporativo (*)'),
-                        SizedBox(height: 8.h),
-                        TextFormField(
-                          controller: _corporateEmailController,
-                          keyboardType: TextInputType.emailAddress,
-                          textInputAction: TextInputAction.next,
-                          style: GoogleFonts.poppins(
-                            fontSize: 14.sp,
-                            fontWeight: FontWeight.w500,
-                            color: const Color(0xFF223238),
-                          ),
-                          decoration: _fieldDecoration(
-                            hintText: 'correo@empresa.com',
-                          ),
-                          validator: (value) {
-                            final String text = value?.trim() ?? '';
-                            if (text.isEmpty) {
-                              return 'El correo corporativo es obligatorio.';
-                            }
-                            if (!_emailRegex.hasMatch(text)) {
-                              return 'Ingresa un correo electrónico válido.';
-                            }
-                            return null;
-                          },
-                        ),
+                        academicLevelField,
                         SizedBox(height: 16.h),
-                        _FieldLabel(text: 'Teléfono de Contacto (*)'),
+                        _FieldLabel(
+                          text: 'Teléfono personal del reclutador (*)',
+                        ),
                         SizedBox(height: 8.h),
                         Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -397,6 +402,24 @@ class _CompanyRegisterStep2ScreenState
                             ),
                           ],
                         ),
+                        SizedBox(height: 16.h),
+                        const _FieldLabel(text: 'Información de la empresa'),
+                        SizedBox(height: 12.h),
+                        _FieldLabel(text: 'Correo corporativo (*)'),
+                        SizedBox(height: 8.h),
+                        TextFormField(
+                          controller: _corporateEmailController,
+                          keyboardType: TextInputType.emailAddress,
+                          decoration: _fieldDecoration(
+                            hintText: 'correo@empresa.com',
+                          ),
+                          validator: (value) =>
+                              _emailRegex.hasMatch(value?.trim() ?? '')
+                              ? null
+                              : 'Ingresa un correo corporativo válido.',
+                        ),
+                        SizedBox(height: 16.h),
+                        corporatePhoneFields,
                         SizedBox(height: 16.h),
                         _FieldLabel(text: 'Ubicación (Departamento) (*)'),
                         SizedBox(height: 8.h),

@@ -394,6 +394,9 @@ model CompanyProfile {
   nif             String
   sector          String
   phone           String
+  recruiterAcademicLevel String?
+  corporatePhone   String?       @db.VarChar(20)
+  phoneExtension   String?       @db.VarChar(10)
   location        String
   officeAddress   String         @default("")
   description     String?

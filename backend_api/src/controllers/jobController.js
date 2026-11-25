@@ -154,7 +154,9 @@ const listJobs = async (req, res) => {
     const jobs = await prisma.job.findMany({
       where: whereClause,
       include: {
-        companyProfile: true,
+        companyProfile: {
+          select: { id: true, companyName: true, sector: true, location: true, description: true },
+        },
         currentVersion: true,
       },
     });

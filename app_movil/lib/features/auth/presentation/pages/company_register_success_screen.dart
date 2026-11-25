@@ -60,6 +60,11 @@ class _CompanyRegisterSuccessScreenState
       'nif': _registrationData.nif,
       'sector': _registrationData.sector,
       'phone': _registrationData.contactPhone,
+      'recruiterAcademicLevel': _registrationData.recruiterAcademicLevel,
+      'corporatePhone': _registrationData.corporatePhone,
+      'phoneExtension': _registrationData.phoneExtension.isEmpty
+          ? null
+          : _registrationData.phoneExtension,
       'location': _registrationData.location,
       'officeAddress': _registrationData.officeAddress,
       'description': _registrationData.description,

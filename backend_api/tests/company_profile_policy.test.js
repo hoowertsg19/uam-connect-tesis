@@ -5,7 +5,7 @@ const test = require('node:test');
 const { editableFields, parseProfilePatch, profileChanges, profileRevision } = require('../src/services/companyProfilePolicy');
 
 test('T15 la política solo admite datos ordinarios y rechaza operaciones mixtas', () => {
-  assert.deepEqual(editableFields, ['phone', 'sector', 'location', 'officeAddress', 'description', 'website']);
+  assert.deepEqual(editableFields, ['phone', 'recruiterAcademicLevel', 'corporatePhone', 'phoneExtension', 'sector', 'location', 'officeAddress', 'description', 'website']);
   for (const field of ['companyName', 'nif', 'contactName', 'email', 'approvalStatus', 'userId', 'companyProfileId', 'role', 'profilePictureUrl']) {
     const result = parseProfilePatch({ description: 'No debe aplicarse', [field]: 'fixture' });
     assert.equal(result.error.status, 403);
