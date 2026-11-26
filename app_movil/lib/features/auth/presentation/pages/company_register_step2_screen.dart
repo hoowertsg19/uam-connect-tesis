@@ -373,31 +373,34 @@ class _CompanyRegisterStep2ScreenState
                             SizedBox(width: 8.w),
                             Expanded(
                               flex: 6,
-                              child: TextFormField(
-                                controller: _phoneController,
-                                keyboardType: TextInputType.phone,
-                                textInputAction: TextInputAction.next,
-                                maxLength: 8,
-                                inputFormatters: [
-                                  FilteringTextInputFormatter.digitsOnly,
-                                ],
-                                style: GoogleFonts.poppins(
-                                  fontSize: 14.sp,
-                                  fontWeight: FontWeight.w500,
-                                  color: const Color(0xFF223238),
+                              child: Semantics(
+                                label: 'Teléfono personal del reclutador',
+                                child: TextFormField(
+                                  controller: _phoneController,
+                                  keyboardType: TextInputType.phone,
+                                  textInputAction: TextInputAction.next,
+                                  maxLength: 8,
+                                  inputFormatters: [
+                                    FilteringTextInputFormatter.digitsOnly,
+                                  ],
+                                  style: GoogleFonts.poppins(
+                                    fontSize: 14.sp,
+                                    fontWeight: FontWeight.w500,
+                                    color: const Color(0xFF223238),
+                                  ),
+                                  decoration: _fieldDecoration(
+                                    hintText: '88888888',
+                                  ).copyWith(counterText: ''),
+                                  validator: (value) {
+                                    if (value == null || value.trim().isEmpty) {
+                                      return 'El teléfono es obligatorio.';
+                                    }
+                                    if (value.trim().length != 8) {
+                                      return 'Debe tener exactamente 8 dígitos.';
+                                    }
+                                    return null;
+                                  },
                                 ),
-                                decoration: _fieldDecoration(
-                                  hintText: '88888888',
-                                ).copyWith(counterText: ''),
-                                validator: (value) {
-                                  if (value == null || value.trim().isEmpty) {
-                                    return 'El teléfono es obligatorio.';
-                                  }
-                                  if (value.trim().length != 8) {
-                                    return 'Debe tener exactamente 8 dígitos.';
-                                  }
-                                  return null;
-                                },
                               ),
                             ),
                           ],

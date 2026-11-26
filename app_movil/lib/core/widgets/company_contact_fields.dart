@@ -77,50 +77,70 @@ class CompanyCorporatePhoneFields extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final phoneField = TextFormField(
-      controller: phone,
-      readOnly: readOnly,
-      keyboardType: TextInputType.phone,
-      inputFormatters: [LengthLimitingTextInputFormatter(20)],
-      decoration: const InputDecoration(
-        labelText: 'Teléfono corporativo',
-        hintText: '+505 22550000',
-        border: OutlineInputBorder(),
+    final phoneField = Semantics(
+      identifier: 'company-corporate-phone',
+      label: 'Teléfono corporativo',
+      child: TextFormField(
+        controller: phone,
+        readOnly: readOnly,
+        keyboardType: TextInputType.phone,
+        inputFormatters: [LengthLimitingTextInputFormatter(20)],
+        decoration: const InputDecoration(
+          hintText: '+505 22550000',
+          border: OutlineInputBorder(),
+        ),
+        validator: (value) =>
+            requiredForRegistration && !isCompanyContactPhone(value ?? '')
+            ? 'Ingresa un teléfono corporativo válido.'
+            : null,
       ),
-      validator: (value) =>
-          requiredForRegistration && !isCompanyContactPhone(value ?? '')
-          ? 'Ingresa un teléfono corporativo válido.'
-          : null,
     );
-    final extensionField = TextFormField(
-      controller: extension,
-      readOnly: readOnly,
-      keyboardType: TextInputType.number,
-      inputFormatters: [LengthLimitingTextInputFormatter(10)],
-      decoration: const InputDecoration(
-        labelText: 'Extensión',
-        hintText: 'Opcional',
-        border: OutlineInputBorder(),
+    final extensionField = Semantics(
+      identifier: 'company-phone-extension',
+      label: 'Extensión telefónica opcional',
+      child: TextFormField(
+        controller: extension,
+        readOnly: readOnly,
+        keyboardType: TextInputType.number,
+        inputFormatters: [LengthLimitingTextInputFormatter(10)],
+        decoration: const InputDecoration(
+          hintText: '0042',
+          border: OutlineInputBorder(),
+        ),
+        validator: (value) => isCompanyPhoneExtension(value ?? '')
+            ? null
+            : 'Usa de 1 a 10 dígitos.',
       ),
-      validator: (value) => isCompanyPhoneExtension(value ?? '')
-          ? null
-          : 'Usa de 1 a 10 dígitos.',
     );
+    Widget labeled(String label, Widget input) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(label, style: Theme.of(context).textTheme.bodyMedium),
+        const SizedBox(height: 6),
+        input,
+      ],
+    );
+    final labeledPhone = labeled('Teléfono corporativo', phoneField);
+    final labeledExtension = labeled('Extensión', extensionField);
     return LayoutBuilder(
       builder: (context, constraints) {
         if (constraints.maxWidth < 250 ||
             MediaQuery.textScalerOf(context).scale(14) > 21) {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [phoneField, const SizedBox(height: 12), extensionField],
+            children: [
+              labeledPhone,
+              const SizedBox(height: 12),
+              labeledExtension,
+            ],
           );
         }
         return Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Expanded(child: phoneField),
+            Expanded(child: labeledPhone),
             const SizedBox(width: 10),
-            SizedBox(width: 102, child: extensionField),
+            SizedBox(width: 102, child: labeledExtension),
           ],
         );
       },

@@ -47,6 +47,20 @@ void main() {
         ),
       ),
     );
+    final semantics = tester.ensureSemantics();
+    try {
+      await tester.pump();
+      expect(
+        find.bySemanticsLabel(RegExp('Teléfono corporativo')),
+        findsWidgets,
+      );
+      expect(
+        find.bySemanticsLabel(RegExp('Extensión telefónica')),
+        findsWidgets,
+      );
+    } finally {
+      semantics.dispose();
+    }
     expect(form.currentState!.validate(), false);
     await tester.pump();
     expect(find.text('Selecciona un nivel académico.'), findsOneWidget);
