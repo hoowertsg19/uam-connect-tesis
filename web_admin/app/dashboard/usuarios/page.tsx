@@ -1004,14 +1004,14 @@ function ParticipantsContent() {
                           </TableCell>
                           <TableCell className="text-xs text-slate-600">
                             {rec.career ?? rec.major ?? "—"}
-                            {rec.enrollments?.some((row) => row.verifiedGrade !== undefined) && <details className="mt-1">
-                              <summary className="cursor-pointer font-medium">Rendimiento del padrón</summary>
+                            {Boolean(rec.enrollments?.length) && <details className="mt-1">
+                              <summary className="cursor-pointer font-medium">Matrículas del padrón</summary>
                               <ul className="mt-2 grid gap-2">
-                                {rec.enrollments.map((row) => <li key={row.programCode}>
+                                {rec.enrollments?.map((row) => <li key={row.programCode}>
                                   <span className="font-medium">{row.programName} ({row.programCode})</span><br />
                                   {row.verifiedGrade
                                     ? `Verificado · ${row.verifiedGrade.value} · ${row.verifiedGrade.scaleCode} · ${row.verifiedGrade.academicPeriod} · Fila ${row.sourceRow}`
-                                    : "Promedio no disponible"}
+                                    : (row.verifiedGrade === null ? "Promedio no disponible" : ({ ACTIVE: "Activa", ALUMNI: "Egresada", GRADUATED: "Graduada", INACTIVE: "Inactiva" })[row.academicStatus])}
                                 </li>)}
                               </ul>
                             </details>}

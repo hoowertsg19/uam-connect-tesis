@@ -168,6 +168,7 @@ export interface InstitutionalRecord {
   enrollments?: Array<{
     programCode: string;
     programName: string;
+    academicStatus: "ACTIVE" | "ALUMNI" | "GRADUATED" | "INACTIVE";
     sourceRow: number;
     verifiedGrade?: { value: string; scaleCode: string; academicPeriod: string } | null;
   }>;
