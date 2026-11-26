@@ -303,6 +303,7 @@ export function CaseDetail({
                 <dl className="mb-6 grid gap-6 sm:grid-cols-2">
                   <Info label="Contacto" value={company.contactName} />
                   <Info label="Teléfono personal del reclutador" value={company.phone} />
+                  <Info label="Cargo del reclutador" value={company.recruiterJobTitle} />
                   <Info label="Nivel académico" value={recruiterAcademicLevels[company.recruiterAcademicLevel ?? ""]} />
                 </dl>
                 <h3 className="mb-3 font-semibold">Información de la empresa</h3>

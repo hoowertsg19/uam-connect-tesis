@@ -29,6 +29,7 @@ class _CompanyRegisterStep2ScreenState
   final TextEditingController _corporateEmailController =
       TextEditingController();
   final TextEditingController _phoneController = TextEditingController();
+  final _recruiterTitleController = TextEditingController();
   final _corporatePhoneController = TextEditingController();
   final _phoneExtensionController = TextEditingController();
   String _recruiterAcademicLevel = '';
@@ -61,6 +62,7 @@ class _CompanyRegisterStep2ScreenState
 
     _contactNameController.text = current.contactName;
     _recruiterAcademicLevel = current.recruiterAcademicLevel;
+    _recruiterTitleController.text = current.recruiterJobTitle;
     _corporatePhoneController.text = current.corporatePhone;
     _phoneExtensionController.text = current.phoneExtension;
     _corporateEmailController.text = current.corporateEmail;
@@ -83,6 +85,7 @@ class _CompanyRegisterStep2ScreenState
     _contactNameController.dispose();
     _corporateEmailController.dispose();
     _phoneController.dispose();
+    _recruiterTitleController.dispose();
     _corporatePhoneController.dispose();
     _phoneExtensionController.dispose();
     _locationController.dispose();
@@ -160,6 +163,9 @@ class _CompanyRegisterStep2ScreenState
           corporateEmail: _corporateEmailController.text.trim(),
           contactPhone: '$_selectedDialCode ${_phoneController.text.trim()}',
           recruiterAcademicLevel: _recruiterAcademicLevel,
+          recruiterJobTitle: normalizeRecruiterJobTitle(
+            _recruiterTitleController.text,
+          ),
           corporatePhone: _corporatePhoneController.text.trim(),
           phoneExtension: _phoneExtensionController.text.trim(),
           location: _locationController.text.trim(),
@@ -171,6 +177,10 @@ class _CompanyRegisterStep2ScreenState
 
   @override
   Widget build(BuildContext context) {
+    final recruiterTitleField = RecruiterJobTitleField(
+      controller: _recruiterTitleController,
+      requiredForRegistration: true,
+    );
     final academicLevelField = RecruiterAcademicLevelField(
       value: _recruiterAcademicLevel,
       onChanged: (level) =>
@@ -189,6 +199,7 @@ class _CompanyRegisterStep2ScreenState
         corporateEmailController: _corporateEmailController,
         phoneController: _phoneController,
         academicLevelField: academicLevelField,
+        recruiterTitleField: recruiterTitleField,
         corporatePhoneFields: corporatePhoneFields,
         locationController: _locationController,
         officeAddressController: _officeAddressController,
@@ -322,6 +333,8 @@ class _CompanyRegisterStep2ScreenState
                         ),
                         SizedBox(height: 16.h),
                         academicLevelField,
+                        SizedBox(height: 16.h),
+                        recruiterTitleField,
                         SizedBox(height: 16.h),
                         _FieldLabel(
                           text: 'Teléfono personal del reclutador (*)',

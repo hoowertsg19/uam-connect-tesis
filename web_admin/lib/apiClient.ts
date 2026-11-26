@@ -119,6 +119,7 @@ export interface CompanyProfile {
   sector: string;
   phone: string;
   recruiterAcademicLevel?: string | null;
+  recruiterJobTitle?: string | null;
   corporatePhone?: string | null;
   phoneExtension?: string | null;
   location: string;
@@ -211,6 +212,7 @@ export interface InstitutionalRecordsResponse {
 }
 
 export interface ParticipantRecord {
+  deactivatedAt?: string | null;
   emailVerified?: boolean;
   verified?: boolean;
   id: string;
@@ -788,6 +790,7 @@ export async function registerCompany(payload: {
   sector: string;
   phone: string;
   recruiterAcademicLevel: string;
+  recruiterJobTitle: string;
   corporatePhone: string;
   phoneExtension?: string | null;
   consentAccepted: true;
@@ -1054,6 +1057,13 @@ export async function getParticipants(params?: {
         ),
     };
   });
+}
+
+export function deactivateParticipant(userId: string, cif: string) {
+  return request<{ userId: string; deactivatedAt: string }>(
+    "/admin/participants/" + encodeURIComponent(userId) + "/deactivate",
+    { method: "POST", body: JSON.stringify({ cif }) },
+  );
 }
 
 /**

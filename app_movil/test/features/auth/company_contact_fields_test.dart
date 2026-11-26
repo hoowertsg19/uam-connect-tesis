@@ -11,6 +11,8 @@ void main() {
     final form = GlobalKey<FormState>();
     final phone = TextEditingController();
     final extension = TextEditingController();
+    final title = TextEditingController();
+    addTearDown(title.dispose);
     addTearDown(phone.dispose);
     addTearDown(extension.dispose);
     String? selected;
@@ -33,6 +35,10 @@ void main() {
                         onChanged: (level) => selected = level,
                         requiredForRegistration: true,
                       ),
+                      RecruiterJobTitleField(
+                        controller: title,
+                        requiredForRegistration: true,
+                      ),
                       CompanyCorporatePhoneFields(
                         phone: phone,
                         extension: extension,
@@ -51,6 +57,10 @@ void main() {
     try {
       await tester.pump();
       expect(
+        find.bySemanticsLabel(RegExp('Cargo del reclutador')),
+        findsWidgets,
+      );
+      expect(
         find.bySemanticsLabel(RegExp('Teléfono corporativo')),
         findsWidgets,
       );
@@ -65,6 +75,10 @@ void main() {
     await tester.pump();
     expect(find.text('Selecciona un nivel académico.'), findsOneWidget);
     expect(
+      find.text('Ingresa un cargo de 2 a 100 caracteres.'),
+      findsOneWidget,
+    );
+    expect(
       find.text('Ingresa un teléfono corporativo válido.'),
       findsOneWidget,
     );
@@ -74,6 +88,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(selected, 'MASTERS');
     phone.text = '+505 22550000';
+    title.text = '  Gerente   de Talento  ';
+    expect(normalizeRecruiterJobTitle(title.text), 'Gerente de Talento');
+    expect(isRecruiterJobTitle('Cargo\nInválido'), false);
     extension.text = '0042';
     expect(form.currentState!.validate(), true);
     await tester.pump();

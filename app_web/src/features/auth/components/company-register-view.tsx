@@ -11,7 +11,7 @@ import {
 
 import { SectorCatalogStatus, useCompanySectors } from "@/features/company/sector-catalog";
 import { Button } from "@/components/ui/button";
-import { AcademicLevelField, CorporatePhoneFields, isCompanyPhone, isPhoneExtension } from "@/features/company/contact-fields";
+import { AcademicLevelField, CorporatePhoneFields, RecruiterJobTitleField, isCompanyPhone, isPhoneExtension, isRecruiterJobTitle } from "@/features/company/contact-fields";
 import { Input } from "@/components/ui/input";
 import {
   registerCompany,
@@ -71,6 +71,7 @@ export function CompanyRegisterView({
     CENTRAL_AMERICA_DIAL_CODES[0].code,
   );
   const [phoneDigits, setPhoneDigits] = useState("");
+  const [recruiterJobTitle, setRecruiterJobTitle] = useState("");
   const [recruiterAcademicLevel, setRecruiterAcademicLevel] = useState("");
   const [corporatePhone, setCorporatePhone] = useState("");
   const [phoneExtension, setPhoneExtension] = useState("");
@@ -144,6 +145,12 @@ export function CompanyRegisterView({
       setErrorMessage("Selecciona el nivel académico del reclutador.");
       return;
     }
+    if (!isRecruiterJobTitle(recruiterJobTitle)) {
+      setErrorMessage("Ingresa un cargo del reclutador de 2 a 100 caracteres.");
+      const field = event.currentTarget.elements.namedItem("company-recruiter-title");
+      if (field instanceof HTMLInputElement) field.focus();
+      return;
+    }
     if (!isCompanyPhone(corporatePhone)) {
       setErrorMessage("Ingresa un teléfono corporativo válido de 7 a 15 dígitos.");
       return;
@@ -189,6 +196,7 @@ export function CompanyRegisterView({
         sector,
         phone: `${dialCode} ${cleanDigits}`,
         recruiterAcademicLevel,
+        recruiterJobTitle,
         corporatePhone: corporatePhone.trim(),
         phoneExtension: phoneExtension.trim() || null,
         location,
@@ -372,6 +380,8 @@ export function CompanyRegisterView({
 
             <AcademicLevelField id="company-academic-level" value={recruiterAcademicLevel}
               onChange={setRecruiterAcademicLevel} disabled={submitting} required />
+            <RecruiterJobTitleField id="company-recruiter-title" value={recruiterJobTitle}
+              onChange={setRecruiterJobTitle} disabled={submitting} required />
           </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">

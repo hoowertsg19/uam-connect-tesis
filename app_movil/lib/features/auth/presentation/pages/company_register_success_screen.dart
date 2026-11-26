@@ -61,6 +61,7 @@ class _CompanyRegisterSuccessScreenState
       'sector': _registrationData.sector,
       'phone': _registrationData.contactPhone,
       'recruiterAcademicLevel': _registrationData.recruiterAcademicLevel,
+      'recruiterJobTitle': _registrationData.recruiterJobTitle,
       'corporatePhone': _registrationData.corporatePhone,
       'phoneExtension': _registrationData.phoneExtension.isEmpty
           ? null

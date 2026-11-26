@@ -44,6 +44,7 @@ class CompanyProfileData {
     required this.sector,
     required this.phone,
     this.recruiterAcademicLevel,
+    this.recruiterJobTitle,
     this.corporatePhone,
     this.phoneExtension,
     required this.location,
@@ -65,6 +66,7 @@ class CompanyProfileData {
   final String sector;
   final String phone;
   final String? recruiterAcademicLevel;
+  final String? recruiterJobTitle;
   final String? corporatePhone;
   final String? phoneExtension;
   final String location;
@@ -87,6 +89,7 @@ class CompanyProfileData {
       sector: json['sector'] as String? ?? '',
       phone: json['phone'] as String? ?? '',
       recruiterAcademicLevel: json['recruiterAcademicLevel'] as String?,
+      recruiterJobTitle: json['recruiterJobTitle'] as String?,
       corporatePhone: json['corporatePhone'] as String?,
       phoneExtension: json['phoneExtension'] as String?,
       location: json['location'] as String? ?? '',
@@ -111,6 +114,7 @@ class CompanyProfileData {
     String? sector,
     String? phone,
     String? recruiterAcademicLevel,
+    String? recruiterJobTitle,
     String? corporatePhone,
     String? Function()? phoneExtension,
     String? location,
@@ -130,6 +134,7 @@ class CompanyProfileData {
       phone: phone ?? this.phone,
       recruiterAcademicLevel:
           recruiterAcademicLevel ?? this.recruiterAcademicLevel,
+      recruiterJobTitle: recruiterJobTitle ?? this.recruiterJobTitle,
       corporatePhone: corporatePhone ?? this.corporatePhone,
       phoneExtension: phoneExtension == null
           ? this.phoneExtension
@@ -263,6 +268,7 @@ class CompanyProfileNotifier extends AsyncNotifier<CompanyProfileData> {
         sector: data['sector'] as String?,
         phone: data['phone'] as String?,
         recruiterAcademicLevel: data['recruiterAcademicLevel'] as String?,
+        recruiterJobTitle: data['recruiterJobTitle'] as String?,
         corporatePhone: data['corporatePhone'] as String?,
         phoneExtension: data.containsKey('phoneExtension')
             ? () => data['phoneExtension'] as String?

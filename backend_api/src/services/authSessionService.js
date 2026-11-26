@@ -14,6 +14,7 @@ const sessionUser = {
   id: true,
   role: true,
   authVersion: true,
+  deactivatedAt: true,
   mustChangePassword: true,
   companyProfile: { select: { approvalStatus: true, operationStatus: true } },
 };
@@ -69,6 +70,7 @@ function accessExpired(claims) {
 function isActive(session, now) {
   return Boolean(session
     && !session.revokedAt
+    && !session.user.deactivatedAt
     && session.absoluteExpiresAt > now
     && session.idleExpiresAt > now
     && session.authVersion === session.user.authVersion
@@ -104,10 +106,19 @@ async function createSession(db, user) {
   };
   const { refreshToken, tokenHash } = newRefreshCredential();
   const token = accessToken(session);
-  await db.authSession.create({
-    data: { ...session, refreshTokens: { create: { tokenHash, createdAt } } },
+  return db.$transaction(async tx => {
+    // El mismo usuario se bloquea al desactivar la cuenta o cambiar su contraseña.
+    const [current] = await tx.$queryRaw`
+      SELECT "role", "authVersion", "deactivatedAt" FROM "User"
+      WHERE id = ${user.id} FOR SHARE`;
+    if (!current || current.deactivatedAt || current.authVersion !== user.authVersion || current.role !== user.role) {
+      return null;
+    }
+    await tx.authSession.create({
+      data: { ...session, refreshTokens: { create: { tokenHash, createdAt } } },
+    });
+    return { token, refreshToken };
   });
-  return { token, refreshToken };
 }
 
 // El candado de la sesión ordena todas las rotaciones y el cierre entre instancias.

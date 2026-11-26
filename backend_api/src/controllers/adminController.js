@@ -11,6 +11,7 @@ const crypto = require('crypto');
 const {buildXlsxReportBuffer,buildPdfReportBuffer}=require('../services/operationalReportExport');
 const internshipReport = require('../services/institutionalInternshipReport');
 const { logFailure } = require('../utils/logFailure');
+const { isCif } = require('../middlewares/participantCifLogin');
 const prisma = require('../config/prisma');
 const { invalidFilter, readCompanyProfileId } = require('../utils/queryFilters');
 const { InstitutionalRosterError } = require('../services/institutionalRosterService');
@@ -341,6 +342,7 @@ const listParticipants = async (req, res) => {
         email: true,
         role: true,
         approvalStatus: true,
+        deactivatedAt: true,
         verifiedAt: true,
         emailVerifiedAt: true,
         profilePictureUrl: true,
@@ -375,6 +377,54 @@ const listParticipants = async (req, res) => {
   } catch (error) {
     console.error('[adminController] listParticipants:', error);
     return response(res, 500, false, null, 'Error interno al listar participantes.');
+  }
+};
+
+// El CIF confirmado vincula la operación a la misma cuenta que vio el operador.
+const deactivateParticipant = async (req, res) => {
+  const { userId } = req.params;
+  const { cif } = req.body ?? {};
+  if (!isCif(cif) || !/^[A-Za-z0-9_-]{1,128}$/.test(userId)) {
+    return response(res, 400, false, null, 'Confirma el CIF exacto de ocho dígitos.');
+  }
+  try {
+    const result = await prisma.$transaction(async tx => {
+      await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${userId} FOR UPDATE`;
+      const user = await tx.user.findFirst({
+        where: { id: userId, role: { in: ['STUDENT', 'ALUMNI'] }, studentProfile: { is: { cif } } },
+        select: { deactivatedAt: true },
+      });
+      if (!user) return null;
+      if (user.deactivatedAt) return user;
+
+      const now = new Date();
+      const updated = await tx.user.update({
+        where: { id: userId },
+        data: { deactivatedAt: now, authVersion: { increment: 1 } },
+        select: { deactivatedAt: true },
+      });
+      // Espera rotaciones en curso antes de consumir sus credenciales vigentes.
+      await tx.authSession.updateMany({
+        where: { userId, revokedAt: null },
+        data: { revokedAt: now },
+      });
+      await tx.authRefreshToken.updateMany({
+        where: { session: { userId }, consumedAt: null },
+        data: { consumedAt: now },
+      });
+      await tx.activityLog.create({
+        data: {
+          userId: req.user.userId, subjectUserId: userId,
+          entityName: 'User', actionType: 'Cuenta de participante desactivada',
+        },
+      });
+      return updated;
+    });
+    if (!result) return response(res, 404, false, null, 'No encontramos una cuenta de participante con ese CIF.');
+    return response(res, 200, true, { userId, ...result }, 'Cuenta desactivada. Sus sesiones fueron revocadas.');
+  } catch (error) {
+    logFailure('[adminController] deactivateParticipant', error);
+    return response(res, 500, false, null, 'No se pudo desactivar la cuenta.');
   }
 };
 
@@ -1675,6 +1725,7 @@ module.exports = {
   importInstitutionalRecords,
   listInstitutionalRecords,
   listParticipants,
+  deactivateParticipant,
   verifyStudent,
   decideAlumni,
   approveAlumniBatch,

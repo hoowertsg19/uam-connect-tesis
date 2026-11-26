@@ -24,6 +24,51 @@ bool isCompanyContactPhone(String value) {
 bool isCompanyPhoneExtension(String value) =>
     RegExp(r'^(?:[0-9]{1,10})?$').hasMatch(value.trim());
 
+String normalizeRecruiterJobTitle(String value) =>
+    value.trim().replaceAll(RegExp(r'\s+', unicode: true), ' ');
+
+bool isRecruiterJobTitle(String value) {
+  final length = normalizeRecruiterJobTitle(value).length;
+  return length >= 2 &&
+      length <= 100 &&
+      !RegExp(r'[\p{Cc}\p{Cf}]', unicode: true).hasMatch(value);
+}
+
+class RecruiterJobTitleField extends StatelessWidget {
+  const RecruiterJobTitleField({
+    super.key,
+    required this.controller,
+    this.readOnly = false,
+    this.requiredForRegistration = false,
+  });
+
+  final TextEditingController controller;
+  final bool readOnly;
+  final bool requiredForRegistration;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      identifier: 'company-recruiter-title',
+      label: 'Cargo del reclutador',
+      child: TextFormField(
+        controller: controller,
+        readOnly: readOnly,
+        textCapitalization: TextCapitalization.sentences,
+        inputFormatters: [LengthLimitingTextInputFormatter(100)],
+        decoration: const InputDecoration(
+          labelText: 'Cargo del reclutador',
+          border: OutlineInputBorder(),
+        ),
+        validator: (value) =>
+            requiredForRegistration && !isRecruiterJobTitle(value ?? '')
+            ? 'Ingresa un cargo de 2 a 100 caracteres.'
+            : null,
+      ),
+    );
+  }
+}
+
 class RecruiterAcademicLevelField extends StatelessWidget {
   const RecruiterAcademicLevelField({
     super.key,

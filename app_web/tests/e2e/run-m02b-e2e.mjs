@@ -669,6 +669,7 @@ async function main() {
     await tabCompany.getByLabel(/Correo corporativo/i).fill("talento@techni.com");
     await tabCompany.getByLabel(/Teléfono personal del reclutador/i).fill("88776655");
     await tabCompany.getByLabel("Nivel académico").selectOption("MASTERS");
+    await tabCompany.getByLabel("Cargo del reclutador").fill("  Gerente   de Recursos Humanos  ");
     await tabCompany.getByLabel("Teléfono corporativo").fill("+505 22550000");
     await tabCompany.getByLabel("Extensión").fill("0042");
     await tabCompany.getByLabel(/Dirección exacta de oficina/i).fill("Km 6 Carretera a Masaya");
@@ -689,6 +690,7 @@ async function main() {
     assert(companyProfile, "La empresa registrada debe existir en PostgreSQL.");
     assert(companyProfile.sector === "Transporte y almacenamiento", "El alta debe conservar el sector seleccionado.");
     assert(companyProfile.phone === "+505 88776655", "Debe conservar el teléfono personal.");
+    assert(companyProfile.recruiterJobTitle === "Gerente de Recursos Humanos", "Debe conservar el cargo normalizado.");
     assert(companyProfile.recruiterAcademicLevel === "MASTERS", "Debe conservar el nivel académico.");
     assert(companyProfile.corporatePhone === "+505 22550000", "Debe conservar el teléfono corporativo.");
     assert(companyProfile.phoneExtension === "0042", "Debe conservar la extensión con ceros.");

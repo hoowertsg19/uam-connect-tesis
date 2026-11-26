@@ -1,12 +1,13 @@
 'use strict';
 
 const { z } = require('zod');
-const { academicLevel, contactPhone, phoneExtension } = require('../constants/companyContact');
+const { academicLevel, contactPhone, phoneExtension, recruiterJobTitle } = require('../constants/companyContact');
 const { isSectorInput, companySectorLabel, sectorKey } = require('../constants/companySectors');
 
 const editableLabels = Object.freeze({
   phone: 'Teléfono personal del reclutador',
   recruiterAcademicLevel: 'Nivel académico',
+  recruiterJobTitle: 'Cargo del reclutador',
   corporatePhone: 'Teléfono corporativo',
   phoneExtension: 'Extensión',
   sector: 'Sector',
@@ -50,6 +51,7 @@ const website = z.string().transform(normalized).pipe(z.string().max(2048, 'Máx
 const schema = z.strictObject({
   phone: contactPhone('Teléfono personal del reclutador').optional(),
   recruiterAcademicLevel: academicLevel.optional(),
+  recruiterJobTitle: recruiterJobTitle.optional(),
   corporatePhone: contactPhone('Teléfono corporativo').optional(),
   phoneExtension: phoneExtension.optional(),
   sector: unsafe('Introduce una etiqueta de sector válida.').optional(),

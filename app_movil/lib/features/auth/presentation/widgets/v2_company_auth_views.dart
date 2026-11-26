@@ -282,6 +282,7 @@ class V2CompanyRegisterStep2View extends StatelessWidget {
     required this.locationController,
     required this.officeAddressController,
     this.academicLevelField = const SizedBox.shrink(),
+    this.recruiterTitleField = const SizedBox.shrink(),
     this.corporatePhoneFields = const SizedBox.shrink(),
     required this.countryPrefixes,
     required this.selectedDialCode,
@@ -301,6 +302,7 @@ class V2CompanyRegisterStep2View extends StatelessWidget {
   final TextEditingController locationController;
   final TextEditingController officeAddressController;
   final Widget academicLevelField;
+  final Widget recruiterTitleField;
   final Widget corporatePhoneFields;
   final List<Map<String, String>> countryPrefixes;
   final String selectedDialCode;
@@ -359,6 +361,8 @@ class V2CompanyRegisterStep2View extends StatelessWidget {
             ),
             const SizedBox(height: 16),
             academicLevelField,
+            const SizedBox(height: 16),
+            recruiterTitleField,
             const SizedBox(height: 16),
             _PhoneContactGroup(
               countryPrefixes: countryPrefixes,

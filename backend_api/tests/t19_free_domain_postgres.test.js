@@ -78,7 +78,7 @@ if (!runDatabase) {
 
     const [migCount] = await db.$queryRaw`
       SELECT count(*)::int AS total FROM "_prisma_migrations" WHERE finished_at IS NOT NULL`;
-    assert.equal(migCount.total, 36);
+    assert.equal(migCount.total, 38);
 
     async function api(endpoint, { method = 'GET', body, token } = {}) {
       const res = await fetch(baseUrl + endpoint, {
@@ -381,7 +381,7 @@ if (!runDatabase) {
         nif: 'J0310000009999',
         sector: 'Tecnología',
         phone: '88882222',
-      recruiterAcademicLevel: 'OTHER', corporatePhone: '22550000',
+      recruiterAcademicLevel: 'OTHER', recruiterJobTitle: 'Responsable de talento QA', corporatePhone: '22550000',
         location: 'Managua',
         officeAddress: 'Rotonda El Güegüense 2c al sur',
       },

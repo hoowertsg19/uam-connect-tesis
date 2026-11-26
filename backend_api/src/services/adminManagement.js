@@ -375,6 +375,7 @@ function createAdminManagement(
           email: true,
           role: true,
           approvalStatus: true,
+          deactivatedAt: true,
           emailVerifiedAt: true,
           studentProfile: {
             select: { firstName: true, lastName: true, cif: true, major: true },

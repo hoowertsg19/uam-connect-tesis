@@ -70,6 +70,7 @@ class _CompanyProfileScreenState extends ConsumerState<_CompanyProfileContent> {
   final _companyNameCtrl = TextEditingController();
   final _sectorCtrl = TextEditingController();
   final _phoneCtrl = TextEditingController();
+  final _recruiterTitleCtrl = TextEditingController();
   final _corporatePhoneCtrl = TextEditingController();
   final _phoneExtensionCtrl = TextEditingController();
   String _recruiterAcademicLevel = '';
@@ -113,6 +114,7 @@ class _CompanyProfileScreenState extends ConsumerState<_CompanyProfileContent> {
     _companyNameCtrl.dispose();
     _sectorCtrl.dispose();
     _phoneCtrl.dispose();
+    _recruiterTitleCtrl.dispose();
     _corporatePhoneCtrl.dispose();
     _phoneExtensionCtrl.dispose();
     _descriptionCtrl.dispose();
@@ -140,6 +142,7 @@ class _CompanyProfileScreenState extends ConsumerState<_CompanyProfileContent> {
     _sectorCtrl.text = data.sector;
 
     _recruiterAcademicLevel = data.recruiterAcademicLevel ?? '';
+    _recruiterTitleCtrl.text = data.recruiterJobTitle ?? '';
     _corporatePhoneCtrl.text = data.corporatePhone ?? '';
     _phoneExtensionCtrl.text = data.phoneExtension ?? '';
     final fullPhone = data.phone;
@@ -214,6 +217,11 @@ class _CompanyProfileScreenState extends ConsumerState<_CompanyProfileContent> {
       _recruiterAcademicLevel,
       original.recruiterAcademicLevel,
     );
+    add(
+      'recruiterJobTitle',
+      _recruiterTitleCtrl.text,
+      original.recruiterJobTitle,
+    );
     add('corporatePhone', _corporatePhoneCtrl.text, original.corporatePhone);
     add(
       'phoneExtension',
@@ -231,6 +239,14 @@ class _CompanyProfileScreenState extends ConsumerState<_CompanyProfileContent> {
     );
     add('website', _websiteCtrl.text, original.website, nullable: true);
 
+    if (changes.containsKey('recruiterJobTitle') &&
+        !isRecruiterJobTitle(_recruiterTitleCtrl.text)) {
+      _showSnack(
+        'Ingresa un cargo del reclutador de 2 a 100 caracteres.',
+        isError: true,
+      );
+      return;
+    }
     if ((changes.containsKey('corporatePhone') &&
             !isCompanyContactPhone(_corporatePhoneCtrl.text)) ||
         !isCompanyPhoneExtension(_phoneExtensionCtrl.text) ||
@@ -1143,6 +1159,11 @@ class _CompanyProfileScreenState extends ConsumerState<_CompanyProfileContent> {
                             level ?? _recruiterAcademicLevel,
                       )
                     : null,
+              ),
+              SizedBox(height: 16.h),
+              RecruiterJobTitleField(
+                controller: _recruiterTitleCtrl,
+                readOnly: !_editable,
               ),
             ],
           ),

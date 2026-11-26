@@ -164,6 +164,7 @@ export interface CompanyProfileSummary {
   sector: string;
   phone: string;
   recruiterAcademicLevel?: string | null;
+  recruiterJobTitle?: string | null;
   corporatePhone?: string | null;
   phoneExtension?: string | null;
   location: string;

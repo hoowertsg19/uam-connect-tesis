@@ -64,14 +64,15 @@ test('registro, revisión y perfil privado de contactos empresariales en Postgre
     companyName: 'Empresa nueva QA', contactName: 'Reclutador sintético',
     nif: randomUUID(), sector: 'Tecnología y Software', phone: personal,
     location: 'Managua', officeAddress: 'Dirección de prueba',
-    recruiterAcademicLevel: 'MASTERS', corporatePhone: corporate, phoneExtension: '0042',
+    recruiterAcademicLevel: 'MASTERS', recruiterJobTitle: '  Gerente   de Recursos Humanos  ', corporatePhone: corporate, phoneExtension: '0042',
     consentAccepted: true, consentVersion: process.env.PRIVACY_POLICY_VERSION,
     email: randomUUID() + '@example.invalid',
   };
   const register = (body, status) => call('/auth/register/company', status, { method: 'POST', body });
 
   for (const invalid of [
-    { recruiterAcademicLevel: undefined }, { corporatePhone: undefined }, { phone: undefined },
+    { recruiterJobTitle: undefined }, { recruiterJobTitle: '' }, { recruiterJobTitle: 'x'.repeat(101) },
+    { recruiterJobTitle: 'Cargo\nInválido' }, { recruiterAcademicLevel: undefined }, { corporatePhone: undefined }, { phone: undefined },
     { phone: 'ABC12345' }, { corporatePhone: '2255abc' }, { recruiterAcademicLevel: 'UNKNOWN' },
     { phoneExtension: '00-42' }, { phoneExtension: 42 }, { phoneExtension: '00000000000' },
   ]) await register({ ...registration, ...invalid }, 400);
@@ -83,6 +84,7 @@ test('registro, revisión y perfil privado de contactos empresariales en Postgre
     [company.phone, company.corporatePhone, company.phoneExtension, company.recruiterAcademicLevel],
     [personal, corporate, '0042', 'MASTERS'],
   );
+  assert.equal(company.recruiterJobTitle, 'Gerente de Recursos Humanos');
   const withoutExtension = await register({
     ...registration, email: randomUUID() + '@example.invalid', nif: randomUUID(), phoneExtension: undefined,
   }, 201);
@@ -92,10 +94,12 @@ test('registro, revisión y perfil privado de contactos empresariales en Postgre
   await call(dossier, 403, { token: studentToken });
   const historic = await call('/company/profile', 200, { token: legacyToken });
   assert.deepEqual([historic.phone, historic.recruiterAcademicLevel, historic.corporatePhone, historic.phoneExtension], ['88887777', null, null, null]);
+  assert.equal(historic.recruiterJobTitle, null);
   const pending = await call('/admin/companies/pending', 200, { token: adminToken });
   assert.ok(pending.some(row => row.id === company.id && row.phoneExtension === '0042'));
   const reviewed = await call(dossier, 200, { token: adminToken });
   assert.deepEqual([reviewed.phone, reviewed.corporatePhone, reviewed.phoneExtension, reviewed.recruiterAcademicLevel], [personal, corporate, '0042', 'MASTERS']);
+  assert.equal(reviewed.recruiterJobTitle, 'Gerente de Recursos Humanos');
   await call('/admin/companies/' + company.id + '/approve', 200, { method: 'PATCH', token: adminToken, body: {} });
   assert.equal((await call(dossier, 200, { token: adminToken })).approvalStatus, 'APPROVED');
 
@@ -103,8 +107,11 @@ test('registro, revisión y perfil privado de contactos empresariales en Postgre
     method: 'PATCH', token: legacyToken, revision, body,
   });
   await revise({ phoneExtension: '0042' }, historic.revision, 400);
-  const edited = await revise({ recruiterAcademicLevel: 'SPECIALIZATION', corporatePhone: corporate, phoneExtension: '0007' }, historic.revision, 200);
+  await revise({ recruiterJobTitle: '' }, historic.revision, 400);
+  const edited = await revise({ recruiterJobTitle: 'Directora  Administrativa', recruiterAcademicLevel: 'SPECIALIZATION', corporatePhone: corporate, phoneExtension: '0007' }, historic.revision, 200);
   assert.deepEqual([edited.phone, edited.recruiterAcademicLevel, edited.corporatePhone, edited.phoneExtension], [historic.phone, 'SPECIALIZATION', corporate, '0007']);
+  assert.equal(edited.recruiterJobTitle, 'Directora Administrativa');
+  assert.equal((await db.companyProfile.findUniqueOrThrow({ where: { userId: legacy.id } })).recruiterJobTitle, 'Directora Administrativa');
   await revise({ phoneExtension: '07a' }, edited.revision, 400);
   const cleared = await revise({ phoneExtension: null }, edited.revision, 200);
   assert.equal(cleared.phoneExtension, null);
@@ -117,7 +124,7 @@ test('registro, revisión y perfil privado de contactos empresariales en Postgre
   const legacyListing = legacyCatalog.find(row => row.id === opening.id);
   assert.equal(legacyListing.companyProfile.companyName, registration.companyName);
   const publicProfile = await call('/participants/companies/' + company.id, 200, { token: studentToken });
-  for (const field of ['phone', 'recruiterAcademicLevel', 'corporatePhone', 'phoneExtension']) {
+  for (const field of ['phone', 'recruiterAcademicLevel', 'recruiterJobTitle', 'corporatePhone', 'phoneExtension']) {
     assert.equal(Object.hasOwn(publicProfile.company, field), false);
     assert.equal(Object.hasOwn(legacyListing.companyProfile, field), false);
   }

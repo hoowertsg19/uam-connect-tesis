@@ -57,6 +57,7 @@ import {
   importInstitutionalRecordsFile,
   verifyStudent,
   decideAlumni,
+  deactivateParticipant,
   approveAlumniBatch,
   type ParticipantRecord,
   type InstitutionalRecord,
@@ -89,7 +90,9 @@ function ParticipantsContent() {
   const [participants, setParticipants] = useState<ParticipantRecord[]>([]);
   const [records, setRecords] = useState<InstitutionalRecord[]>([]);
   const [source, setSource] = useState<InstitutionalSource | null>(null);
-  const [loadError, setLoadError] = useState("");
+  const [participantLoadError, setParticipantLoadError] = useState("");
+  const [rosterLoadError, setRosterLoadError] = useState("");
+  const loadError = activeTab === "ROSTER" ? rosterLoadError : participantLoadError;
   const [rosterSearch, setRosterSearch] = useState<string>("");
   const [loading, setLoading] = useState<boolean>(true);
   const [selectedAlumniIds, setSelectedAlumniIds] = useState<string[]>([]);
@@ -110,6 +113,11 @@ function ParticipantsContent() {
   const [decisionReason, setDecisionReason] = useState<string>("");
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
 
+  const [deactivationTarget, setDeactivationTarget] = useState<ParticipantRecord | null>(null);
+  const [confirmedCif, setConfirmedCif] = useState("");
+  const [deactivationError, setDeactivationError] = useState("");
+  const [deactivating, setDeactivating] = useState(false);
+
   // Modal de Importación de Padrón
   const [isImportModalOpen, setIsImportModalOpen] = useState<boolean>(false);
   const [batchName, setBatchName] = useState<string>(
@@ -118,9 +126,27 @@ function ParticipantsContent() {
   const [excelFile, setExcelFile] = useState<File | null>(null);
   const [isImporting, setIsImporting] = useState<boolean>(false);
 
+  async function submitDeactivation() {
+    if (!deactivationTarget || confirmedCif !== deactivationTarget.cif || deactivating) return;
+    setDeactivating(true);
+    setDeactivationError("");
+    try {
+      const { deactivatedAt } = await deactivateParticipant(deactivationTarget.id, confirmedCif);
+      setParticipants(previous => previous.map(participant =>
+        participant.id === deactivationTarget.id ? { ...participant, deactivatedAt } : participant,
+      ));
+      setDeactivationTarget(null);
+      toast.success("Cuenta desactivada", { description: "Se revocaron las sesiones vigentes." });
+    } catch (error) {
+      setDeactivationError((error as ApiError)?.error || "No se pudo desactivar la cuenta.");
+    } finally {
+      setDeactivating(false);
+    }
+  }
+
   const loadData = useCallback(
     () =>
-      Promise.all([
+      Promise.allSettled([
         getParticipants({
           role: roleFilter !== "ALL" ? roleFilter : undefined,
           approvalStatus: statusFilter !== "ALL" ? statusFilter : undefined,
@@ -128,27 +154,28 @@ function ParticipantsContent() {
         }),
         getInstitutionalRecords(rosterSearch || undefined, true),
       ])
-        .then(([participantsRes, recordsRes]) => {
-          setLoadError("");
-          setParticipants(participantsRes);
-          setRecords(recordsRes.records);
-          setSource(recordsRes.source);
-          return true;
-        })
-        .catch((err: unknown) => {
-          const apiErr = err as ApiError;
-          setLoadError(
-            apiErr?.error ||
-              "No se pudo cargar la información. Reintente la consulta.",
-          );
-          setParticipants([]);
-          setRecords([]);
-          setSource(null);
-          toast.error("No se pudo cargar el padrón", {
-            description:
-              apiErr?.error || "Comprueba la conexión y vuelve a intentar.",
-          });
-          return false;
+        .then(([participantResult, rosterResult]) => {
+          const errorMessage = (error: unknown) =>
+            (error as ApiError)?.error || "Comprueba la conexión y vuelve a intentar.";
+          if (participantResult.status === "fulfilled") {
+            setParticipants(participantResult.value);
+            setParticipantLoadError("");
+          } else {
+            setParticipants([]);
+            setParticipantLoadError(errorMessage(participantResult.reason));
+          }
+          if (rosterResult.status === "fulfilled") {
+            setRecords(rosterResult.value.records);
+            setSource(rosterResult.value.source);
+            setRosterLoadError("");
+          } else {
+            const message = errorMessage(rosterResult.reason);
+            setRecords([]);
+            setSource(null);
+            setRosterLoadError(message);
+            toast.error("No se pudo cargar el padrón", { description: message });
+          }
+          return participantResult.status === "fulfilled" && rosterResult.status === "fulfilled";
         })
         .finally(() => setLoading(false)),
     [roleFilter, statusFilter, searchQuery, rosterSearch],
@@ -804,6 +831,9 @@ function ParticipantsContent() {
                               >
                                 {statusLabel(p.approvalStatus)}
                               </Badge>
+                              {p.deactivatedAt && (
+                                <Badge className="bg-red-100 text-red-800">Cuenta desactivada</Badge>
+                              )}
                               {p.verifiedAt && (
                                 <span className="text-[10px] text-emerald-600 font-medium">
                                   Identidad verificada
@@ -847,6 +877,18 @@ function ParticipantsContent() {
                                   Rechazar
                                 </Button>
                               </div>
+                            )}
+                            {!p.deactivatedAt && /^[0-9]{8}$/.test(p.cif) && (
+                              <Button type="button" size="sm" variant="outline"
+                                className="ml-1.5 h-8 rounded-xl text-xs text-red-700"
+                                onClick={() => {
+                                  setConfirmedCif("");
+                                  setDeactivationError("");
+                                  setDeactivationTarget(p);
+                                }}
+                              >
+                                Desactivar cuenta
+                              </Button>
                             )}
                           </TableCell>
                         </TableRow>
@@ -990,6 +1032,46 @@ function ParticipantsContent() {
         )}
       </Card>
 
+      <Dialog open={deactivationTarget !== null} onOpenChange={open => {
+        if (!open && !deactivating) setDeactivationTarget(null);
+      }}>
+        <DialogContent className="sm:max-w-[540px] rounded-3xl">
+          <DialogHeader>
+            <DialogTitle>Desactivar cuenta de participante</DialogTitle>
+            <DialogDescription>
+              Se bloquearán los inicios de sesión y se revocarán las sesiones activas. El historial y la decisión institucional se conservarán.
+            </DialogDescription>
+          </DialogHeader>
+          {deactivationTarget && (
+            <form className="space-y-4" onSubmit={event => {
+              event.preventDefault();
+              void submitDeactivation();
+            }}>
+              <div className="break-words rounded-2xl border p-3 text-sm">
+                <p className="font-semibold">{deactivationTarget.firstName} {deactivationTarget.lastName}</p>
+                <p>{deactivationTarget.email}</p>
+                <p>CIF {deactivationTarget.cif} · {deactivationTarget.role === "STUDENT" ? "Estudiante" : "Egresado"}</p>
+              </div>
+              <div className="space-y-1">
+                <label className="text-sm font-semibold" htmlFor="deactivation-cif">Escribe el CIF para confirmar</label>
+                <Input id="deactivation-cif" value={confirmedCif} maxLength={8}
+                  inputMode="numeric" pattern="[0-9]{8}" autoComplete="off" required
+                  disabled={deactivating} onChange={event => setConfirmedCif(event.target.value)} />
+              </div>
+              {deactivationError && <p role="alert" className="text-sm text-red-700">{deactivationError}</p>}
+              <DialogFooter>
+                <Button type="button" variant="outline" disabled={deactivating}
+                  onClick={() => setDeactivationTarget(null)}>Cancelar</Button>
+                <Button type="submit" variant="destructive"
+                  disabled={deactivating || confirmedCif !== deactivationTarget.cif}>
+                  {deactivating ? "Desactivando…" : "Confirmar desactivación"}
+                </Button>
+              </DialogFooter>
+            </form>
+          )}
+        </DialogContent>
+      </Dialog>
+
       {/* ── Modal: Cotejar CIF o Decisión de Egresado ── */}
       <Dialog
         open={modalMode !== null}
@@ -1059,7 +1141,9 @@ function ParticipantsContent() {
                   <span className="text-slate-500 font-medium">
                     Estado en el padrón:
                   </span>
-                  {selectedParticipant.institutionalMatch ? (
+                  {rosterLoadError ? (
+                    <Badge variant="outline">Padrón no disponible</Badge>
+                  ) : selectedParticipant.institutionalMatch ? (
                     <Badge className="bg-emerald-100 text-emerald-800 text-[11px]">
                       Coincidencia Activa (
                       {statusLabel(

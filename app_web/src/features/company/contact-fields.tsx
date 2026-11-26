@@ -33,6 +33,19 @@ export function AcademicLevelField({ id, value, onChange, disabled, required }: 
   </div>;
 }
 
+export function RecruiterJobTitleField({ id, value, onChange, disabled, required }: AcademicLevelFieldProps) {
+  return <div className="grid gap-1.5">
+    <Label htmlFor={id}>Cargo del reclutador</Label>
+    <Input id={id} value={value} autoComplete="organization-title" maxLength={100}
+      disabled={disabled} required={required} onChange={event => onChange(event.target.value)} />
+  </div>;
+}
+
+export const isRecruiterJobTitle = (value: string) => {
+  const normalized = value.trim().replace(/\s+/gu, " ");
+  return !/[\p{Cc}\p{Cf}]/u.test(value) && normalized.length >= 2 && normalized.length <= 100;
+};
+
 interface CorporatePhoneFieldsProps {
   id: string;
   phone: string;

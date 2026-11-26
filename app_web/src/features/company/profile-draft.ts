@@ -6,6 +6,7 @@ export function companyProfileDraft(profile?: Partial<Record<keyof CompanyProfil
   return {
     phone: profile?.phone ?? "",
     recruiterAcademicLevel: profile?.recruiterAcademicLevel ?? "",
+    recruiterJobTitle: profile?.recruiterJobTitle ?? "",
     corporatePhone: profile?.corporatePhone ?? "",
     phoneExtension: profile?.phoneExtension ?? "",
     sector: profile?.sector ?? "",

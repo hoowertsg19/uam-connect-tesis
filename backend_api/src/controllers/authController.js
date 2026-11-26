@@ -10,7 +10,7 @@ const { logFailure } = require('../utils/logFailure');
 const crypto = require('crypto');
 const { z } = require('zod');
 const { isSectorInput, companySectorLabel } = require('../constants/companySectors');
-const { academicLevel, contactPhone, phoneExtension } = require('../constants/companyContact');
+const { academicLevel, contactPhone, phoneExtension, recruiterJobTitle } = require('../constants/companyContact');
 const prisma = require('../config/prisma');
 const { recordStudentVerificationEvent } = require('../services/auditService');
 const { enqueueNotification } = require('../services/notificationOutboxService');
@@ -116,6 +116,7 @@ const companyRegisterSchema = z.object({
     .transform(companySectorLabel),
   phone: contactPhone('Teléfono personal del reclutador'),
   recruiterAcademicLevel: academicLevel,
+  recruiterJobTitle,
   corporatePhone: contactPhone('Teléfono corporativo'),
   phoneExtension: phoneExtension.optional(),
   location: z.string().trim().min(1, 'La ubicación es requerida.'),
@@ -292,7 +293,7 @@ const login = async (req, res) => {
       : await prisma.user.findUnique({ where: { email }, include });
 
     const isValidPassword = await bcrypt.compare(password, user?.passwordHash ?? DUMMY_PASSWORD_HASH);
-    if (!user || !isValidPassword) {
+    if (!user || !isValidPassword || user.deactivatedAt) {
       return response(res, 401, false, null, 'Credenciales inválidas.');
     }
 
@@ -331,6 +332,7 @@ const login = async (req, res) => {
       verificationRequestId=challenge?.id || (await security.issueEmail(user)).verificationRequestId;
     }
     const session = await createSession(prisma, user);
+    if (!session) return response(res, 401, false, null, 'Credenciales inválidas.');
 
     return response(
       res,
@@ -357,6 +359,7 @@ const login = async (req, res) => {
         : 'Login exitoso.',
     );
   } catch (error) {
+    if (error.code === 'ACCOUNT_UNAVAILABLE') return response(res, 401, false, null, 'Credenciales inválidas.');
     if (error.code === 'SECURITY_CONFIGURATION_REQUIRED') {
       return response(res, 503, false, null, error.message, { code: error.code });
     }

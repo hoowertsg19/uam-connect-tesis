@@ -11,6 +11,7 @@ class CompanyRegistrationState {
   final String corporateEmail;
   final String contactPhone;
   final String recruiterAcademicLevel;
+  final String recruiterJobTitle;
   final String corporatePhone;
   final String phoneExtension;
   final String location;
@@ -27,6 +28,7 @@ class CompanyRegistrationState {
     this.corporateEmail = '',
     this.contactPhone = '',
     this.recruiterAcademicLevel = '',
+    this.recruiterJobTitle = '',
     this.corporatePhone = '',
     this.phoneExtension = '',
     this.location = '',
@@ -44,6 +46,7 @@ class CompanyRegistrationState {
     String? corporateEmail,
     String? contactPhone,
     String? recruiterAcademicLevel,
+    String? recruiterJobTitle,
     String? corporatePhone,
     String? phoneExtension,
     String? location,
@@ -61,6 +64,7 @@ class CompanyRegistrationState {
       contactPhone: contactPhone ?? this.contactPhone,
       recruiterAcademicLevel:
           recruiterAcademicLevel ?? this.recruiterAcademicLevel,
+      recruiterJobTitle: recruiterJobTitle ?? this.recruiterJobTitle,
       corporatePhone: corporatePhone ?? this.corporatePhone,
       phoneExtension: phoneExtension ?? this.phoneExtension,
       location: location ?? this.location,
@@ -80,6 +84,7 @@ class CompanyRegistrationState {
       'corporateEmail': corporateEmail,
       'contactPhone': contactPhone,
       'recruiterAcademicLevel': recruiterAcademicLevel,
+      'recruiterJobTitle': recruiterJobTitle,
       'corporatePhone': corporatePhone,
       'phoneExtension': phoneExtension,
       'location': location,
@@ -115,6 +120,7 @@ class CompanyRegistrationNotifier extends Notifier<CompanyRegistrationState> {
     required String corporateEmail,
     required String contactPhone,
     required String recruiterAcademicLevel,
+    required String recruiterJobTitle,
     required String corporatePhone,
     String phoneExtension = '',
     required String location,
@@ -127,6 +133,7 @@ class CompanyRegistrationNotifier extends Notifier<CompanyRegistrationState> {
       corporateEmail: corporateEmail,
       contactPhone: contactPhone,
       recruiterAcademicLevel: recruiterAcademicLevel,
+      recruiterJobTitle: recruiterJobTitle,
       corporatePhone: corporatePhone,
       phoneExtension: phoneExtension,
       location: location,

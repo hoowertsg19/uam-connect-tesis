@@ -93,6 +93,7 @@ export interface CompanyProfileDetail {
   sector: string;
   phone: string;
   recruiterAcademicLevel?: string | null;
+  recruiterJobTitle?: string | null;
   corporatePhone?: string | null;
   phoneExtension?: string | null;
   location: string;
@@ -111,6 +112,7 @@ export interface CompanyProfileUpdatePayload {
   website?: string | null;
   phone?: string;
   recruiterAcademicLevel?: string;
+  recruiterJobTitle?: string;
   corporatePhone?: string;
   phoneExtension?: string | null;
   sector?: string;

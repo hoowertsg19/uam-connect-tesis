@@ -49,6 +49,11 @@ function createSecurityChallengeService({db,roster,now=()=>new Date(),secret}={}
     getSecret();
     return transaction(tx,async t=>{
       await t.$queryRaw`SELECT id FROM "User" WHERE id = ${user.id} FOR UPDATE`;
+      const account = await t.user.findUnique({ where: { id: user.id }, select: { deactivatedAt: true } });
+      if (!account || account.deactivatedAt) {
+        if (purpose === 'RESET') return null;
+        throw fail('Solicitud no disponible.', 401, 'ACCOUNT_UNAVAILABLE');
+      }
       const model=modelFor(t,purpose);const previous=await model.findFirst({where:{userId:user.id}});const date=now();
       if(previous?.sentAt&&date-new Date(previous.sentAt)<60000)throw fail('Espera un minuto antes de solicitar otro código.',429,'VERIFICATION_COOLDOWN');
       const sameWindow=previous?.windowStartedAt&&date-new Date(previous.windowStartedAt)<3600000;
@@ -75,11 +80,13 @@ function createSecurityChallengeService({db,roster,now=()=>new Date(),secret}={}
     getSecret();
     const normalizedEmail=normalizeEmail(email);
     const user=normalizedEmail?await client().user.findUnique({where:{email:normalizedEmail}}):null;
-    if(user)await issue(user,'RESET');
+    if(user && !user.deactivatedAt)await issue(user,'RESET');
     return {requested:true};
   }
   async function checkInTransaction(t,user,purpose,code,requestId) {
     await t.$queryRaw`SELECT id FROM "User" WHERE id = ${user.id} FOR UPDATE`;
+    const account = await t.user.findUnique({ where: { id: user.id }, select: { deactivatedAt: true } });
+    if (!account || account.deactivatedAt) return {error:fail('Código inválido o expirado.')};
     const model=modelFor(t,purpose);const challenge=requestId?await model.findUnique({where:{id:requestId}}):await model.findFirst({where:{userId:user.id}});
     if(!challenge||challenge.userId!==user.id)return {error:fail('Código inválido o expirado.')};
     if(challenge.consumedAt)return {error:fail('El código ya fue utilizado.',409,'CHALLENGE_USED')};

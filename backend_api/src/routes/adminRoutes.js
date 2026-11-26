@@ -16,6 +16,7 @@ const {
   importInstitutionalRecords,
   listInstitutionalRecords,
   listParticipants,
+  deactivateParticipant,
   verifyStudent,
   decideAlumni,
   approveAlumniBatch,
@@ -76,6 +77,7 @@ router.get('/dashboard-stats', getDashboardStats);
 router.post('/institutional-records/import', uploadInstitutionalRoster, importInstitutionalRecords);
 router.get('/institutional-records', listInstitutionalRecords);
 router.get('/participants', listParticipants);
+router.post('/participants/:userId/deactivate', deactivateParticipant);
 router.patch('/students/:userId/verify', verifyStudent);
 router.patch('/alumni/:userId/decision', decideAlumni);
 router.post('/alumni/batch-approve', approveAlumniBatch);

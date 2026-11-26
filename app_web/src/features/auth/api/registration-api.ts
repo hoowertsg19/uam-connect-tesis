@@ -101,6 +101,7 @@ export interface CompanyRegisterPayload {
   sector: string;
   phone: string;
   recruiterAcademicLevel: string;
+  recruiterJobTitle: string;
   corporatePhone: string;
   phoneExtension?: string | null;
   location: string;

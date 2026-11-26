@@ -37,7 +37,7 @@ import {
 import { CompanyIdentityChanges } from "./identity-changes";
 import { resolveMediaSrc } from "./media-src";
 import { companyProfileDraft, companyProfilePatch, type CompanyProfileDraft } from "./profile-draft";
-import { AcademicLevelField, CorporatePhoneFields, isCompanyPhone, isPhoneExtension } from "./contact-fields";
+import { AcademicLevelField, CorporatePhoneFields, RecruiterJobTitleField, isCompanyPhone, isPhoneExtension, isRecruiterJobTitle } from "./contact-fields";
 import { useCompanySessionGuard } from "./session-guard";
 
 export function CompanyProfilePage() {
@@ -49,7 +49,7 @@ export function CompanyProfilePage() {
 
   const catalog = useCompanySectors();
   const [draft, setDraft] = useState(() => companyProfileDraft());
-  const { sector, phone, recruiterAcademicLevel, corporatePhone, phoneExtension, location, officeAddress, description, website } = draft;
+  const { sector, phone, recruiterAcademicLevel, recruiterJobTitle, corporatePhone, phoneExtension, location, officeAddress, description, website } = draft;
   const [editing, setEditing] = useState(false);
   const [customSector, setCustomSector] = useState(false);
   const [conflict, setConflict] = useState(false);
@@ -122,6 +122,10 @@ export function CompanyProfilePage() {
     }
     if (patch.recruiterAcademicLevel === "") {
       setProfileFeedback({ kind: "err", text: "Selecciona un nivel académico." });
+      return;
+    }
+    if (patch.recruiterJobTitle !== undefined && !isRecruiterJobTitle(recruiterJobTitle)) {
+      setProfileFeedback({ kind: "err", text: "Ingresa un cargo del reclutador de 2 a 100 caracteres." });
       return;
     }
     if (!Object.keys(patch).length) {
@@ -404,6 +408,8 @@ export function CompanyProfilePage() {
                     </div>
                     <AcademicLevelField id="profile-academic-level" value={recruiterAcademicLevel}
                       onChange={value => updateField("recruiterAcademicLevel", value)} disabled={!editing || savingProfile || conflict} />
+                    <RecruiterJobTitleField id="profile-recruiter-title" value={recruiterJobTitle}
+                      onChange={value => updateField("recruiterJobTitle", value)} disabled={!editing || savingProfile || conflict} />
                   </fieldset>
                   <fieldset className="grid min-w-0 gap-4 sm:grid-cols-2">
                     <legend className="mb-2 font-bold text-[#073F4B]">Información de la empresa</legend>
