@@ -1,5 +1,7 @@
 'use strict';
 
+const pilot = require('../config/academicPilot');
+
 // Única fuente del aviso publicado. No sustituye la aprobación institucional.
 function getPrivacyPolicy(env = process.env) {
   const text = key => String(env[key] || '').trim();
@@ -15,7 +17,9 @@ function getPrivacyPolicy(env = process.env) {
     const base = new URL(text('FRONTEND_URL'));
     if (!base.username && !base.password && (base.protocol === 'https:' || (env.NODE_ENV !== 'production' && base.protocol === 'http:'))) url = new URL('/privacidad', base).href;
   } catch { /* Sin URL pública válida el registro permanece cerrado. */ }
-  const ready = text('PRIVACY_POLICY_APPROVED') === 'true'
+  const academic = pilot.enabled(env);
+  const ready = (academic ? pilot.registrationReady(env) : text('PRIVACY_POLICY_APPROVED') === 'true')
+    && (!academic || (version.startsWith('academic-pilot-') && /piloto acad[eé]mico/i.test(content)))
     && /^[a-zA-Z0-9._-]{1,80}$/.test(version)
     && responsible.length > 0 && responsible.length <= 500
     && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact)
@@ -23,11 +27,11 @@ function getPrivacyPolicy(env = process.env) {
     && content.length >= 100 && content.length <= 30000
     && Number.isSafeInteger(retentionDays) && retentionDays > 0 && retentionDays <= 36500 && Boolean(url);
   return {
-    status: ready ? 'approved' : 'pending', registrationAvailable: ready,
+    status: ready ? (academic ? 'academic-pilot' : 'approved') : 'pending', registrationAvailable: ready,
     version: ready ? version : null, url,
     responsible: ready ? responsible : '', contact: ready ? contact : '',
     purpose: ready ? purpose : 'Piloto de UAM Connect: configuración institucional pendiente.',
-    retention: ready ? `Plazo aprobado de conservación: ${retentionDays} días. Consulta el aviso completo.` : 'El registro está cerrado mientras se aprueba y configura el aviso para datos reales.',
+    retention: ready && academic ? 'Conservación prevista para la demostración: ' + retentionDays + ' días.' : ready ? `Plazo aprobado de conservación: ${retentionDays} días. Consulta el aviso completo.` : 'El registro está cerrado mientras se aprueba y configura el aviso para datos reales.',
     retentionDays: ready ? retentionDays : null,
     content: ready ? content : 'El aviso institucional todavía no está disponible. No se permite registrar usuarios hasta completar y aprobar su configuración.',
   };

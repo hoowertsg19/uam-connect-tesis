@@ -297,7 +297,15 @@ const importInstitutionalRecords = async(req,res)=>{
  * GET /api/admin/institutional-records
  */
 const listInstitutionalRecords=async(req,res)=>{
-  try{return response(res,200,true,await rosterSource.listRecords(req.query),'Fuente institucional vigente.');}
+  const pilot = require('../config/academicPilot');
+  if (req.query.scope === 'academic-pilot' && (!pilot.enabled() || !pilot.mayOperate(req.user))) {
+    return response(res,403,false,null,'La consulta del padrón sintético requiere el operador designado.');
+  }
+  try {
+    const data = await rosterSource.listRecords(req.query);
+    return response(res,200,true,{ ...data, ...(pilot.enabled() && pilot.mayOperate(req.user) && { pilotAvailable: true }) },
+      'Fuente institucional vigente.');
+  }
   catch(e){return response(res,e.statusCode||503,false,null,e.message,{code:e.code||'INSTITUTIONAL_SOURCE_UNAVAILABLE'});}
 };
 
@@ -387,11 +395,15 @@ const deactivateParticipant = async (req, res) => {
   if (!isCif(cif) || !/^[A-Za-z0-9_-]{1,128}$/.test(userId)) {
     return response(res, 400, false, null, 'Confirma el CIF exacto de ocho dígitos.');
   }
+  const pilot = require('../config/academicPilot');
+  if (pilot.enabled() && (!pilot.mayOperate(req.user) || !pilot.isPilotCif(cif))) {
+    return response(res,403,false,null,'La desactivación del piloto sólo se permite para cuentas sintéticas autorizadas.');
+  }
   try {
     const result = await prisma.$transaction(async tx => {
       await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${userId} FOR UPDATE`;
       const user = await tx.user.findFirst({
-        where: { id: userId, role: { in: ['STUDENT', 'ALUMNI'] }, studentProfile: { is: { cif } } },
+        where: { id: userId, role: { in: ['STUDENT', 'ALUMNI'] }, studentProfile: { is: { cif } }, ...pilot.participantWhere() },
         select: { deactivatedAt: true },
       });
       if (!user) return null;

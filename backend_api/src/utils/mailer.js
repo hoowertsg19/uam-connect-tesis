@@ -3,6 +3,7 @@ const nodemailer = require("nodemailer");
 const { renderEmail } = require("./emailTemplates");
 const { brandAttachments } = require("./brand");
 const { logFailure } = require("./logFailure");
+const pilot = require("../config/academicPilot");
 // ─── Transporter ─────────────────────────────────────────────────────────────
 function createMailer({
   env = process.env,
@@ -16,7 +17,9 @@ function createMailer({
     (mode === "local"
       ? "UAM Connect <uam-connect@example.test>"
       : env.SMTP_USER);
-  if (mode === "disabled") reason = "MAIL_DISABLED";
+  if (pilot.enabled(env) && (mode !== "smtp" || pilot.mailCutover(env) === null ||
+    env.SMTP_HOST !== "smtp.gmail.com" || String(env.SMTP_PORT) !== "465")) reason = "ACADEMIC_PILOT_SMTP_NOT_READY";
+  else if (mode === "disabled") reason = "MAIL_DISABLED";
   else if (mode === "local")
     options = {
       host: env.SMTP_HOST || "mailpit",
@@ -76,6 +79,13 @@ function createMailer({
           new Error("No se permite adjuntar CV por correo."),
           { code: "CV_ATTACHMENT_FORBIDDEN" },
         );
+      }
+      if (pilot.enabled(env)) {
+        const to = pilot.recipientFor(message.to, env);
+        if (!to || message.cc || message.bcc || message.envelope) {
+          throw Object.assign(new Error("Destinatario de piloto no autorizado."), { code: "PILOT_MAIL_RECIPIENT_FORBIDDEN" });
+        }
+        return transport.sendMail({ ...message, to, from });
       }
       return transport.sendMail({ ...message, from: message.from || from });
     },

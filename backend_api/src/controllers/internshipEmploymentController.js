@@ -7,7 +7,7 @@ const { logFailure } = require('../utils/logFailure');
 
 function endpoint(action) {
   return async (req, res) => {
-    if (!employment.enabled()) {
+    if (!employment.enabled() || !require('../services/internshipService').enabledFor(req.user)) {
       return res.status(404).json({ success: false, code: 'EMPLOYMENT_DISABLED', message: 'La gestión laboral está desactivada.' });
     }
     try {

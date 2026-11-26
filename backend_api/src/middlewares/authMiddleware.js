@@ -28,7 +28,7 @@ const verifyToken = async (req, res, next) => {
       const notifications = /^(?:\/api\/notifications)(?:\/|$)/.test(normalized);
       if (!passwordRoutes.includes(normalized) && !notifications && !informational) return deny(403, suspendedMessage, 'COMPANY_SUSPENDED');
     }
-    req.user={...decoded,id:user.id,userId:user.id,role:user.role,authVersion:user.authVersion};
+    req.user={...decoded,id:user.id,userId:user.id,role:user.role,email:user.email,emailVerifiedAt:user.emailVerifiedAt,authVersion:user.authVersion};
     return require('./operationLimits').authenticatedLimit(req, res, next);
   }catch {return deny(503,'No se puede comprobar la sesión en este momento.','AUTH_SERVICE_UNAVAILABLE');}
 };

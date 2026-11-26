@@ -19,7 +19,7 @@ const BASE_URL =
   process.env.NEXT_PUBLIC_API_URL ?? "http://172.20.10.2:5000/api";
 
 export interface PublicPrivacyPolicy {
-  status: "approved" | "pending";
+  status: "approved" | "pending" | "academic-pilot";
   registrationAvailable: boolean;
   version: string | null;
   responsible: string;
@@ -185,6 +185,7 @@ export interface ImportInstitutionalRecordInput {
 }
 
 export interface ImportInstitutionalRecordsResponse {
+  scope?: "academic-pilot";
   sourceVersionId: string;
   sha256: string;
   recordCount: number;
@@ -201,6 +202,7 @@ export interface InstitutionalSource {
   recordCount?: number;
 }
 export interface InstitutionalRecordsResponse {
+  pilotAvailable?: boolean;
   records: InstitutionalRecord[];
   pagination: {
     total: number;
@@ -981,10 +983,12 @@ export async function importInstitutionalRecordsFile(
 export async function getInstitutionalRecords(
   search?: string,
   includeAcademic = false,
+  scope?: "academic-pilot",
 ): Promise<InstitutionalRecordsResponse> {
   const qs = new URLSearchParams();
   if (search?.trim()) qs.set("search", search.trim());
   if (includeAcademic) qs.set("includeAcademic", "true");
+  if (scope) qs.set("scope", scope);
   const query = qs.toString();
   const data = await request<InstitutionalRecordsResponse>(
     `/admin/institutional-records${query ? `?${query}` : ""}`,

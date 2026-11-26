@@ -10,6 +10,7 @@ const { cvMetadataSelect, publicApplicationCv } = require('../utils/cvFormats');
 const { sendCvReference } = require('../utils/cvStorage');
 const { lockApplication, assertCompanyTransition, domainError } = require('../services/applicationIntegrityService');
 const internships = require('../services/internshipService');
+const pilot = require('../config/academicPilot');
 const { lockOperatingCompany, publicJobWhere } = require('../services/companyOperationPolicy');
 const { lockCompanyJob, snapshotData, hasMaterialChanges } = require('../services/jobIntegrityService');
 const { reviewVacancyQuality } = require('../services/aiService');
@@ -433,7 +434,7 @@ const deleteMyJob = async (req, res) => {
 const getJobApplications = async (req, res) => {
   try {
     const { jobId } = req.params;
-    const withInternships = internships.enabled();
+    const withInternships = internships.enabledFor(req.user);
     const withGrades = require('../services/academicGradePolicy').academicGradesEnabled();
     const companyProfile = await getCompanyProfile(req.user.userId || req.user.id);
     if (!companyProfile) {
@@ -619,7 +620,8 @@ const updateApplicationStatus = async (req, res) => {
       if (lockedJob.companyProfileId !== companyProfile.id) {
         throw domainError('Postulación no encontrada.', 404, 'APPLICATION_NOT_FOUND');
       }
-      const acceptingInternship = internships.enabled() && status === 'ACCEPTED'
+      await pilot.assertApplicationScope(tx, application.userId, lockedJob.companyProfileId);
+      const acceptingInternship = internships.enabledFor(req.user) && status === 'ACCEPTED'
         && (await internships.applicationKind(tx, application, lockedJob)) !== false;
       if (acceptingInternship && application.status === 'ACCEPTED') {
         const placement = await tx.internshipPlacement.findUnique({ where: { applicationId } });
@@ -837,7 +839,7 @@ const getDashboard = async (req, res) => {
         },
         recentCandidates,
         candidatesPagination: { page: candidatesPage, total: candidateTotal, totalPages: Math.max(1, Math.ceil(candidateTotal / 4)), limit: 4 },
-        ...(require('../services/internshipEmployment').enabled() ? { employmentEnabled: true } : {}),
+        ...(internships.enabledFor(req.user) && require('../services/internshipEmployment').enabled() ? { employmentEnabled: true } : {}),
       },
       'Dashboard de empresa obtenido exitosamente.',
     );

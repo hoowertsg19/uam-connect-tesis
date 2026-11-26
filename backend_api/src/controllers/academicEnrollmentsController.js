@@ -42,7 +42,8 @@ async function academicIdentityFor(userId, db = prisma) {
 }
 
 async function getAcademicEnrollments(req, res) {
-  if (!academicEnrollmentsEnabled()) {
+  const pilot = require('../config/academicPilot');
+  if (!academicEnrollmentsEnabled() || (pilot.enabled() && !pilot.isPilotAccount(req.user))) {
     return res.status(404).json({
       success: false, data: null, code: 'ACADEMIC_ENROLLMENTS_DISABLED',
       message: 'La consulta de formación académica aún no está habilitada.',

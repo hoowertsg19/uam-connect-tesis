@@ -8,9 +8,11 @@ const { serverless, validateServerlessDependencies } = require('./config/serverl
 const { rateStore } = require('./middlewares/postgresRateStore');
 
 if (process.env.NODE_ENV !== 'test' && !serverless()) dotenv.config({ quiet: true });
+const academicPilot = require('./config/academicPilot');
 if (serverless()) {
-  const prohibited = ['PRIVACY_POLICY_APPROVED', 'PRIVATE_PERSONAL_PROFILE_ENABLED', 'PUSH_ENABLED',
+  const prohibited = ['PRIVACY_POLICY_APPROVED', 'PUSH_ENABLED',
     'AI_EXTERNAL_ENABLED', 'AI_MATCH_ENABLED', 'ACADEMIC_SCHEDULE_AI_ENABLED'];
+  if (!academicPilot.enabled()) prohibited.push('PRIVATE_PERSONAL_PROFILE_ENABLED');
   const scheduler = process.env.UAM_CRON_SECRET?.trim();
   if (process.env.CV_STORAGE_DRIVER !== 'r2' || process.env.IMAGE_STORAGE_PROVIDER !== 'r2'
       || prohibited.some(name => process.env[name]?.trim().toLowerCase() === 'true')
@@ -21,6 +23,7 @@ if (serverless()) {
 }
 require('./config/runtimeSecurity').validateRuntimeSecurity();
 require('./config/localPostgres').useLocalPostgres('runtime');
+academicPilot.assertRuntime();
 const prisma = require('./config/prisma');
 const production = process.env.NODE_ENV === 'production';
 if (production) {

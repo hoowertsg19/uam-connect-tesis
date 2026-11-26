@@ -2,7 +2,9 @@
 
 const { domainError, lockApplication } = require('./applicationIntegrityService');
 
+const pilot = require('../config/academicPilot');
 const enabled = () => process.env.INTERNSHIP_LIFECYCLE_ENABLED === 'true';
+const enabledFor = user => enabled() && (!pilot.enabled() || pilot.isPilotAccount(user) || pilot.mayOperate(user));
 const liveStatuses = ['ACCEPTED_PENDING_START', 'ACTIVE'];
 const kindValues = ['CURRICULAR', 'NON_CURRICULAR'];
 const acceptedInternships = {
@@ -169,7 +171,7 @@ async function withApplication(db, applicationId, action, companyUserId) {
   });
 }
 
-module.exports = {
+module.exports = { enabledFor,
   enabled, liveStatuses, kindValues, acceptedInternships, pendingHistorical, lockPerson, verifiedEnrollments,
   applicationKind, reservedOrHistorical, exclusion, needsClassification, needsEnrollment, selectable, pick,
   classForVersion, prepareApplication, planAcceptance, makeReservation, audit, statusView, nextStatus, withApplication,

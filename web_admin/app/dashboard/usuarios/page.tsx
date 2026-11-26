@@ -94,6 +94,8 @@ function ParticipantsContent() {
   const [rosterLoadError, setRosterLoadError] = useState("");
   const loadError = activeTab === "ROSTER" ? rosterLoadError : participantLoadError;
   const [rosterSearch, setRosterSearch] = useState<string>("");
+  const [rosterScope, setRosterScope] = useState<"academic-pilot">();
+  const [pilotRosterAvailable, setPilotRosterAvailable] = useState(false);
   const [loading, setLoading] = useState<boolean>(true);
   const [selectedAlumniIds, setSelectedAlumniIds] = useState<string[]>([]);
 
@@ -145,14 +147,14 @@ function ParticipantsContent() {
   }
 
   const loadData = useCallback(
-    () =>
+    (scope = rosterScope) =>
       Promise.allSettled([
         getParticipants({
           role: roleFilter !== "ALL" ? roleFilter : undefined,
           approvalStatus: statusFilter !== "ALL" ? statusFilter : undefined,
           search: searchQuery || undefined,
         }),
-        getInstitutionalRecords(rosterSearch || undefined, true),
+        getInstitutionalRecords(rosterSearch || undefined, true, scope),
       ])
         .then(([participantResult, rosterResult]) => {
           const errorMessage = (error: unknown) =>
@@ -167,6 +169,7 @@ function ParticipantsContent() {
           if (rosterResult.status === "fulfilled") {
             setRecords(rosterResult.value.records);
             setSource(rosterResult.value.source);
+            setPilotRosterAvailable(rosterResult.value.pilotAvailable === true);
             setRosterLoadError("");
           } else {
             const message = errorMessage(rosterResult.reason);
@@ -178,7 +181,7 @@ function ParticipantsContent() {
           return participantResult.status === "fulfilled" && rosterResult.status === "fulfilled";
         })
         .finally(() => setLoading(false)),
-    [roleFilter, statusFilter, searchQuery, rosterSearch],
+    [roleFilter, statusFilter, searchQuery, rosterSearch, rosterScope],
   );
 
   useEffect(() => {
@@ -429,13 +432,14 @@ function ParticipantsContent() {
     setIsImporting(true);
     try {
       const res = await importInstitutionalRecordsFile(excelFile, batchName);
-      if (!(await loadData()))
+      if (!(await loadData(res.scope)))
         throw {
           error:
             "La fuente se activó, pero no se pudo consultar la versión activa. Reintente la consulta.",
         };
-      toast.success("Fuente Excel activada", {
-        description: `${res.recordCount} registros • ${res.activeStudents} estudiantes activos • ${res.activeAlumni} egresados activos. Fuente institucional actualizada.`,
+      setRosterScope(res.scope);
+      toast.success(res.scope ? "Padrón sintético activado" : "Fuente Excel activada", {
+        description: `${res.recordCount} registros • ${res.activeStudents} estudiantes activos • ${res.activeAlumni} egresados activos. ${res.scope ? "El padrón institucional conserva su versión." : "Fuente institucional actualizada."}`,
       });
       setIsImportModalOpen(false);
       setExcelFile(null);
@@ -915,13 +919,20 @@ function ParticipantsContent() {
                 />
               </div>
 
-              <Button
-                onClick={() => setIsImportModalOpen(true)}
-                className="bg-[#007680] hover:bg-[#007d8a] text-white font-semibold rounded-xl h-10 px-4 text-xs shadow-sm"
-              >
-                <Upload className="size-4 mr-1.5" />
-                Activar fuente Excel
-              </Button>
+              <div className="flex flex-wrap items-center gap-2">
+                {pilotRosterAvailable && (
+                  <Button variant="outline" onClick={() => setRosterScope(rosterScope ? undefined : "academic-pilot")}>
+                    {rosterScope ? "Ver padrón institucional" : "Ver padrón sintético"}
+                  </Button>
+                )}
+                <Button
+                  onClick={() => setIsImportModalOpen(true)}
+                  className="bg-[#007680] hover:bg-[#007d8a] text-white font-semibold rounded-xl h-10 px-4 text-xs shadow-sm"
+                >
+                  <Upload className="size-4 mr-1.5" />
+                  {pilotRosterAvailable ? "Activar padrón sintético" : "Activar fuente Excel"}
+                </Button>
+              </div>
             </div>
 
             <div className="overflow-x-auto">

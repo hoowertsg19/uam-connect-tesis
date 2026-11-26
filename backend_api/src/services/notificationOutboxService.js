@@ -3,6 +3,7 @@
 const RETRY_MINUTES = [1, 5, 15, 60];
 const { renderNotificationEmail } = require('../utils/emailTemplates');
 const { brandAttachments } = require('../utils/brand');
+const pilot = require('../config/academicPilot');
 
 function managuaCalendar(date) {
   const local = new Date(+date - 6 * 3600000);
@@ -15,7 +16,7 @@ function managuaCalendar(date) {
   return { weekKey: `${isoYear}-W${String(week).padStart(2, '0')}`, weekday, hour: local.getUTCHours() };
 }
 
-function createNotificationOutboxService({ db, mailer, now = () => new Date(), decryptSecurityMail, leaseMs = 120000 } = {}) {
+function createNotificationOutboxService({ db, mailer, now = () => new Date(), decryptSecurityMail, leaseMs = 120000, env = process.env } = {}) {
   const client = () => db || require('../config/prisma');
   const mail = () => mailer || require('../utils/mailer').getMailer();
   const decrypt = value => (decryptSecurityMail || require('./securityChallengeService').decryptSecurityMail)(value);
@@ -44,6 +45,10 @@ function createNotificationOutboxService({ db, mailer, now = () => new Date(), d
       create: { ...common, channel: 'IN_APP', deliveryStatus: 'SENT', sentAt: now(), metadata: publicMetadata },
     }) : null;
     let emailRecord = null;
+    if (sendEmail && pilot.enabled(env)) {
+      const user = await transaction.user.findUnique({ where: { id: userId }, select: { email: true } });
+      sendEmail = !!pilot.recipientFor(user?.email, env);
+    }
     if (sendEmail) emailRecord = await transaction.notification.upsert({
       where: { eventKey_userId_channel: { eventKey, userId, channel: 'EMAIL' } }, update: {},
       create: { ...common, channel: 'EMAIL', deliveryStatus: 'PENDING', nextAttemptAt: now(), metadata: { ...(metadata || {}), emailSubject: emailSubject || 'Notificación UAM Connect', ...(emailHtml ? { emailHtml } : {}) } },
@@ -56,14 +61,20 @@ function createNotificationOutboxService({ db, mailer, now = () => new Date(), d
     const date = now();
     const lockedUntil = new Date(+date + leaseMs);
     const take = Math.min(5, Math.max(1, Math.floor(Number(limit) || 5)));
+    const academic = pilot.enabled(env);
+    const cutover = academic ? pilot.mailCutover(env) : null;
+    if (academic && cutover === null) return [];
+    const afterCutover = cutover === null ? null : new Date(cutover);
     await client().notification.updateMany({
-      where: { channel: 'EMAIL', deliveryStatus: 'PROCESSING', attempts: { gte: 5 }, lockedUntil: { lte: date } },
+      where: { channel: 'EMAIL', deliveryStatus: 'PROCESSING', attempts: { gte: 5 }, lockedUntil: { lte: date },
+        ...(afterCutover && { createdAt: { gte: afterCutover } }) },
       data: { deliveryStatus: 'FAILED', lockedUntil: null, lastError: 'DELIVERY_OUTCOME_UNKNOWN' },
     });
     return client().$transaction(tx => tx.$queryRaw`
       WITH candidates AS (
         SELECT id FROM "Notification"
         WHERE channel = 'EMAIL' AND "deliveryStatus" IN ('PENDING', 'PROCESSING', 'BLOCKED')
+          AND (${afterCutover}::timestamp IS NULL OR "createdAt" >= ${afterCutover}::timestamp)
           AND "nextAttemptAt" <= ${date}
           AND ("lockedUntil" IS NULL OR "lockedUntil" <= ${date}) AND attempts < 5
         ORDER BY "createdAt" ASC LIMIT ${take} FOR UPDATE SKIP LOCKED
@@ -83,7 +94,38 @@ function createNotificationOutboxService({ db, mailer, now = () => new Date(), d
     return result.count === 1;
   }
 
+  async function terminalPilotMail(item, reason) {
+    const metadata = { ...(item.metadata || {}) };
+    delete metadata.securityPayload;
+    await finalize(item, { deliveryStatus: 'FAILED', lastError: reason, metadata });
+    return { id: item.id, status: 'FAILED' };
+  }
+
+  async function pilotChallengeIsCurrent(item, security) {
+    const event = item.eventKey?.match(/^SECURITY:(EMAIL|RESET):([^:]+):(.+)$/);
+    const template = security?.templateId;
+    if (!event) return !item.eventKey?.startsWith('SECURITY:') && template !== 'verify-email' && template !== 'password-reset';
+    const [, kind, id, issuedAt] = event;
+    if (template !== (kind === 'EMAIL' ? 'verify-email' : 'password-reset')) return false;
+    const model = kind === 'EMAIL' ? client().emailVerificationChallenge : client().passwordResetToken;
+    const challenge = await model.findUnique({
+      where: { id },
+      select: { userId: true, consumedAt: true, expiresAt: true, sentAt: true, attempts: true },
+    });
+    return !!challenge && challenge.userId === item.userId && !challenge.consumedAt
+      && challenge.attempts < 5 && +new Date(challenge.expiresAt) > +now()
+      && challenge.sentAt?.toISOString() === issuedAt;
+  }
+
   async function deliver(item) {
+    const academic = pilot.enabled(env);
+    const cutover = academic ? pilot.mailCutover(env) : null;
+    if (academic && cutover !== null && +new Date(item.createdAt) < cutover) {
+      return terminalPilotMail(item, 'PILOT_MAIL_BEFORE_CUTOVER');
+    }
+    if (academic && !pilot.recipientFor(item.recipient, env)) {
+      return terminalPilotMail(item, 'PILOT_MAIL_RECIPIENT_FORBIDDEN');
+    }
     const transport = mail();
     if (!transport.ready) {
       await finalize(item, { deliveryStatus: 'BLOCKED', attempts: item.attempts - 1, lastError: transport.reason || 'MAIL_CONFIGURATION_REQUIRED', nextAttemptAt: new Date(+now() + 60000) });
@@ -112,7 +154,10 @@ function createNotificationOutboxService({ db, mailer, now = () => new Date(), d
           return { id: item.id, status: 'FAILED' };
         }
       }
-      const content = renderNotificationEmail(item, security, { supportEmail: process.env.SUPPORT_EMAIL });
+      if (academic && !await pilotChallengeIsCurrent(item, security)) {
+        return terminalPilotMail(item, 'PILOT_OTP_STALE');
+      }
+      const content = renderNotificationEmail(item, security, { supportEmail: env.SUPPORT_EMAIL });
       await transport.sendMail({
         from: transport.from, to: item.recipient, subject: metadata.emailSubject || 'Notificación UAM Connect',
         ...content,

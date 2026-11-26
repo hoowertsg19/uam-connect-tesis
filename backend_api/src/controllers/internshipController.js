@@ -5,6 +5,7 @@ const prisma = require('../config/prisma');
 const { logFailure } = require('../utils/logFailure');
 const { domainError } = require('../services/applicationIntegrityService');
 const t = require('../services/internshipService');
+const pilot = require('../config/academicPilot');
 
 const actor = (req) => req.user.userId || req.user.id;
 const key = z.string().regex(/^[A-Za-z0-9_-]{43}$/);
@@ -14,7 +15,7 @@ const summary = (rows) => rows.map(({ id, programName, completed }) => ({ id, pr
 
 function endpoint(work) {
   return async (req, res) => {
-    if (!t.enabled()) return res.status(404).json({ success: false, code: 'INTERNSHIPS_DISABLED', message: 'El seguimiento de pasantías está desactivado.' });
+    if (!t.enabledFor(req.user)) return res.status(404).json({ success: false, code: 'INTERNSHIPS_DISABLED', message: 'El seguimiento de pasantías está desactivado.' });
     try {
       const data = await work(req);
       return res.json({ success: true, data });
@@ -41,7 +42,7 @@ async function applyOptions(db, versionId, userId) {
 }
 
 async function appFor(db, id, where) {
-  const app = await db.application.findFirst({ where: { id, ...where }, include: { job: true, internship: true } });
+  const app = await db.application.findFirst({ where: { id, AND: [pilot.applicationWhere(), where || {}] }, include: { job: true, internship: true } });
   if (!app) throw domainError('Postulación no encontrada.', 404, 'APPLICATION_NOT_FOUND');
   return app;
 }
@@ -70,6 +71,7 @@ const selectEnrollment = endpoint(async (req) => {
   const input = z.strictObject({ internshipEnrollmentId: key }).parse(req.body);
   return t.withApplication(prisma, req.params.applicationId, async (tx, app, job) => {
     if (app.userId !== actor(req)) throw domainError('Postulación no encontrada.', 404, 'APPLICATION_NOT_FOUND');
+    await pilot.assertApplicationScope(tx, app.userId, job.companyProfileId, { requirePilot: true });
     if (!isSelectable(app)) throw domainError('La postulación ya no permite elegir una matrícula.');
     const classification = await t.applicationKind(tx, app, job);
     if (!classification) throw t.needsClassification();
@@ -116,6 +118,7 @@ const requestCancellation = endpoint(async (req) => {
   return t.withApplication(prisma, req.params.applicationId, async (tx, app, job) => {
     const company = await tx.companyProfile.findUnique({ where: { id: job.companyProfileId }, select: { userId: true, approvalStatus: true } });
     if (company?.userId !== actor(req) || company.approvalStatus !== 'APPROVED') throw domainError('Postulación no encontrada.', 404, 'APPLICATION_NOT_FOUND');
+    await pilot.assertApplicationScope(tx, app.userId, job.companyProfileId, { requirePilot: true });
     const current = await tx.internshipPlacement.findUnique({ where: { applicationId: app.id } });
     if (current?.cancelRequestedAt) return t.statusView(current);
     if (!t.liveStatuses.includes(current?.status)) throw domainError('La pasantía no admite una solicitud de cancelación.');
@@ -132,14 +135,16 @@ const adminQueue = endpoint(async (req) => {
   const employmentEnabled = require('../services/internshipEmployment').enabled();
   if (mode === 'classification') {
     const rows = await prisma.jobVersion.findMany({
-      where: { opportunityType: 'INTERNSHIP', internshipClassification: null },
+      where: { opportunityType: 'INTERNSHIP', internshipClassification: null,
+        ...(pilot.enabled() && { job: { companyProfile: { user: pilot.companyWhere() } } }) },
       select: { id: true, title: true, versionNumber: true, job: { select: { companyProfile: { select: { companyName: true } } } } },
       orderBy: [{ createdAt: 'desc' }, { id: 'asc' }], ...paging,
     });
     return { rows: rows.slice(0, 25), hasNext: rows.length > 25 };
   }
   const rows = await prisma.application.findMany({
-    where: mode === 'historical' ? t.pendingHistorical : { internship: { is: { OR: [{ status: { not: null } }, { reconciledAt: { not: null } }] } } },
+    where: { AND: [pilot.applicationWhere(), mode === 'historical' ? t.pendingHistorical
+      : { internship: { is: { OR: [{ status: { not: null } }, { reconciledAt: { not: null } }] } } }] },
     select: { id: true, appliedAt: true, internship: true, jobVersion: { select: { title: true } },
       job: { select: { title: true, companyProfile: { select: { companyName: true, operationStatus: true, ...(employmentEnabled ? { approvalStatus: true } : {}) } } } },
       user: { select: { studentProfile: { select: { firstName: true, lastName: true } } } } },
@@ -159,7 +164,9 @@ const classify = endpoint(async (req) => {
   const input = z.strictObject({ kind, reason }).parse(req.body);
   const id = req.params.versionId;
   return prisma.$transaction(async (tx) => {
-    const version = await tx.jobVersion.findUnique({ where: { id }, select: { jobId: true, opportunityType: true } });
+    const version = await tx.jobVersion.findFirst({ where: { id,
+      ...(pilot.enabled() && { job: { companyProfile: { user: pilot.companyWhere() } } }) },
+      select: { jobId: true, opportunityType: true } });
     if (version?.opportunityType !== 'INTERNSHIP') throw domainError('Versión de pasantía no encontrada.', 404);
     await tx.$queryRaw`SELECT id FROM "Job" WHERE id = ${version.jobId} FOR UPDATE`;
     const existing = await t.classForVersion(tx, id);
@@ -195,6 +202,7 @@ const adminDecision = endpoint(async (req) => {
     reason, kind: kind.optional(), internshipEnrollmentId: key.optional(),
   }).parse(req.body);
   return t.withApplication(prisma, req.params.applicationId, async (tx, app, job) => {
+    await pilot.assertApplicationScope(tx, app.userId, job.companyProfileId, { requirePilot: true });
     const classification = await t.applicationKind(tx, app, job);
     if (app.status !== 'ACCEPTED' || classification === false) throw domainError('Pasantía aceptada no encontrada.', 404);
     const current = await tx.internshipPlacement.findUnique({ where: { applicationId: app.id } });

@@ -3,6 +3,7 @@
 const { z } = require('zod');
 const { domainError, lockApplication } = require('./applicationIntegrityService');
 const internships = require('./internshipService');
+const pilot = require('../config/academicPilot');
 
 const enabled = () => internships.enabled() && process.env.INTERNSHIP_EMPLOYMENT_ENABLED === 'true';
 
@@ -112,7 +113,7 @@ async function listCompany(db, companyUserId, query) {
   const scope = status === 'HISTORICAL' ? internships.pendingHistorical
     : status ? { internship: { status } } : caseWhere;
   const rows = await db.application.findMany({
-    where: { ...ownerScope(companyUserId), AND: [scope] },
+    where: { ...ownerScope(companyUserId), AND: [scope, pilot.applicationWhere()] },
     select: { ...candidateSelect, internship: { select: placementSelect(false, companyUserId) } },
     orderBy: [{ appliedAt: 'desc' }, { id: 'asc' }], skip: (page - 1) * 25, take: 26,
   });
@@ -121,7 +122,7 @@ async function listCompany(db, companyUserId, query) {
 
 async function detail(db, id, companyUserId = null) {
   const row = await db.application.findFirst({
-    where: { id, ...(companyUserId ? ownerScope(companyUserId) : {}), AND: [caseWhere] },
+    where: { id, ...(companyUserId ? ownerScope(companyUserId) : {}), AND: [caseWhere, pilot.applicationWhere()] },
     select: { ...candidateSelect, internship: { select: placementSelect(true, companyUserId) } },
   });
   if (!row) throw unavailable();
@@ -145,6 +146,7 @@ async function record(db, applicationId, actor, body, correction = false) {
     }
     // T07 toma los mismos candados antes de completar la pasantía.
     const { application, job } = await lockApplication(tx, applicationId);
+    await pilot.assertApplicationScope(tx, application.userId, job.companyProfileId, { requirePilot: true });
     const session = await tx.user.findUnique({ where: { id: actor.userId }, select: {
       role: true, authVersion: true, mustChangePassword: true, companyProfile: { select: { id: true, approvalStatus: true } },
     } });

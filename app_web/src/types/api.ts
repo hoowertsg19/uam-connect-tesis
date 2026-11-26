@@ -198,7 +198,7 @@ export interface CompanyDashboardSummary {
 }
 
 export interface PublicPrivacyPolicy {
-  status: "approved" | "pending";
+  status: "approved" | "pending" | "academic-pilot";
   registrationAvailable: boolean;
   version: string | null;
   responsible: string;

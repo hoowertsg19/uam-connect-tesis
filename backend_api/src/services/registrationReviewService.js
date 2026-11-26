@@ -1,5 +1,6 @@
 const jwt = require("jsonwebtoken");
 const { z } = require("zod");
+const pilot = require("../config/academicPilot");
 const fail = (message, statusCode = 401) =>
   Object.assign(new Error(message), { statusCode });
 const schema = z
@@ -25,6 +26,8 @@ function createRegistrationReviewService({
   const assertUser = (user, claims) => {
     if (
       !user ||
+      user.deactivatedAt ||
+      !pilot.allowsAccount(user) ||
       !user.studentProfile ||
       !user.emailVerifiedAt ||
       !["STUDENT", "ALUMNI"].includes(user.role) ||

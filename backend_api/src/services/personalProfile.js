@@ -182,7 +182,7 @@ async function readAdminProfile(db, config, adminId, userId) {
       throw failure(403, 'PERSONAL_PROFILE_PERMISSION_REQUIRED', 'Esta consulta requiere autorización institucional de información personal.');
     }
     const profile = await tx.studentProfile.findFirst({
-      where: { userId, user: { role: { in: ['STUDENT', 'ALUMNI'] } } },
+      where: { userId, user: { role: { in: ['STUDENT', 'ALUMNI'] }, ...require('../config/academicPilot').participantWhere() } },
       select: { personalInformation: { select: rowSelect }, user: { select: { emailVerifiedAt: true } } },
     });
     if (!profile) throw notFound();

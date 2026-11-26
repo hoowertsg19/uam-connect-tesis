@@ -197,7 +197,7 @@ export async function fetchPrivacyPolicy(
   }
 
   return {
-    status: raw.status === "approved" ? "approved" : "pending",
+    status: raw.status === "approved" || raw.status === "academic-pilot" ? raw.status : "pending",
     registrationAvailable: asBoolean(raw, "registrationAvailable", false),
     version: asOptionalNullableString(raw, "version"),
     responsible: asString(

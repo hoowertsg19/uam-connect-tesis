@@ -2,6 +2,7 @@
 
 const { createHash, randomBytes, randomUUID } = require('node:crypto');
 const jwt = require('jsonwebtoken');
+const { allowsAccount } = require('../config/academicPilot');
 
 const ACCESS_DURATION_SECONDS = 15 * 60;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -13,6 +14,8 @@ const ACCESS_PURPOSE = 'SESSION_ACCESS';
 const sessionUser = {
   id: true,
   role: true,
+  email: true,
+  emailVerifiedAt: true,
   authVersion: true,
   deactivatedAt: true,
   mustChangePassword: true,
@@ -71,6 +74,7 @@ function isActive(session, now) {
   return Boolean(session
     && !session.revokedAt
     && !session.user.deactivatedAt
+    && allowsAccount(session.user)
     && session.absoluteExpiresAt > now
     && session.idleExpiresAt > now
     && session.authVersion === session.user.authVersion

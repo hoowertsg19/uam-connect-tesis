@@ -18,6 +18,7 @@ const rosterSource = require('../services/institutionalRosterSource');
 const security = require('../services/securityChallengeService');
 const { createSession, rotateSession, revokeSession } = require('../services/authSessionService');
 const { getPrivacyPolicy, assertCurrentConsent } = require('../services/privacyPolicy');
+const pilot = require('../config/academicPilot');
 const { cifLoginEnabled, isCif, usesCif } = require('../middlewares/participantCifLogin');
 const { registrationDisclosures, createRegistrationDisclosures } = require('../services/personalProfile');
 const {
@@ -145,6 +146,9 @@ const registerStudent = async (req, res) => {
     if (!parsed.success) return response(res,400,false,parsed.error.flatten().fieldErrors,'Revisa los datos y acepta el aviso de privacidad vigente.');
     assertCurrentConsent(parsed.data);
     const {email,password,role,gender,graduationYear,consentAccepted,consentVersion,prefillFromRoster,personalInformation,...profileData}=parsed.data;
+    if (pilot.enabled() && !pilot.matchesRegistration({ role, email, cif: profileData.cif })) {
+      return response(res,403,false,null,'Esta identidad no está autorizada para el piloto.',{code:'PILOT_IDENTITY_FORBIDDEN'});
+    }
     if(await prisma.user.findUnique({where:{email}}))return response(res,400,false,null,'El correo ya está registrado. Inicia sesión o recupera tu contraseña.');
     if(await prisma.studentProfile.findUnique({where:{cif:profileData.cif}}))return response(res,400,false,null,'El CIF ya está registrado.');
     const matched=await rosterSource.lookupCif(profileData.cif);
@@ -158,7 +162,10 @@ const registerStudent = async (req, res) => {
     const result=await prisma.$transaction(async tx=>{
       const user=await tx.user.create({data:{email,passwordHash,role,approvalStatus:'PENDING',verifiedAt:null,emailVerifiedAt:null,privacyConsentAt:new Date(),privacyConsentVersion:consentVersion}});
       await tx.studentProfile.create({data:{userId:user.id,...profileData,firstName:prefillFromRoster?'':profileData.firstName,lastName:prefillFromRoster?'':profileData.lastName,major:prefillFromRoster?'':profileData.major,gender:prefillFromRoster?null:gender||null,graduationYear:prefillFromRoster?null:graduationYear??null}});
-      const personalInformationStatus = await createRegistrationDisclosures(tx, user.id, personalInformation);
+      // El piloto exige titularidad y sesión antes de capturar información personal.
+      const personalInformationStatus = pilot.enabled()
+        ? (Object.values(personalInformation || {}).some(value => value != null) ? 'DEFERRED' : undefined)
+        : await createRegistrationDisclosures(tx, user.id, personalInformation);
       const challenge=await security.issueEmail(user,{tx,sourceVersionId:matched?.source.id||null});
       await tx.activityLog.create({data:{userId:user.id,actionType:'Registro pendiente de titularidad por correo',entityName:'User',details:JSON.stringify({sourceVersionId:matched?.source.id||null,sourceSha256:matched?.source.sha256||null,consentVersion,exception:!matched})}});
       if(role==='ALUMNI'){
@@ -195,6 +202,9 @@ const registerCompany = async (req, res) => {
 
     assertCurrentConsent(parsed.data);
     const { email, address, officeAddress, consentAccepted, consentVersion, ...profileData } = parsed.data;
+    if (pilot.enabled() && !pilot.matchesRegistration({ role: 'COMPANY', email, nif: profileData.nif })) {
+      return response(res,403,false,null,'Esta identidad no está autorizada para el piloto.',{code:'PILOT_IDENTITY_FORBIDDEN'});
+    }
     const normalizedOfficeAddress = (officeAddress || address || '').trim();
 
     const emailExists = await prisma.user.findUnique({ where: { email } });
@@ -293,7 +303,7 @@ const login = async (req, res) => {
       : await prisma.user.findUnique({ where: { email }, include });
 
     const isValidPassword = await bcrypt.compare(password, user?.passwordHash ?? DUMMY_PASSWORD_HASH);
-    if (!user || !isValidPassword || user.deactivatedAt) {
+    if (!user || !isValidPassword || user.deactivatedAt || !pilot.allowsAccount(user)) {
       return response(res, 401, false, null, 'Credenciales inválidas.');
     }
 
@@ -579,6 +589,7 @@ const verifyOtp=async(req,res)=>{try{return response(res,200,true,await security
 const resetPassword=async(req,res)=>{try{if(!security.validPassword(req.body?.newPassword))return response(res,400,false,null,'Usa al menos 8 caracteres, mayúscula, número y símbolo.');return response(res,200,true,await security.checkReset(req.body?.email,req.body?.token,req.body?.newPassword),'Contraseña actualizada. Vuelve a iniciar sesión.');}catch(e){return securityReply(res,e);}};
 const institutionalCheck=async(req,res)=>{try{
   const cif=String(req.body?.cif||'').trim();if(!/^\d{8}$/.test(cif))return response(res,400,false,null,'El CIF debe contener ocho dígitos.');
+  if (!pilot.allowsCifLookup(cif)) return response(res,403,false,null,'Esta identidad no está autorizada para el piloto.',{code:'PILOT_IDENTITY_FORBIDDEN'});
   const match=await rosterSource.lookupCif(cif);
   return response(res,200,true,{eligible:Boolean(match?.record.active),academicStatus:match?.record.active?match.record.academicStatus:null,mayRequestAlumniReview:!match},'Consulta institucional realizada.');
 }catch(e){return securityReply(res,e);}};

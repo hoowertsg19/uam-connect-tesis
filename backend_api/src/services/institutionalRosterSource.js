@@ -5,10 +5,13 @@ const crypto = require('node:crypto');
 const { documentStore } = require('./r2Documents');
 const { prepareInstitutionalRoster, InstitutionalRosterError } = require('./institutionalRosterService');
 const { academicGradesEnabled, configuredGradeScales, inApprovedScale, verifiedGrade } = require('./academicGradePolicy');
+const pilot = require('../config/academicPilot');
 const ACTIVE_KEY = 'institutional_roster_active';
+const PILOT_KEY = 'institutional_roster_academic_pilot';
+const PILOT_BATCH_PREFIX = 'academic-pilot:';
 const fail = (message, statusCode = 503, code = 'INSTITUTIONAL_SOURCE_UNAVAILABLE') => Object.assign(new Error(message), { statusCode, code });
 
-async function persistEnrollmentHistory(tx, { records, enrollments }, rosterVersionId, actorUserId) {
+async function persistEnrollmentHistory(tx, { records, enrollments }, rosterVersionId, actorUserId, academicPilot) {
   if (!enrollments.length) return;
   const codedCifs = new Set(enrollments.map(({ cif }) => cif));
   const identities = records.filter(({ cif }) => codedCifs.has(cif)).map((record) => ({
@@ -16,9 +19,20 @@ async function persistEnrollmentHistory(tx, { records, enrollments }, rosterVers
     academicStatus: record.academicStatus,
     institutionalEmail: record.institutionalEmail,
     active: record.active,
-    sourceBatch: record.sourceBatch,
+    sourceBatch: academicPilot ? PILOT_BATCH_PREFIX + record.sourceBatch : record.sourceBatch,
     importedByUserId: actorUserId,
   }));
+  if (academicPilot) {
+    const existing = await tx.institutionalRecord.findMany({
+      where: { cif: { in: [...codedCifs] } },
+      select: { cif: true, institutionalEmail: true, sourceBatch: true },
+    });
+    const incoming = new Map(identities.map(row => [row.cif, row.institutionalEmail]));
+    if (existing.some(row => !row.sourceBatch.startsWith(PILOT_BATCH_PREFIX)
+      || row.institutionalEmail?.toLowerCase() !== incoming.get(row.cif)?.toLowerCase())) {
+      throw fail('El CIF ya pertenece a una fuente distinta del piloto.', 409, 'PILOT_IDENTITY_CONFLICT');
+    }
+  }
   // Las filas heredadas conservan sus valores y su ID, incluido el vínculo de ActivityLog.
   await tx.institutionalRecord.createMany({ data: identities, skipDuplicates: true });
   const identityRows = await tx.institutionalRecord.findMany({
@@ -62,6 +76,16 @@ function createRosterSource({ db, rootDir = process.env.INSTITUTIONAL_ROSTER_DIR
     if (!actorUserId) throw fail('Se requiere un administrador.', 403, 'ADMIN_REQUIRED');
     const parsed = await prepareInstitutionalRoster({ buffer, filename });
     const { records, enrollments } = parsed;
+    const academicPilot = pilot.enabled();
+    if (academicPilot) {
+      const actor = await client().user.findUnique({ where: { id: actorUserId }, select: { email: true, role: true } });
+      if (!pilot.mayOperate(actor)) throw fail('La carga del piloto requiere el operador designado.', 403, 'PILOT_SCOPE_FORBIDDEN');
+    }
+    if (academicPilot && (records.some(row => !pilot.matchesRegistration({
+      role: row.academicStatus, email: row.institutionalEmail, cif: row.cif,
+    })) || enrollments.some(row => !/^DEMO-UAM-[A-Z0-9-]+$/.test(row.programCode)))) {
+      throw new InstitutionalRosterError('El piloto sólo admite identidades autorizadas y códigos de carrera DEMO-.');
+    }
     const approvedScales = configuredGradeScales();
     const invalidGrades = enrollments.filter((row) => row.gradeValue !== undefined &&
       (!academicGradesEnabled() || !inApprovedScale(row.gradeScaleCode, row.gradeValue, approvedScales)));
@@ -87,8 +111,9 @@ function createRosterSource({ db, rootDir = process.env.INSTITUTIONAL_ROSTER_DIR
         if (claimed.count !== 1) throw fail('El padrón debe cargarse nuevamente.', 409, 'ROSTER_UPLOAD_CLOSED');
       }
       const version = await tx.institutionalRosterVersion.upsert({ where: { sha256 }, update: { sha256, ...(remote && { storageKey }) }, create: { sha256, storageKey, filename: path.basename(filename).slice(0, 180), ...counts, activatedByUserId: actorUserId } });
-      await tx.systemSetting.upsert({ where: { key: ACTIVE_KEY }, create: { key: ACTIVE_KEY, value: version.id }, update: { value: version.id } });
-      await persistEnrollmentHistory(tx, parsed, version.id, actorUserId);
+      const key = academicPilot ? PILOT_KEY : ACTIVE_KEY;
+      await tx.systemSetting.upsert({ where: { key }, create: { key, value: version.id }, update: { value: version.id } });
+      await persistEnrollmentHistory(tx, parsed, version.id, actorUserId, academicPilot);
       if (remote) {
         const objectKey = 'rosters/' + filenameByHash;
         try { await documentStore.write(objectKey, buffer, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'); }
@@ -110,15 +135,15 @@ function createRosterSource({ db, rootDir = process.env.INSTITUTIONAL_ROSTER_DIR
           }
         }
       }
-      await tx.activityLog.create({ data: { userId: actorUserId, actionType: 'Activación de fuente institucional Excel', entityName: 'InstitutionalRosterVersion', details: JSON.stringify({ sourceVersionId: version.id, sha256, ...counts, ...academic }) } });
+      await tx.activityLog.create({ data: { userId: actorUserId, actionType: academicPilot ? 'Activación de padrón sintético del piloto' : 'Activación de fuente institucional Excel', entityName: 'InstitutionalRosterVersion', details: JSON.stringify({ sourceVersionId: version.id, sha256, ...counts, ...academic }) } });
       return version;
     }, { timeout: 20_000 });
     cache(sha256, parsed);
-    return { sourceVersionId: v.id, sha256, ...counts, ...academic, rejected: [] };
+    return { sourceVersionId: v.id, sha256, ...counts, ...academic, ...(academicPilot && { scope: 'academic-pilot' }), rejected: [] };
   }
-  async function readActive(tx = client()) {
+  async function readActive(tx = client(), key = ACTIVE_KEY) {
     try {
-      const setting = await tx.systemSetting.findUnique({ where: { key: ACTIVE_KEY } });
+      const setting = await tx.systemSetting.findUnique({ where: { key } });
       const version = setting?.value ? await tx.institutionalRosterVersion.findUnique({ where: { id: setting.value } }) : null;
       if (!version || !/^(?:r2_roster:)?[0-9a-f]{64}\.xlsx$/.test(version.storageKey)) throw fail('El coordinador debe activar un Excel institucional válido.');
       const remote = version.storageKey.startsWith('r2_roster:');
@@ -141,12 +166,13 @@ function createRosterSource({ db, rootDir = process.env.INSTITUTIONAL_ROSTER_DIR
     }
   }
   async function lookupCif(cif, tx, { includeUnmatched = false } = {}) {
-    const { source, records } = await readActive(tx);
+    const { source, records } = await readActive(tx, pilot.isPilotCif(cif) ? PILOT_KEY : ACTIVE_KEY);
     const record = records.find(r => r.cif === String(cif).trim());
     return record || includeUnmatched ? { record: record ?? null, source } : null;
   }
   async function listRecords(query = {}) {
-    const { source, records, enrollments } = await readActive();
+    const key = pilot.enabled() && query.scope === 'academic-pilot' ? PILOT_KEY : ACTIVE_KEY;
+    const { source, records, enrollments } = await readActive(undefined, key);
     const term = String(query.search || query.q || '').trim().toLowerCase();
     const academic = String(query.academicStatus || query.status || '').toUpperCase();
     const filtered = records.filter(r => (!['STUDENT', 'ALUMNI'].includes(academic) || r.academicStatus === academic) && (!term || [r.cif, r.fullName, r.institutionalEmail, r.major].some(v => String(v || '').toLowerCase().includes(term))));

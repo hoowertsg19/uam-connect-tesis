@@ -4,6 +4,7 @@ const bcrypt = require('bcryptjs');
 const { readOtpSecret } = require('../config/runtimeSecurity');
 const { institutionalAuditEvidence } = require('./auditService');
 const { normalizeEmail } = require('../utils/emailValidation');
+const pilot = require('../config/academicPilot');
 const fail = (message, statusCode = 400, code = 'INVALID_VERIFICATION_CODE') => Object.assign(new Error(message), { statusCode, code });
 const missingSecret = () => fail('La verificación de seguridad no está configurada.',503,'SECURITY_CONFIGURATION_REQUIRED');
 const keyFor = secret => crypto.createHash('sha256').update(`uam-security-mail:${secret}`).digest();
@@ -49,8 +50,8 @@ function createSecurityChallengeService({db,roster,now=()=>new Date(),secret}={}
     getSecret();
     return transaction(tx,async t=>{
       await t.$queryRaw`SELECT id FROM "User" WHERE id = ${user.id} FOR UPDATE`;
-      const account = await t.user.findUnique({ where: { id: user.id }, select: { deactivatedAt: true } });
-      if (!account || account.deactivatedAt) {
+      const account = await t.user.findUnique({ where: { id: user.id }, select: { deactivatedAt: true, email: true, role: true } });
+      if (!account || account.deactivatedAt || (pilot.enabled() && (!pilot.allowsAccount(account) || !pilot.recipientFor(account.email)))) {
         if (purpose === 'RESET') return null;
         throw fail('Solicitud no disponible.', 401, 'ACCOUNT_UNAVAILABLE');
       }
@@ -86,7 +87,7 @@ function createSecurityChallengeService({db,roster,now=()=>new Date(),secret}={}
   async function checkInTransaction(t,user,purpose,code,requestId) {
     await t.$queryRaw`SELECT id FROM "User" WHERE id = ${user.id} FOR UPDATE`;
     const account = await t.user.findUnique({ where: { id: user.id }, select: { deactivatedAt: true } });
-    if (!account || account.deactivatedAt) return {error:fail('Código inválido o expirado.')};
+    if (!account || account.deactivatedAt || !pilot.allowsAccount(user) || (pilot.enabled() && !pilot.recipientFor(user.email))) return {error:fail('Código inválido o expirado.')};
     const model=modelFor(t,purpose);const challenge=requestId?await model.findUnique({where:{id:requestId}}):await model.findFirst({where:{userId:user.id}});
     if(!challenge||challenge.userId!==user.id)return {error:fail('Código inválido o expirado.')};
     if(challenge.consumedAt)return {error:fail('El código ya fue utilizado.',409,'CHALLENGE_USED')};

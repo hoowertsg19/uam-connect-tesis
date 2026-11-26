@@ -24,6 +24,7 @@ const { recordApplicationEvent } = require('../services/auditService');
 const { enqueueNotification } = require('../services/notificationOutboxService');
 const { lockApplication, domainError } = require('../services/applicationIntegrityService');
 const internships = require('../services/internshipService');
+const pilot = require('../config/academicPilot');
 const { applicationIntent, assertSameIntent, beginApplicationAttempt, readApplicationAttempt, reconcileApplicationAttempt: reconcileAttempt } = require('../services/applicationAttemptService');
 
 const response = (res, statusCode, success, data, message, extra = {}) =>
@@ -461,7 +462,7 @@ const getJobById = async (req, res) => {
 
     const userApplication = job.applications.find((app) => app.userId === userId) || null;
     const { savedBy, ...jobData } = job;
-    const internship = internships.enabled() && job.currentVersion?.opportunityType === 'INTERNSHIP'
+    const internship = internships.enabledFor(req.user) && job.currentVersion?.opportunityType === 'INTERNSHIP'
       ? await require('./internshipController').applyOptions(prisma, job.currentVersion.id, userId)
       : null;
     return response(
@@ -515,6 +516,7 @@ const applyToJob = async (req, res) => {
       const pointer = await tx.job.findUnique({ where: { id: jobId }, select: { companyProfileId: true } });
       if (!pointer) throw domainError('Oportunidad no encontrada.', 404, 'JOB_NOT_FOUND');
       const companyState = await lockCompanyState(tx, pointer.companyProfileId);
+      await pilot.assertApplicationScope(tx, userId, pointer.companyProfileId);
       const jobs = await tx.$queryRaw`SELECT * FROM "Job" WHERE id = ${jobId} FOR UPDATE`;
       let job = jobs[0];
       if (!job) throw domainError('Oportunidad no encontrada.', 404, 'JOB_NOT_FOUND');
@@ -534,7 +536,7 @@ const applyToJob = async (req, res) => {
       if (!freshApplicant.studentProfile?.registrationReviewedAt) throw domainError('Completa la revisión de tu registro antes de postular.', 403, 'REGISTRATION_REVIEW_REQUIRED');
       const existing = await tx.application.findUnique({ where: { userId_jobId: { userId, jobId } } });
       if (existing) throw domainError('Ya existe una postulación para esta oportunidad.', 409, existing.status === 'WITHDRAWN' ? 'PERMANENTLY_WITHDRAWN' : 'ALREADY_APPLIED');
-      const internship = internships.enabled()
+      const internship = internships.enabledFor(freshApplicant)
         ? await internships.prepareApplication(tx, userId, publishedVersion, intent.enrollmentKey)
         : null;
       const accepted = await tx.application.count({ where: { jobId, status: 'ACCEPTED' } });
@@ -826,7 +828,7 @@ const getSavedJobs = async (req, res) => {
 const getMyApplications = async (req, res) => {
   try {
     const userId = req.user.userId || req.user.id;
-    const withInternships = internships.enabled();
+    const withInternships = internships.enabledFor(req.user);
 
     const applications = await prisma.application.findMany({
       where: { userId, ...readApplicationFilters(req.query) },
