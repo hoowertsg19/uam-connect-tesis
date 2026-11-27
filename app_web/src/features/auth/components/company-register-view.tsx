@@ -290,8 +290,8 @@ export function CompanyRegisterView({
               </label>
               <Input
                 id="company-nif-input"
-                placeholder="ABC1234567-X"
-                maxLength={12}
+                placeholder="Ej. J seguido de 13 dígitos"
+                maxLength={14}
                 value={nif}
                 onChange={(event) => setNif(event.target.value.toUpperCase())}
                 required
