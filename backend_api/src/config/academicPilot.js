@@ -5,6 +5,9 @@ const { normalizeEmail, isValidEmail } = require('../utils/emailValidation');
 const roles = new Set(['STUDENT', 'ALUMNI', 'COMPANY']);
 const participantEmail = /^demo-uam-[a-z0-9-]+@uamv\.edu\.ni$/;
 const companyEmail = /^demo-uam-[a-z0-9-]+@example\.test$/;
+// El RUC de ejemplo de VUCEN se reserva a la empresa ficticia de PA-01.
+const pa01CompanyEmail = 'demo-uam-company-b@example.test';
+const pa01ReservedRuc = 'J0000000000000';
 const enabled = (env = process.env) => env.UAM_ACADEMIC_PILOT === 'true';
 const pilotEmail = email => participantEmail.test(normalizeEmail(email)) || companyEmail.test(normalizeEmail(email));
 
@@ -25,8 +28,10 @@ function identities(env = process.env) {
       const recipient = normalizeEmail(value.recipient);
       if (!roles.has(role) || entries.has(email) || !isValidEmail(recipient)) return null;
       if (role === 'COMPANY') {
-        if (!companyEmail.test(email) || typeof nif !== 'string' || !/^DEMO-UAM-[A-Z0-9-]+$/.test(nif)
-            || nifs.has(nif) || cif !== undefined) return null;
+        const allowedNif = typeof nif === 'string' && (
+          /^DEMO-UAM-[A-Z0-9-]+$/.test(nif) || (email === pa01CompanyEmail && nif === pa01ReservedRuc)
+        );
+        if (!companyEmail.test(email) || !allowedNif || nifs.has(nif) || cif !== undefined) return null;
         nifs.add(nif);
       } else {
         if (!participantEmail.test(email) || typeof cif !== 'string' || !/^0099[0-9]{4}$/.test(cif)

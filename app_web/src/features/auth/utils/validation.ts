@@ -8,7 +8,7 @@ export const INVALID_EMAIL_MESSAGE =
 export const INVALID_INSTITUTIONAL_EMAIL_MESSAGE =
   "Debes utilizar tu correo institucional @uamv.edu.ni";
 export const OTP_CODE_REGEX = /^\d{6}$/;
-export const NIF_REGEX = /^[A-Za-z]{3}\d{7}-[A-Za-z]$/;
+export const NIF_REGEX = /^(?:[JNRE]\d{13}|(?!0000)\d{13}[A-Z]|[A-Z]{3}\d{7}-[A-Z])$/i;
 export const PASSWORD_POLICY_REGEX =
   /^(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9\s]).{8,128}$/;
 

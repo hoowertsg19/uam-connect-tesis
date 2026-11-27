@@ -145,3 +145,15 @@ test('the pilot cannot connect a historical application, participant or employer
       { code: 'PILOT_SCOPE_FORBIDDEN' });
   }
 });
+
+test('PA-01 reserva el RUC de VUCEN al par exacto de la empresa ficticia', () => {
+  const fixture = { ...company, email: 'demo-uam-company-b@example.test', nif: 'J0000000000000' };
+  const config = rows => ({ ...env, UAM_PILOT_IDENTITIES: JSON.stringify(rows) });
+  const allowed = config([student, company, fixture]);
+  assert.equal(pilot.matchesRegistration(fixture, allowed), true);
+  assert.equal(pilot.recipientFor(fixture.email, allowed), fixture.recipient);
+  assert.equal(pilot.matchesRegistration({ ...fixture, nif: 'J0000000000001' }, allowed), false);
+  const other = { ...fixture, email: 'demo-uam-other@example.test' };
+  assert.equal(pilot.matchesRegistration(other, config([other])), false);
+  assert.equal(pilot.matchesRegistration(fixture, config([company])), false);
+});

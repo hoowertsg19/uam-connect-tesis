@@ -111,7 +111,7 @@ const companyRegisterSchema = z.object({
     .refine(isValidEmail, 'Formato de correo inválido.'),
   companyName: z.string().trim().min(1, 'El nombre de la empresa es requerido.'),
   contactName: z.string().trim().min(1, 'El nombre de contacto es requerido.'),
-  nif: z.string().trim().min(1, 'El NIF/RUC es requerido.'),
+  nif: z.string().trim().min(1, 'El NIF/RUC es requerido.').transform((nif) => nif.toUpperCase()),
   sector: z.string()
     .refine(isSectorInput, 'Selecciona un sector económico válido.')
     .transform(companySectorLabel),

@@ -99,7 +99,7 @@ export function CompanyRegisterView({
 
     if (!NIF_REGEX.test(normalizedNif)) {
       setErrorMessage(
-        "El NIF/RUC debe seguir el formato de 3 letras, 7 dígitos, guion y 1 letra (ej. ABC1234567-X).",
+        "Ingresa un RUC nicaragüense de 14 caracteres o un NIF con el formato ABC1234567-X.",
       );
       return;
     }
@@ -286,7 +286,7 @@ export function CompanyRegisterView({
                 htmlFor="company-nif-input"
                 className="block text-sm font-semibold text-[#142E38]"
               >
-                NIF / RUC (formato ABC1234567-X)
+                NIF / RUC
               </label>
               <Input
                 id="company-nif-input"
