@@ -167,6 +167,7 @@ export function parseLoginResponseData(raw: unknown): LoginResponseData {
       profilePictureUrl: readOptionalNullableString(user, "profilePictureUrl"),
       firstName: readOptionalNullableString(user, "firstName"),
       lastName: readOptionalNullableString(user, "lastName"),
+      sharedReviewAccount: readBoolean(user, "sharedReviewAccount", false),
     },
   };
 }
@@ -197,6 +198,7 @@ export function parseAuthMeData(raw: unknown): AuthMeData {
     authVersion,
     firstName: readOptionalNullableString(raw, "firstName"),
     lastName: readOptionalNullableString(raw, "lastName"),
+    sharedReviewAccount: readBoolean(raw, "sharedReviewAccount", false),
     requiresEmailVerification: readBoolean(raw, "requiresEmailVerification", false),
     requiresRegistrationReview: readBoolean(
       raw,
@@ -224,6 +226,7 @@ export function toSessionUserFromLogin(
     verificationRequestId: data.verificationRequestId,
     firstName: data.user.firstName,
     lastName: data.user.lastName,
+    sharedReviewAccount: Boolean(data.user.sharedReviewAccount),
     profilePictureUrl: data.user.profilePictureUrl,
   };
 }
@@ -246,6 +249,7 @@ export function toSessionUserFromMe(
     verificationRequestId: data.verificationRequestId,
     firstName: data.firstName,
     lastName: data.lastName,
+    sharedReviewAccount: Boolean(data.sharedReviewAccount),
     profilePictureUrl: previousProfilePictureUrl,
     authVersion: data.authVersion,
   };

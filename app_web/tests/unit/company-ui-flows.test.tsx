@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { CompanyLayout } from "@/components/layout/company-layout";
 import { CompanyApplicantDetailView, CompanyJobApplicantsView } from "@/features/company/applicants-views";
 import { CompanyDashboardActivity } from "@/features/company/dashboard-activity";
 import { CompanyDashboardPage } from "@/features/company/dashboard-page";
@@ -51,6 +52,7 @@ const mockSessionState = vi.hoisted(() => ({
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: pushMock, replace: replaceMock }),
+  usePathname: () => "/company-dashboard",
   useSearchParams: () => new URLSearchParams(searchQuery.value),
 }));
 
@@ -398,7 +400,7 @@ describe("M06 — Flujos UI empresariales y aislamiento M01–M05", () => {
 
     const { rerender } = render(
       <CompanyNotificationsProvider>
-        <CompanyDashboardPage />
+        <CompanyLayout><CompanyDashboardPage /></CompanyLayout>
       </CompanyNotificationsProvider>,
     );
 
@@ -412,7 +414,7 @@ describe("M06 — Flujos UI empresariales y aislamiento M01–M05", () => {
     tabSessionStore.write("company-jwt-epoch-2");
     rerender(
       <CompanyNotificationsProvider>
-        <CompanyDashboardPage />
+        <CompanyLayout><CompanyDashboardPage /></CompanyLayout>
       </CompanyNotificationsProvider>,
     );
 
@@ -442,7 +444,7 @@ describe("M06 — Flujos UI empresariales y aislamiento M01–M05", () => {
     tabSessionStore.write("company-jwt-epoch-3");
     rerender(
       <CompanyNotificationsProvider>
-        <CompanyDashboardPage />
+        <CompanyLayout><CompanyDashboardPage /></CompanyLayout>
       </CompanyNotificationsProvider>,
     );
 
@@ -456,6 +458,11 @@ describe("M06 — Flujos UI empresariales y aislamiento M01–M05", () => {
   it("renderiza el dashboard empresarial con KPIs y filtro por estado", async () => {
     tabSessionStore.write("company-jwt-token");
     const fetchMock = vi.fn().mockImplementation((url: string) => {
+      if (url.includes("/company/reports?")) {
+        return Promise.resolve(Response.json({ success: true, data: {
+          summary: { applicationsByStatus: { ACCEPTED: 2, REJECTED: 1, PENDING: 3, WITHDRAWN: 5 } },
+        } }));
+      }
       if (url.endsWith("/company/dashboard/activity")) {
         const days = Array.from({ length: 7 }, (_, day) => ({
           date: `2026-11-${10 + day}`,
@@ -512,6 +519,8 @@ describe("M06 — Flujos UI empresariales y aislamiento M01–M05", () => {
 
     expect(await screen.findByText("Hola, Tech UAM Aliada")).toBeInTheDocument();
     expect(screen.getByText("Ana Morales")).toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: /Seleccionadas 2/ })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Tasa de respuesta 50 %/ })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "En revisión" }));
     await waitFor(() => {

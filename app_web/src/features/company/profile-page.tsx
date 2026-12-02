@@ -2,11 +2,10 @@
 
 import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import Link from "next/link";
-import { Building2, Trash2, Upload } from "lucide-react";
+import { Building2, Images, Trash2, Upload } from "lucide-react";
 
-import { CompanyLayout } from "@/components/layout/company-layout";
+import { CompanyContentLoading, CompanyMetricStrip, CompanyPageHeader, focusCompanyFragment } from "@/components/layout/company-workspace";
 import { ErrorState } from "@/components/shared/error-state";
-import { LoadingState } from "@/components/shared/loading-state";
 import { Badge } from "@/components/ui/badge";
 import { SectorCatalogStatus, useCompanySectors } from "@/features/company/sector-catalog";
 import { Button } from "@/components/ui/button";
@@ -222,18 +221,14 @@ export function CompanyProfilePage() {
   const logoSrc = resolveMediaSrc(profile?.profilePictureUrl);
 
   return (
-    <CompanyLayout activeItem="profile" section="Perfil empresarial">
+    <>
       <div className="company-workspace">
-        <header className="grid gap-1">
-          <p className="text-xs font-semibold text-primary uppercase">Espacio empresa / Perfil</p>
-          <h1 className="text-2xl font-bold text-[#073F4B] sm:text-3xl">Perfil empresarial</h1>
-          <p className="text-sm text-uam-muted">
-            Mantén actualizada la presentación pública de tu organización, tu logotipo y galería.
-          </p>
-        </header>
+        <CompanyPageHeader section="profile" title="Perfil empresarial"
+          description="Actualiza los datos y las imágenes con los que tu empresa se presenta a la comunidad UAM."
+        />
 
         {loading && !profile ? (
-          <LoadingState title="Cargando perfil empresarial..." />
+          <CompanyContentLoading title="Cargando perfil empresarial…" />
         ) : loadError && !profile ? (
           <ErrorState
             title="No pudimos cargar el perfil"
@@ -242,26 +237,17 @@ export function CompanyProfilePage() {
           />
         ) : profile ? (
           <>
-            <section
-              aria-label="Métricas de comunidad"
-              className="grid grid-cols-1 gap-3 sm:grid-cols-3"
-            >
-              {[
+            <CompanyMetricStrip label="Métricas de comunidad" metrics={[
                 { label: "Seguidores UAM", value: profile.metrics?.followers ?? 0 },
                 { label: "Vacantes publicadas", value: profile.metrics?.publishedVacancies ?? 0 },
                 { label: "Vacantes activas", value: profile.metrics?.activeVacancies ?? 0 },
-              ].map((metric) => (
-                <div key={metric.label} className="company-panel grid gap-1">
-                  <p className="text-xs font-medium text-uam-muted">{metric.label}</p>
-                  <p className="text-2xl font-bold text-[#073F4B] tabular-nums">{metric.value}</p>
-                </div>
-              ))}
-            </section>
+            ]} />
 
-            <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+            <div className="company-profile-grid">
+              <div className="company-profile-side">
               <section className="company-panel grid content-start gap-4" aria-labelledby="logo-heading">
-                <div className="flex items-center justify-between gap-2">
-                  <h2 id="logo-heading" className="text-base font-bold text-[#073F4B]">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h2 id="logo-heading" className="company-section-title">
                     Identidad visual
                   </h2>
                   <Badge variant={profile.approvalStatus === "APPROVED" ? "published" : "pending"}>
@@ -269,21 +255,21 @@ export function CompanyProfilePage() {
                   </Badge>
                 </div>
 
-                <div className="flex flex-col items-center gap-3 rounded-2xl border border-[#DCE9EB] bg-[#F4F7F8] p-5 text-center">
+                <div className="company-profile-identity">
                   {logoSrc ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
                       src={logoSrc}
                       alt={`Logotipo de ${profile.companyName}`}
-                      className="size-28 rounded-2xl border border-[#DCE9EB] bg-white object-cover"
+                      className="company-profile-logo object-cover"
                     />
                   ) : (
-                    <div className="grid size-28 place-items-center rounded-2xl border border-[#DCE9EB] bg-white text-primary">
+                    <div className="company-profile-logo grid place-items-center text-primary">
                       <Building2 className="size-10" aria-hidden="true" />
                     </div>
                   )}
-                  <div className="grid gap-0.5 text-xs text-uam-muted">
-                    <strong className="text-sm text-[#142E38]">{profile.companyName}</strong>
+                  <div className="grid gap-1 text-xs text-uam-muted">
+                    <strong className="text-base text-[#142E38]">{profile.companyName}</strong>
                     <span>RUC / NIF: {profile.nif}</span>
                     <span>Contacto: {profile.contactName}</span>
                     <span className="wrap-anywhere">{profile.email}</span>
@@ -341,14 +327,25 @@ export function CompanyProfilePage() {
                   </p>
                 )}
               </section>
+              <section id="galeria" ref={focusCompanyFragment} tabIndex={-1} className="company-panel grid gap-3" aria-labelledby="gallery-heading">
+                <div className="company-section-heading">
+                  <Images aria-hidden="true" />
+                  <h2 id="gallery-heading" className="company-section-title">Galería pública empresarial</h2>
+                </div>
+                <p className="text-sm text-uam-muted">Administra las fotografías que aparecen en el perfil de tu empresa.</p>
+                <Button asChild variant="secondary" className="justify-self-start whitespace-normal">
+                  <Link href="/company-gallery">Gestionar galería</Link>
+                </Button>
+              </section>
+              </div>
 
               <section className="company-panel grid gap-4" aria-labelledby="profile-form-heading">
-                <h2 id="profile-form-heading" className="text-base font-bold text-[#073F4B]">
+                <h2 id="profile-form-heading" className="company-section-title">
                   Perfil de la empresa
                 </h2>
 
                 {loadError && <p role="alert" className="text-sm text-destructive">{loadError}</p>}
-                <p id="company-identity-policy" className="text-sm text-uam-muted">
+                <p id="company-identity-policy" className="company-form-note">
                   La razón social, el RUC/NIF, el responsable registrado y el correo de la cuenta requieren revisión administrativa.
                 </p>
                 {!editing && <Button asChild variant="outline" className="justify-self-start"><button
@@ -495,13 +492,6 @@ export function CompanyProfilePage() {
 
             <CompanyIdentityChanges profile={profile} reloadProfile={() => setReloadTick((tick) => tick + 1)} />
 
-            <section id="galeria" className="company-panel grid gap-3" aria-labelledby="gallery-heading">
-              <h2 id="gallery-heading" className="text-lg font-bold text-[#073F4B]">Galería pública empresarial</h2>
-              <p className="text-sm text-uam-muted">Administra las fotografías que aparecen en el perfil de tu empresa.</p>
-              <Button asChild variant="outline" className="justify-self-start">
-                <Link href="/company-gallery">Gestionar galería</Link>
-              </Button>
-            </section>
           </>
         ) : null}
       </div>
@@ -536,6 +526,6 @@ export function CompanyProfilePage() {
         </DialogContent>
       </Dialog>
 
-    </CompanyLayout>
+    </>
   );
 }

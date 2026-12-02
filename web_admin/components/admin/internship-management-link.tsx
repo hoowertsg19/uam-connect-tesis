@@ -14,5 +14,5 @@ export function InternshipManagementLink() {
       .catch(() => {});
     return () => abort.abort();
   }, []);
-  return enabled ? <Button asChild variant="outline" className="mb-4"><Link href="/dashboard/pasantias">Gestionar pasantías</Link></Button> : null;
+  return enabled ? <Button asChild variant="outline"><Link href="/dashboard/pasantias">Gestionar pasantías</Link></Button> : null;
 }

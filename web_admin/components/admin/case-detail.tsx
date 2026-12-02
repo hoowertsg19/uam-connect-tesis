@@ -14,14 +14,12 @@ import {
   EyeOff,
 } from "lucide-react";
 import { toast } from "sonner";
-import AnimatedContent from "@/components/AnimatedContent";
 import {
   Card,
   CardHeader,
   CardTitle,
   CardDescription,
   CardContent,
-  CardFooter,
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -130,9 +128,9 @@ const recruiterAcademicLevels: Record<string, string> = {
   OTHER: "Otro",
 };
 
-function Info({ label, value }: { label: string; value?: string | null }) {
+function Info({ label, value, wide }: { label: string; value?: string | null; wide?: boolean }) {
   return (
-    <div className="grid min-w-0 gap-1.5">
+    <div className={wide ? "grid min-w-0 gap-1.5 sm:col-span-2" : "grid min-w-0 gap-1.5"}>
       <dt className="text-xs font-medium text-muted-foreground">{label}</dt>
       <dd className="whitespace-pre-wrap break-words text-sm leading-relaxed">
         {value?.trim() || "No especificado"}
@@ -170,9 +168,11 @@ export function CaseDetail({
     [busy, setBusy] = useState(false),
     [actionError, setActionError] = useState("");
   const lock = useRef(false);
+  const decisionTrigger = useRef<HTMLElement | null>(null);
   const [relatedPage, setRelatedPage] = useState(1),
     [eventPage, setEventPage] = useState(1);
   function start(next: "APPROVE" | "REJECT" | "ARCHIVE", draft = "") {
+    decisionTrigger.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     setAction(next);
     setReason(draft);
     setPassword("");
@@ -253,7 +253,7 @@ export function CaseDetail({
     pending = companies ? state === "PENDING" : state === "PENDING_APPROVAL";
   return (
     <div
-      className={companies ? "grid gap-6" : "grid gap-6 admin-vacancy-detail"}
+      className={companies ? "admin-stack" : "admin-stack admin-vacancy-detail"}
     >
       <div className="flex flex-wrap justify-between gap-3">
         <Button variant="ghost" asChild>
@@ -271,23 +271,16 @@ export function CaseDetail({
           Actualizar expediente
         </Button>
       </div>
-      <AnimatedContent trigger="mount" distance={12} duration={0.35}>
-        {companies ? (
-          <div className="grid gap-5">
-            <AdminPageHeader
-              title={company.companyName}
-              description="Expediente de empresa y participación en el programa."
-              eyebrow="Expediente institucional"
-              icon={Building2}
-            />
-            <Badge variant="secondary" className="justify-self-start">
-              {statusLabel(state)}
-            </Badge>
-          </div>
-        ) : (
-          <VacancyHero job={job} />
-        )}
-      </AnimatedContent>
+      {companies ? (
+        <AdminPageHeader
+          title={company.companyName}
+          description="Consulta el contacto, el estado de la cuenta y las oportunidades registradas."
+          icon={Building2}
+          actions={<Badge variant="secondary">{statusLabel(state)}</Badge>}
+        />
+      ) : (
+        <VacancyHero job={job} />
+      )}
       <div className="admin-case-layout">
         <div className="grid min-w-0 content-start gap-6">
           {companies ? (
@@ -306,7 +299,7 @@ export function CaseDetail({
                   <Info label="Cargo del reclutador" value={company.recruiterJobTitle} />
                   <Info label="Nivel académico" value={recruiterAcademicLevels[company.recruiterAcademicLevel ?? ""]} />
                 </dl>
-                <h3 className="mb-3 font-semibold">Información de la empresa</h3>
+                <h3 className="mb-3 font-semibold">Datos corporativos</h3>
                 <dl className="grid gap-6 sm:grid-cols-2">
                   <Info label="Correo" value={company.user?.email} />
                   <Info label="Teléfono corporativo" value={company.corporatePhone} />
@@ -314,16 +307,9 @@ export function CaseDetail({
                   <Info label="NIF" value={company.nif} />
                   <Info label="Sector" value={company.sector} />
                   <Info label="Ubicación" value={company.location} />
-                  <div className="sm:col-span-2">
-                    <Info label="Dirección" value={company.officeAddress} />
-                    <Info label="Sitio web" value={company.website} />
-                  </div>
-                  <div className="sm:col-span-2">
-                    <Info
-                      label="Acerca de la empresa"
-                      value={company.description}
-                    />
-                  </div>
+                  <Info wide label="Dirección" value={company.officeAddress} />
+                  <Info wide label="Sitio web" value={company.website} />
+                  <Info wide label="Acerca de la empresa" value={company.description} />
                 </dl>
               </CardContent>
             </Card>
@@ -441,7 +427,7 @@ export function CaseDetail({
             <CardHeader>
               <CardTitle>
                 {companies
-                  ? "Resolver con contexto"
+                  ? "Resolución de acceso"
                   : "Resolución de la oferta"}
               </CardTitle>
               <CardDescription>
@@ -449,10 +435,10 @@ export function CaseDetail({
                   ? "Revisa los datos y el historial antes de confirmar tu decisión."
                   : state === "CLOSED" && !companies
                     ? "Puedes archivar esta oportunidad cerrada conservando su historial."
-                    : "Este expediente está disponible para consulta."}
+                     : "La última resolución se conserva en el historial."}
               </CardDescription>
             </CardHeader>
-            <CardContent className="grid gap-3">
+            {(pending || (!companies && state === "CLOSED")) && <CardContent className="grid gap-3">
               {pending ? (
                 <>
                   <Button onClick={() => start("APPROVE")}>
@@ -463,28 +449,13 @@ export function CaseDetail({
                     Rechazar con observaciones
                   </Button>
                 </>
-              ) : !companies && state === "CLOSED" ? (
+              ) : (
                 <Button variant="outline" onClick={() => start("ARCHIVE")}>
                   <Archive data-icon="inline-start" />
                   Archivar vacante
                 </Button>
-              ) : (
-                <p className="text-sm text-muted-foreground">
-                  La última resolución se conserva en el historial.
-                </p>
               )}
-            </CardContent>
-            {!companies && (
-              <CardFooter>
-                <Button variant="link" asChild>
-                  <Link
-                    href={`/dashboard/empresas/${encodeURIComponent(job.companyProfileId)}`}
-                  >
-                    Consultar empresa
-                  </Link>
-                </Button>
-              </CardFooter>
-            )}
+            </CardContent>}
           </Card>
           <DecisionHistory decisions={data.decisions} />
         </aside>
@@ -498,7 +469,11 @@ export function CaseDetail({
           }
         }}
       >
-        <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-xl">
+        <DialogContent className="sm:max-w-xl" onCloseAutoFocus={(event) => {
+          event.preventDefault();
+          if (decisionTrigger.current?.isConnected) decisionTrigger.current.focus();
+          else document.getElementById("main-content")?.focus();
+        }}>
           <DialogHeader>
             <DialogTitle>
               {action === "APPROVE"

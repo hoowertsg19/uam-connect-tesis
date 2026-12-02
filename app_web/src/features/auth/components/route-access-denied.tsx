@@ -66,14 +66,14 @@ export function RouteAccessDenied({ requiredArea }: RouteAccessDeniedProps) {
         : "ruta protegida";
 
   return (
-    <div className="flex min-h-dvh flex-col bg-[#F4F7F8]">
+    <div className={urlRequired === "participant" ? "campus-public" : "flex min-h-dvh flex-col bg-[#F4F7F8]"}>
       <PublicHeader
         activeTrack="neutral"
         showTrackLinks={false}
         showLoginButton={status !== "authenticated"}
       />
 
-      <main className="flex flex-1 items-center py-10">
+      <main className={urlRequired === "participant" ? "campus-session-status" : "flex flex-1 items-center py-10"}>
         <PageContainer size="narrow">
           <Card role="alert" className="border-[#FECACA] bg-white">
             <CardHeader className="space-y-3">

@@ -2,14 +2,16 @@
 
 import { useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
-import { ParticipantLayout } from "@/components/layout/participant-layout";
+import { Bell, BriefcaseBusiness, ChevronRight, FileText, LockKeyhole, LogOut, ShieldCheck, UserRound } from "lucide-react";
+import { ParticipantContentLoading, ParticipantPageHeading } from "@/components/layout/participant-workspace";
 import { Button } from "@/components/ui/button";
+import { SharedReviewNotice } from "@/features/auth/components/shared-review-notice";
 import { useSession } from "@/features/auth/context/session-provider";
 import { useApiRequest } from "@/hooks/use-api-request";
 import { normalizeApiError } from "@/lib/api";
 import { Resource, ProfilePreferences } from "./dashboard-panels";
 import { getParticipantProfile, type ParticipantProfile } from "./dashboard-api";
-import { vacancyDestinations, vacancyPanel, vacancyWorkspace } from "./job-catalog";
+import { vacancyPanel, vacancyWorkspace } from "./job-catalog";
 import {
   ACCOUNT_PATH, getNotificationPreferences, NOTIFICATIONS_PATH, NOTIFICATION_PREFERENCES_PATH,
   PROFESSIONAL_PREFERENCES_PATH, saveNotificationPreferences, SETTINGS_PATH, type NotificationPreferences,
@@ -23,47 +25,59 @@ const headings = {
   settings: "Configura tu experiencia", professional: "Tus preferencias profesionales",
   notifications: "Preferencias de notificación", account: "Seguridad y cuenta",
 };
+const descriptions = {
+  settings: "Gestiona tus preferencias, notificaciones y ajustes de cuenta.",
+  professional: "Define dónde, cómo y en qué áreas te interesa trabajar.",
+  notifications: "Elige dónde recibir novedades sobre tus postulaciones.",
+  account: "Consulta tu cuenta UAM y administra la sesión de esta pestaña.",
+};
+const sections = {
+  settings: "settings", professional: "preferences", notifications: "notifications", account: "account",
+} as const;
 const actionClass = "justify-self-start sm:whitespace-normal";
 
 export function ParticipantSettingsPage({ mode }: { mode: SettingsMode }) {
   const { user } = useSession();
-  return <ParticipantLayout destinations={vacancyDestinations} activeItem="settings" section="Configuración">
+  return (
     <div className={vacancyWorkspace}>
-      <div className="hidden gap-1 rounded-xl border-l-4 border-primary bg-secondary px-6 py-4 @3xl:grid">
-        <p className="text-xs font-semibold uppercase text-primary">Tu cuenta / Seguridad y preferencias</p>
-        <p className="font-semibold">Tu experiencia, siempre bajo tu control.</p>
-      </div>
-      <header className="grid gap-2">
-        <p className="text-xs font-semibold uppercase text-primary">Mi espacio / Configuración</p>
-        <h1 className="text-2xl font-semibold @xl:text-[2rem]">{headings[mode]}</h1>
-        {mode === "settings" && <p className="text-sm text-uam-muted">Gestiona tus preferencias, notificaciones y ajustes de cuenta.</p>}
-      </header>
-      {mode === "settings" && <SettingsLinks />}
+      <ParticipantPageHeading section={sections[mode]} title={headings[mode]} description={descriptions[mode]} />
+      {mode === "settings" && (
+        <>
+          <SharedReviewNotice visible={Boolean(user?.sharedReviewAccount)} className="@3xl:max-w-3xl" />
+          <SettingsLinks />
+        </>
+      )}
       {mode === "notifications" && <NotificationPreferenceResource key={user?.id} />}
       {mode === "professional" && <ProfessionalPreferenceResource key={user?.id} />}
       {mode === "account" && <AccountInformation />}
       {mode !== "settings" && <Button asChild variant="secondary" className={actionClass}><Link href={SETTINGS_PATH}>Volver a configuración</Link></Button>}
     </div>
-  </ParticipantLayout>;
+  );
 }
 
 function SettingsLinks() {
   const links = [
-    [PROFESSIONAL_PREFERENCES_PATH, "Preferencias profesionales", "Ajusta tus intereses, modalidades y disponibilidad."],
-    [NOTIFICATION_PREFERENCES_PATH, "Preferencias de notificación", "Elige cómo recibir actualizaciones de tus postulaciones."],
-    [ACCOUNT_PATH, "Cuenta y seguridad", "Consulta tu información y administra tu sesión."],
-  ];
-  return <div className="grid min-w-0 gap-4">
-    {links.map(([href = "", label, description]) => <section key={href} className={cn(vacancyPanel, "grid min-w-0 items-center gap-4 @2xl:grid-cols-[minmax(0,1fr)_auto]")}>
-      <div className="grid gap-2"><h2 className="font-semibold">{label}</h2><p className="text-sm text-uam-muted">{description}</p></div>
-      <Button asChild variant="link" className={actionClass}><Link href={href} aria-label={`Abrir ${label?.toLowerCase()}`}>Abrir <span aria-hidden="true">→</span></Link></Button>
-    </section>)}
-  </div>;
+    [PROFESSIONAL_PREFERENCES_PATH, "Preferencias profesionales", "Ajusta tus intereses, modalidades y disponibilidad.", BriefcaseBusiness],
+    [NOTIFICATION_PREFERENCES_PATH, "Preferencias de notificación", "Elige cómo recibir actualizaciones de tus postulaciones.", Bell],
+    [ACCOUNT_PATH, "Cuenta y seguridad", "Consulta tu información y administra tu sesión.", ShieldCheck],
+  ] as const;
+  return <nav className="campus-settings-list" aria-label="Opciones de configuración">
+    {links.map(([href, label, description, Icon]) => (
+      <Link key={href} href={href}>
+        <span className="campus-module-icon"><Icon size={19} aria-hidden="true" /></span>
+        <span><strong>{label}</strong><span>{description}</span></span>
+        <ChevronRight size={18} aria-hidden="true" />
+      </Link>
+    ))}
+  </nav>;
 }
 
 function NotificationPreferenceResource() {
   const resource = useDashboardResource(getNotificationPreferences);
-  return <Resource {...resource} title="las preferencias de notificación">{(initial) => <NotificationPreferenceForm initial={initial} />}</Resource>;
+  return <Resource {...resource} title="las preferencias de notificación"
+    pending={<ParticipantContentLoading title="Cargando las preferencias de notificación" />}>
+    {(initial) => <NotificationPreferenceForm initial={initial} />}
+  </Resource>;
 }
 
 function NotificationPreferenceForm({ initial }: { initial: NotificationPreferences }) {
@@ -114,54 +128,70 @@ function NotificationPreferenceForm({ initial }: { initial: NotificationPreferen
   }
 
   return <form onSubmit={(event) => void save(event)} className={cn(vacancyPanel, "grid min-w-0 gap-5 @3xl:max-w-3xl")}>
-    <p className="text-sm text-uam-muted">Estas opciones se aplican a los próximos avisos de tus postulaciones.</p>
-    <fieldset className="grid min-w-0 gap-4" disabled={request.loading || needsCheck}>
+    <div className="grid gap-1">
+      <h2 className="campus-section-title">Canales de notificación</h2>
+      <p className="text-sm text-uam-muted">Estas opciones se aplican a los próximos avisos de tus postulaciones.</p>
+    </div>
+    <fieldset className="campus-preferences-list" disabled={request.loading || needsCheck}>
       <legend className="sr-only">Canales de avisos de postulaciones</legend>
-      {keys.map((key) => <label key={key} className="flex min-h-11 items-start gap-3 text-sm">
+      {keys.map((key) => <label key={key}>
         <input type="checkbox" checked={values[key]} onChange={(event) => { setValues({ ...values, [key]: event.target.checked }); setNotice(""); }}
-          className="mt-1 size-4 shrink-0 accent-primary" />
+          className="size-4 shrink-0 accent-primary" />
         <span className="min-w-0">{labels[key]}</span>
       </label>)}
     </fieldset>
     {request.error && <p role="alert" className="text-sm text-destructive">{request.error.message}</p>}
     {notice && <p role="status" className="text-sm text-uam-success">{notice}</p>}
-    {needsCheck ? <Button loading={request.loading} className={actionClass} onClick={() => void save()}>Consultar preferencias guardadas</Button>
-      : <Button type="submit" loading={request.loading} className={actionClass}>Guardar preferencias</Button>}
-    <Button asChild variant="secondary" className={actionClass}><Link href={NOTIFICATIONS_PATH}>Volver a notificaciones</Link></Button>
+    <div className="flex flex-wrap items-center gap-2">
+      {needsCheck ? <Button loading={request.loading} className={actionClass} onClick={() => void save()}>Consultar preferencias guardadas</Button>
+        : <Button type="submit" loading={request.loading} className={actionClass}>Guardar preferencias</Button>}
+      <Button asChild variant="secondary" className={actionClass}><Link href={NOTIFICATIONS_PATH}>Volver a notificaciones</Link></Button>
+    </div>
   </form>;
 }
 
 function ProfessionalPreferenceResource() {
   const resource = useDashboardResource(getParticipantProfile);
-  return <Resource {...resource} title="las preferencias profesionales">{(profile) => <ProfessionalPreferences initial={profile} />}</Resource>;
+  return <Resource {...resource} title="las preferencias profesionales"
+    pending={<ParticipantContentLoading title="Cargando las preferencias profesionales" />}>
+    {(profile) => <ProfessionalPreferences initial={profile} />}
+  </Resource>;
 }
 
 function ProfessionalPreferences({ initial }: { initial: ParticipantProfile }) {
   const [profile, setProfile] = useState(initial);
   return <section className={cn(vacancyPanel, "grid min-w-0 gap-4 @3xl:max-w-3xl")} aria-label="Preferencias profesionales">
-    <p className="text-sm text-uam-muted">Personaliza los intereses que acompañan tu búsqueda.</p>
+    <h2 className="campus-section-title">Intereses y disponibilidad</h2>
     <ProfilePreferences expanded profile={profile} onSaved={setProfile} />
   </section>;
 }
 
 function AccountInformation() {
   const { user, signOut, isSigningOut } = useSession();
-  return <section className={cn(vacancyPanel, "grid min-w-0 justify-items-start gap-5 @3xl:max-w-3xl")} aria-label="Mi cuenta">
-    <div className="grid min-w-0 gap-2 wrap-anywhere">
-      <h2 className="font-semibold">Mi cuenta</h2>
-      <p className="text-sm">{user?.email}</p>
-      <p className="text-sm text-uam-muted">{user?.role === "ALUMNI" ? "Egresado UAM" : "Estudiante UAM"}</p>
-    </div>
-    <div className="grid gap-2">
-      <h2 className="font-semibold">Sesión privada por pestaña</h2>
-      <p className="text-sm text-uam-muted">Puedes cerrar esta sesión cuando termines de usar tu espacio.</p>
-    </div>
-    <div className="grid gap-2">
-      <h2 className="font-semibold">Documentos protegidos</h2>
+  return <div className="campus-two-column">
+    <section className={cn(vacancyPanel, "grid min-w-0 content-start gap-4")} aria-labelledby="campus-account-heading">
+      <div className="campus-section-toolbar">
+        <div className="campus-label-icon"><UserRound aria-hidden="true" /><h2 id="campus-account-heading" className="campus-section-title">Mi cuenta</h2></div>
+        <span className="campus-status">{user?.role === "ALUMNI" ? "Egresado UAM" : "Estudiante UAM"}</span>
+      </div>
+      <div className="grid min-w-0 gap-1 wrap-anywhere">
+        <p className="text-xs font-medium text-uam-muted">Correo de la cuenta</p>
+        <p className="text-sm font-semibold">{user?.email}</p>
+      </div>
+      <SharedReviewNotice visible={Boolean(user?.sharedReviewAccount)} />
+      <div className="campus-info-note">
+        <LockKeyhole aria-hidden="true" />
+        <p>Tu sesión es privada en esta pestaña. Puedes cerrarla cuando termines de usar tu espacio.</p>
+      </div>
+      <Button variant="secondary" loading={isSigningOut} className={actionClass} onClick={() => void signOut("logged_out")}>
+        {!isSigningOut && <LogOut aria-hidden="true" />} Cerrar sesión
+      </Button>
+    </section>
+    <section className={cn(vacancyPanel, "grid content-start gap-3")} aria-labelledby="campus-documents-heading">
+      <div className="campus-label-icon"><FileText aria-hidden="true" /><h2 id="campus-documents-heading" className="campus-section-title">Documentos protegidos</h2></div>
       <p className="text-sm text-uam-muted">Tu CV se consulta mediante acceso autorizado desde tu perfil y tus postulaciones.</p>
-    </div>
-    <Button asChild variant="secondary" className={actionClass}><Link href={PROFILE_PATH}>Consultar mi perfil y CV</Link></Button>
-    <Button asChild variant="secondary" className={actionClass}><Link href="/privacidad">Aviso de privacidad</Link></Button>
-    <Button variant="secondary" loading={isSigningOut} className={actionClass} onClick={() => void signOut("logged_out")}>Cerrar sesión</Button>
-  </section>;
+      <Button asChild variant="secondary" className={actionClass}><Link href={PROFILE_PATH}>Consultar mi perfil y CV</Link></Button>
+      <Button asChild variant="ghost" className={actionClass}><Link href="/privacidad">Aviso de privacidad</Link></Button>
+    </section>
+  </div>;
 }

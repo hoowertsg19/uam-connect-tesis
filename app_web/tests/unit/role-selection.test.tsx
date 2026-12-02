@@ -12,28 +12,28 @@ describe("AUTH-01 — Selección de rol", () => {
     ).toBeInTheDocument();
 
     const participantLink = screen.getByRole("link", {
-      name: /Soy participante/i,
+      name: /Participante UAM/i,
     });
     const companyLink = screen.getByRole("link", {
-      name: /Soy empresa/i,
+      name: /^Empresa/i,
     });
 
     expect(participantLink).toHaveAttribute("href", "/login");
     expect(companyLink).toHaveAttribute("href", "/company-login");
   });
 
-  it("conserva los logotipos oficiales y declara el aislamiento de sesión por pestaña", () => {
+  it("muestra el logotipo y la ilustración del campus y declara el aislamiento por pestaña", () => {
     const { container } = render(<RoleSelectionView />);
 
     const images = Array.from(container.querySelectorAll("img"));
-    expect(images.some((img) => img.getAttribute("src") === "/assets/logos/logo_secundario.png")).toBe(
-      true,
-    );
-    expect(images.some((img) => img.getAttribute("src") === "/assets/logos/logo.png")).toBe(
+    const homeLink = screen.getByRole("link", { name: "Volver al inicio" });
+    expect(homeLink).toHaveAttribute("href", "/");
+    expect(homeLink.querySelector("img")).toHaveAttribute("src", "/assets/logos/uamconnect.png");
+    expect(images.some((img) => decodeURIComponent(img.getAttribute("src") ?? "").includes("/assets/logos/edifico_m.png"))).toBe(
       true,
     );
     expect(
-      screen.getByText(/sesión web independiente para proteger el acceso institucional/i),
+      screen.getByText(/Cada pestaña mantiene una sesión independiente/i),
     ).toBeInTheDocument();
   });
 

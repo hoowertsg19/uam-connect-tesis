@@ -8,6 +8,7 @@ import { InstitutionalFooter } from "@/components/layout/institutional-footer";
 import { PublicHeader } from "@/components/layout/public-header";
 import { BrandLogo } from "@/components/shared/brand-logo";
 import { cn } from "@/lib/utils";
+import { CampusAuthFrame } from "./campus-auth-frame";
 
 export interface AuthSplitStepItem {
   label: string;
@@ -59,6 +60,42 @@ export function AuthSplitShell({
   const totalSteps = steps?.length ?? 0;
   const activeStepItem =
     currentStep !== undefined && steps ? steps[currentStep - 1] : undefined;
+
+  if (activeTrack === "participant") {
+    return (
+      <CampusAuthFrame title={panelTitle} description={panelDescription} backHref={backHref} backLabel={backLabel}>
+        <section aria-label={formTitle} className="grid gap-5">
+          <header key={currentStep ?? formTitle} className="campus-auth__intro campus-enter">
+            <h1>{formTitle}</h1>
+            {formDescription && <p>{formDescription}</p>}
+          </header>
+          {currentStep !== undefined && steps && totalSteps > 0 && (
+            <div className="campus-auth__steps">
+              <p className="text-sm font-semibold text-uam-deep-dark">Paso {Math.min(currentStep, totalSteps)} de {totalSteps}</p>
+              <div className="campus-auth__progress" role="progressbar" aria-valuemin={0} aria-valuemax={totalSteps}
+                aria-valuenow={Math.min(currentStep, totalSteps)} aria-label="Progreso del proceso">
+                <span style={{ transform: `scaleX(${Math.min(currentStep, totalSteps) / totalSteps})` }} />
+              </div>
+              <ol aria-label="Pasos del proceso">
+                {steps.map(({ label, description }, index) => (
+                  <li key={label} title={description} aria-current={index + 1 === currentStep ? "step" : undefined}
+                    data-done={index + 1 < currentStep ? "" : undefined}>
+                    <span aria-hidden="true">{index + 1 < currentStep ? <CheckCircle2 size={14} /> : index + 1}</span>
+                    <span>{label}</span>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          )}
+          {children}
+          <div className="campus-auth__foot">
+            <Link href={backHref}><ArrowLeft size={16} aria-hidden="true" /> {backLabel}</Link>
+            <Link href="/privacidad">Aviso de privacidad UAM</Link>
+          </div>
+        </section>
+      </CampusAuthFrame>
+    );
+  }
 
   return (
     <div className="flex min-h-dvh flex-col bg-[#F4F7F8] text-[#142E38]">

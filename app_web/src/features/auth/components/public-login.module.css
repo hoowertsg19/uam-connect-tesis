@@ -1,0 +1,493 @@
+.page {
+  --login-ink: #092f38;
+  --login-copy: #385565;
+  --login-accent: #00818d;
+  --login-edge: clamp(1rem, 2.4vw, 2.75rem);
+  display: flex;
+  min-height: 100dvh;
+  flex-direction: column;
+  background: #eaf8fa;
+  color: var(--login-ink);
+}
+
+.header {
+  border-bottom: 1px solid #dcebef;
+  background: #fcfefe;
+}
+
+.header > div {
+  max-width: 105rem;
+  min-height: clamp(3.75rem, 4.2vw, 4.75rem);
+  padding: 0.4rem var(--login-edge);
+}
+
+.header > div > a:first-child {
+  min-height: 44px;
+  padding: 0;
+}
+
+.header [data-slot="button"] {
+  min-height: 44px;
+  padding-inline: 0.6rem;
+  border-radius: 0.85rem;
+}
+
+@media (width >= 48rem) {
+  .header nav a {
+    font-size: clamp(0.85rem, 0.98vw, 1rem);
+    font-weight: 600;
+  }
+
+  .header [data-slot="button"] {
+    padding-inline: 1rem;
+  }
+}
+
+.layout {
+  display: grid;
+  width: min(100%, 105rem);
+  flex: 1;
+  grid-template-columns: minmax(0, 1.28fr) minmax(0, 1fr);
+  grid-template-areas: "art form";
+  gap: clamp(0.85rem, 1vw, 1.15rem);
+  margin-inline: auto;
+  padding: clamp(1rem, 1.85vw, 2rem) var(--login-edge);
+}
+
+.formPanel,
+.art {
+  min-width: 0;
+  border-radius: clamp(1.2rem, 2vw, 2rem);
+}
+
+.formPanel {
+  grid-area: form;
+  padding: clamp(1.35rem, 3.2vw, 3.3rem);
+  padding-block-start: clamp(1.4rem, 2.15vw, 2.5rem);
+  background: #fcfefe;
+}
+
+.formIntro {
+  display: grid;
+  gap: 0.65rem;
+}
+
+.eyebrow {
+  color: var(--login-accent);
+  font-size: clamp(0.72rem, 1.15vw, 1.16rem);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.eyebrow::after,
+.artTitle::after {
+  display: block;
+  width: clamp(2rem, 3.25vw, 3.4rem);
+  height: clamp(0.22rem, 0.31vw, 0.35rem);
+  margin-block-start: 0.65rem;
+  border-radius: 1rem;
+  background: var(--login-accent);
+  content: "";
+}
+
+.formIntro .formTitle,
+.artTitle {
+  color: var(--login-ink);
+  font-size: clamp(1.95rem, calc(0.8rem + 2.4vw), var(--login-title-limit, 3.3rem));
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 1.06;
+}
+
+.formIntro .formTitle {
+  margin-block-start: 0.3rem;
+}
+
+.formTitle span,
+.artTitle span {
+  display: block;
+  color: var(--login-accent);
+}
+
+.formIntro .subtitle,
+.artDescription {
+  color: var(--login-copy);
+  font-size: clamp(0.94rem, calc(0.7rem + 0.6vw), 1.2rem);
+  letter-spacing: -0.018em;
+  line-height: 1.42;
+}
+
+.fields {
+  display: grid;
+  gap: clamp(0.95rem, 1.1vw, 1.15rem);
+  margin-block-start: clamp(1.15rem, 1.8vw, 1.85rem);
+}
+
+.fieldLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  color: var(--login-ink);
+  font-size: clamp(0.88rem, 1.17vw, 1.06rem);
+  font-weight: 650;
+}
+
+.fieldLabel svg {
+  width: 1.15rem;
+  height: 1.15rem;
+  color: var(--login-accent);
+}
+
+.fields .input {
+  min-height: clamp(2.75rem, 3.1vw, 3.2rem);
+  border-radius: 0.75rem;
+  background: #fff;
+  font-size: clamp(0.93rem, 1.1vw, 1.06rem);
+}
+
+.fields .input:disabled {
+  background: #f4f7f8;
+}
+
+.fields .visibility {
+  inset-block: 0;
+  width: 44px;
+}
+
+.fields .recovery {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  padding-inline: 0;
+  font-weight: 600;
+}
+
+.fields .submit {
+  gap: 0.7rem;
+  min-height: clamp(3rem, 3.7vw, 3.75rem);
+  border-radius: 0.85rem;
+  background: linear-gradient(#007f8b, #006a76);
+  font-size: clamp(1rem, 1.26vw, 1.2rem);
+  font-weight: 650;
+}
+
+.fields .submit:hover {
+  background: #005f6a;
+}
+
+.fields .submit:disabled {
+  background: #dcebed;
+}
+
+.register {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  column-gap: 0.28em;
+  margin-block-start: clamp(1rem, 1.5vw, 1.4rem);
+  padding-block-start: 0.55rem;
+  border-top: 1px solid #cde1e4;
+  text-align: center;
+  font-size: clamp(0.84rem, 1vw, 0.98rem);
+  font-weight: 600;
+}
+
+.register a {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  border-radius: 0.25rem;
+  color: #007a87;
+  text-underline-offset: 0.22em;
+}
+
+.register a:hover {
+  text-decoration: underline;
+}
+
+.art {
+  position: relative;
+  isolation: isolate;
+  grid-area: art;
+  overflow: clip;
+  padding: clamp(1.5rem, 3vw, 3.1rem);
+  padding-block-start: clamp(1.4rem, 2.2vw, 2.5rem);
+  background: linear-gradient(130deg, #d4f3f6, #dff8fa 55%, #c3eff4);
+}
+
+.artCopy {
+  position: relative;
+  z-index: 1;
+}
+
+.trackBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.6rem 0.85rem;
+  border-radius: 0.95rem;
+  background: #f9fefe;
+  color: var(--login-ink);
+  font-size: clamp(0.78rem, 1.12vw, 1rem);
+  font-weight: 700;
+}
+
+.trackBadge svg {
+  width: 1.45rem;
+  height: 1.45rem;
+  color: var(--login-accent);
+}
+
+.artTitle {
+  margin-block-start: clamp(0.9rem, 1.3vw, 1.4rem);
+  font-size: clamp(1.85rem, 3.18vw, var(--login-title-limit, 3.3rem));
+  overflow-wrap: anywhere;
+}
+
+.artTitle::after {
+  width: clamp(2.45rem, 4.05vw, 4.3rem);
+  margin-block-start: clamp(0.85rem, 1.4vw, 1.4rem);
+}
+
+.artDescription {
+  max-width: min(44ch, 84%);
+  margin-block-start: clamp(0.8rem, 1.15vw, 1.15rem);
+  font-weight: 500;
+}
+
+.art[data-track="company"] .artDescription {
+  max-width: min(35ch, 92%);
+}
+
+.benefits {
+  display: grid;
+  gap: clamp(0.85rem, 1.35vw, 1.45rem);
+  margin-block-start: clamp(1.15rem, 2.05vw, 2rem);
+}
+
+.art[data-track="company"] .benefits {
+  gap: clamp(0.7rem, 1.8svh, 1.45rem);
+  margin-block-start: clamp(1.1rem, 2.7svh, 2rem);
+}
+
+.benefits li {
+  display: flex;
+  align-items: center;
+  gap: clamp(0.75rem, 1.45vw, 1.5rem);
+}
+
+.benefitIcon {
+  display: grid;
+  width: clamp(2.6rem, 4vw, 4rem);
+  aspect-ratio: 1;
+  flex: none;
+  place-items: center;
+  border-radius: clamp(0.65rem, 1vw, 1.05rem);
+  background: #afe9ed;
+  color: var(--login-accent);
+}
+
+.benefitIcon svg {
+  width: 53%;
+  height: auto;
+}
+
+.benefits strong {
+  display: block;
+  color: var(--login-ink);
+  font-size: clamp(0.9rem, 1.14vw, 1.05rem);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.benefits p {
+  max-width: 22ch;
+  margin-block-start: 0.24rem;
+  color: var(--login-copy);
+  font-size: clamp(0.76rem, 0.95vw, 0.91rem);
+  line-height: 1.35;
+}
+
+.artImage {
+  position: absolute;
+  inset-inline-end: clamp(-4rem, -4.5vw, -3rem);
+  inset-block-end: 0;
+  width: min(85%, 76svh);
+  height: auto;
+  mask-image: linear-gradient(transparent, #000 24%), linear-gradient(to right, transparent, #000 19%);
+  mask-composite: intersect;
+}
+
+@media (width >= 80rem) {
+  .art[data-track="company"] .artImage {
+    inset-inline-end: clamp(-6.6rem, -6.5vw, -3rem);
+    width: min(98%, 96svh);
+  }
+}
+
+.wave {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  width: 100%;
+  height: clamp(3rem, 7vw, 7rem);
+}
+
+.footer {
+  border-bottom-width: 0;
+  background: #f5fbfc;
+}
+
+.footer > div {
+  width: min(100%, 105rem);
+  max-width: none;
+  padding: clamp(0.95rem, 1.65vw, 1.6rem) var(--login-edge);
+  font-size: clamp(0.75rem, 0.95vw, 0.93rem);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .page {
+    --login-enter-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .formPanel,
+  .art,
+  .artImage,
+  .footer {
+    animation: login-fade 460ms var(--login-enter-ease) var(--login-enter-delay, 0ms) backwards;
+  }
+
+  .header nav,
+  .artCopy > *,
+  .formIntro > *,
+  .field,
+  .recovery,
+  .submit,
+  .register {
+    animation: login-reveal 380ms var(--login-enter-ease) var(--login-enter-delay, 0ms) backwards;
+  }
+
+  .header nav,
+  .trackBadge,
+  .eyebrow { --login-enter-delay: 45ms; }
+
+  .artTitle,
+  .formTitle { --login-enter-delay: 100ms; }
+
+  .artDescription,
+  .subtitle { --login-enter-delay: 145ms; }
+
+  .artImage,
+  .benefits,
+  .field { --login-enter-delay: 195ms; }
+
+  .field + .field { --login-enter-delay: 245ms; }
+  .recovery { --login-enter-delay: 290ms; }
+  .submit { --login-enter-delay: 335ms; }
+  .register { --login-enter-delay: 380ms; }
+  .footer { --login-enter-delay: 125ms; }
+
+  .header nav:focus-within,
+  .formPanel:focus-within,
+  .field:focus-within,
+  .recovery:focus-visible,
+  .submit:focus-visible,
+  .register:focus-within {
+    animation: none;
+  }
+}
+
+@keyframes login-reveal {
+  from {
+    opacity: 0;
+    translate: 0 7px;
+  }
+}
+
+@keyframes login-fade {
+  from { opacity: 0.35; }
+}
+
+@media (width >= 58rem) {
+  .page {
+    --login-title-limit: clamp(2.25rem, 5.65svh, 3.3rem);
+    --login-panel-top: clamp(1.2rem, 3.4svh, 2.5rem);
+    --login-panel-bottom: clamp(1.1rem, calc(14svh - 5.2rem), 3.3rem);
+  }
+
+  .layout {
+    padding-block: clamp(0.625rem, calc(8svh - 2.9rem), 2rem);
+  }
+
+  .formPanel,
+  .art {
+    padding-block: var(--login-panel-top) var(--login-panel-bottom);
+  }
+
+  .formIntro {
+    gap: clamp(0.4rem, calc(2.1svh - 0.55rem), 0.65rem);
+  }
+
+  .eyebrow::after {
+    margin-block-start: clamp(0.42rem, 1.22svh, 0.65rem);
+  }
+
+  .fields {
+    gap: clamp(0.55rem, calc(4svh - 1.27rem), 1.15rem);
+    margin-block-start: clamp(0.9rem, 2.5svh, 1.85rem);
+  }
+
+  .fields .input {
+    min-height: clamp(2.75rem, min(3.1vw, 6svh), 3.2rem);
+  }
+
+  .fields .submit {
+    min-height: clamp(3rem, min(3.7vw, 7svh), 3.75rem);
+  }
+
+  .register {
+    margin-block-start: clamp(0.7rem, 1.75svh, 1.4rem);
+  }
+
+  .footer > div {
+    padding-block: clamp(0.6rem, calc(8svh - 3.1rem), 1.6rem);
+  }
+}
+
+@media (width < 58rem) {
+  .layout {
+    max-width: 43rem;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "form" "art";
+    align-content: start;
+  }
+
+  .art {
+    --art-padding: clamp(1.2rem, 3vw, 1.65rem);
+    padding: var(--art-padding) var(--art-padding) 0;
+  }
+
+  .artDescription {
+    max-width: 44ch;
+  }
+
+  .artTitle {
+    font-size: clamp(1.475rem, 7.4vw, 2.65rem);
+  }
+
+  .artImage {
+    position: static;
+    display: block;
+    width: calc(100% + var(--art-padding) * 2);
+    max-width: none;
+    margin: 0.75rem calc(-1 * var(--art-padding)) 0;
+    mask-image: linear-gradient(transparent, #000 18%);
+    mask-composite: add;
+  }
+
+  .wave {
+    display: none;
+  }
+}

@@ -2,6 +2,7 @@
 @import "tw-animate-css";
 @import "../styles/participant.css";
 @import "../styles/company.css";
+@import "../styles/campus.css";
 
 @theme inline {
   --font-sans: var(--font-poppins), ui-sans-serif, system-ui, -apple-system, sans-serif;

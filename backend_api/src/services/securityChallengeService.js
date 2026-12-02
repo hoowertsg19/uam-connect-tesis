@@ -50,10 +50,33 @@ function createSecurityChallengeService({db,roster,now=()=>new Date(),secret}={}
     getSecret();
     return transaction(tx,async t=>{
       await t.$queryRaw`SELECT id FROM "User" WHERE id = ${user.id} FOR UPDATE`;
-      const account = await t.user.findUnique({ where: { id: user.id }, select: { deactivatedAt: true, email: true, role: true } });
+      const account = await t.user.findUnique({
+        where: { id: user.id },
+        select: {
+          deactivatedAt: true, email: true, role: true,
+          emailVerifiedAt: true, institutionalExceptionApproved: true,
+          studentProfile: { select: { cif: true } },
+          companyProfile: { select: { approvalStatus: true } },
+        },
+      });
       if (!account || account.deactivatedAt || (pilot.enabled() && (!pilot.allowsAccount(account) || !pilot.recipientFor(account.email)))) {
         if (purpose === 'RESET') return null;
         throw fail('Solicitud no disponible.', 401, 'ACCOUNT_UNAVAILABLE');
+      }
+      if (pilot.enabled() && purpose === 'RESET') {
+        if (['STUDENT', 'ALUMNI'].includes(account.role)) {
+          if (!account.emailVerifiedAt) return null;
+          const matched = await source().lookupCif(account.studentProfile?.cif, t, { includeUnmatched: true });
+          const approvedException = account.role === 'ALUMNI' && Boolean(account.institutionalExceptionApproved) && !matched?.record;
+          const validRosterEmail = Boolean(
+            matched?.record?.active
+            && matched.record.academicStatus === account.role
+            && matched.record.institutionalEmail?.toLowerCase() === account.email.toLowerCase(),
+          );
+          if (!approvedException && !validRosterEmail) return null;
+        } else if (account.role === 'COMPANY' && account.companyProfile?.approvalStatus !== 'APPROVED') {
+          return null;
+        }
       }
       const model=modelFor(t,purpose);const previous=await model.findFirst({where:{userId:user.id}});const date=now();
       if(previous?.sentAt&&date-new Date(previous.sentAt)<60000)throw fail('Espera un minuto antes de solicitar otro código.',429,'VERIFICATION_COOLDOWN');

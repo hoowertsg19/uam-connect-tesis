@@ -2,12 +2,11 @@
 
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
-import { ArrowLeft, ImagePlus, Trash2 } from "lucide-react";
+import { ArrowLeft, ImagePlus, Images, Trash2 } from "lucide-react";
 
-import { CompanyLayout } from "@/components/layout/company-layout";
+import { CompanyContentLoading, CompanyPageHeader } from "@/components/layout/company-workspace";
 import { EmptyState } from "@/components/shared/empty-state";
 import { ErrorState } from "@/components/shared/error-state";
-import { LoadingState } from "@/components/shared/loading-state";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -177,31 +176,47 @@ export function CompanyGalleryPage() {
     }
   };
   return (
-    <CompanyLayout activeItem="profile" section="Galería empresarial">
+    <>
       <div className="company-workspace">
-        <header className="grid gap-1">
-          <h1 className="text-2xl font-bold text-[#073F4B] sm:text-3xl">Tu galería empresarial</h1>
-          <p className="text-sm text-uam-muted">Administra las fotografías visibles en el perfil público de tu empresa.</p>
-        </header>
+        <CompanyPageHeader section="gallery" title="Tu galería empresarial"
+          description="Elige qué fotografías aparecen en el perfil público de tu empresa."
+          actions={<Button asChild variant="outline" size="sm">
+            <Link href="/company-profile#galeria">
+              <ArrowLeft className="size-4" aria-hidden="true" />
+              Volver al perfil
+            </Link>
+          </Button>}
+        />
         {loading ? (
-          <LoadingState title="Cargando galería empresarial..." />
+          <CompanyContentLoading title="Cargando galería empresarial…" />
         ) : loadError ? (
           <ErrorState title="No pudimos cargar tu galería" description={loadError}
             onRetry={() => setReloadTick((tick) => tick + 1)} />
         ) : (
-            <section className="min-w-0 grid gap-4" aria-labelledby="gallery-heading">
-              <div className="flex flex-wrap items-center justify-between gap-2">
+            <section className="company-panel grid gap-4" aria-labelledby="gallery-heading">
+              <div className="company-gallery-toolbar">
                 <div>
-                  <h2 id="gallery-heading" className="text-lg font-bold text-[#073F4B]">
+                  <h2 id="gallery-heading" className="company-section-title">
                     Fotografías publicadas
                   </h2>
                   <p className="text-xs text-uam-muted">
                     JPG o PNG de hasta 2 MiB. Pie de foto de hasta {COMPANY_GALLERY_MAX_CAPTION} caracteres.
                   </p>
                 </div>
-                <Badge variant="brand">
-                  {photos.length}/{photoLimit} fotos
-                </Badge>
+                <div className="flex flex-wrap items-center gap-3">
+                  <div className="company-gallery-capacity">
+                    <Badge variant="brand">{photos.length}/{photoLimit} fotos</Badge>
+                    <meter min={0} max={photoLimit} value={photos.length}
+                      aria-label="Espacio utilizado en la galería" />
+                  </div>
+                  {!adding && <Button asChild>
+                    <button ref={addButtonRef} type="button" disabled={photos.length >= photoLimit}
+                      onClick={() => setAdding(true)}>
+                      <ImagePlus className="size-4" aria-hidden="true" />
+                      Agregar imagen
+                    </button>
+                  </Button>}
+                </div>
               </div>
 
               {galleryFeedback && !photoToDelete && (
@@ -222,27 +237,30 @@ export function CompanyGalleryPage() {
 
               {photos.length === 0 ? (
                 <EmptyState
+                  className="company-empty"
+                  icon={<Images size={22} aria-hidden="true" />}
                   title="Tu galería aún no tiene fotografías"
                   description="Comparte imágenes de tu cultura y oficinas para que estudiantes y egresados UAM conozcan tu empresa."
                 />
               ) : (
-                <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                <ul className="company-gallery-grid">
                   {photos.map((photo) => {
                     const src = resolveMediaSrc(photo.url);
                     return (
                       <li
                         key={photo.id}
-                        className="flex flex-col overflow-hidden rounded-xl border border-[#DCE9EB] bg-white"
+                        className="company-gallery-photo"
                       >
                         {src && (
                           // eslint-disable-next-line @next/next/no-img-element
                           <img
                             src={src}
                             alt={photo.caption || "Fotografía de la galería empresarial"}
+                            loading="lazy"
                             className="aspect-[4/3] w-full bg-[#F4F7F8] object-cover"
                           />
                         )}
-                        <div className="flex flex-1 flex-col justify-between gap-2 p-3">
+                        <div className="company-gallery-caption">
                           <p className="text-sm text-[#142E38] [overflow-wrap:anywhere]">
                             {photo.caption || "Sin descripción"}
                           </p>
@@ -257,6 +275,7 @@ export function CompanyGalleryPage() {
                               setPhotoToDelete(photo);
                             }}
                             aria-label={`Eliminar foto ${photo.caption || photo.id}`}
+                            className="self-start"
                           >
                             <Trash2 className="size-3.5" aria-hidden="true" />
                             Eliminar
@@ -270,7 +289,7 @@ export function CompanyGalleryPage() {
               {adding ? (
               <form
                 onSubmit={(event) => void handleAddGalleryPhoto(event)}
-                className="company-panel grid min-w-0 gap-3 sm:grid-cols-2 sm:items-end"
+                 className="company-gallery-form grid min-w-0 gap-3 sm:grid-cols-2 sm:items-end"
               >
                 <div className="grid min-w-0 gap-1.5">
                   <Label htmlFor="gallery-file">Imagen (JPG o PNG)</Label>
@@ -310,23 +329,9 @@ export function CompanyGalleryPage() {
                   requestAnimationFrame(() => addButtonRef.current?.focus());
                 }}>Cancelar carga</Button>
               </form>
-              ) : (
-                <Button asChild className="justify-self-start">
-                  <button ref={addButtonRef} type="button" disabled={photos.length >= photoLimit}
-                    onClick={() => setAdding(true)}>
-                    <ImagePlus className="size-4" aria-hidden="true" />
-                    Agregar imagen
-                  </button>
-                </Button>
-              )}
+               ) : null}
             </section>
         )}
-        <Button asChild variant="outline" size="sm" className="justify-self-start">
-          <Link href="/company-profile#galeria">
-            <ArrowLeft className="size-4" aria-hidden="true" />
-            Volver al perfil
-          </Link>
-        </Button>
       </div>
       <Dialog open={Boolean(photoToDelete)} onOpenChange={(open) => { if (!open && !galleryBusy) setPhotoToDelete(null); }}>
         <DialogContent onCloseAutoFocus={(event) => {
@@ -361,6 +366,6 @@ export function CompanyGalleryPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </CompanyLayout>
+    </>
   );
 }

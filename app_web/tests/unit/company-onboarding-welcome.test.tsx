@@ -41,14 +41,14 @@ describe("M02-B3 Public Welcome, Recovery, Student Skills & Company Flows (PUB-0
 
     expect(
       screen.getByRole("heading", {
-        name: /Impulsamos el encuentro entre talento UAM y grandes equipos/i,
+        name: /Empleo y pasantías para la comunidad UAM/i,
       }),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: /Encontrar oportunidades/i }),
     ).toHaveAttribute("href", "/register");
     expect(
-      screen.getByRole("link", { name: /Soy una empresa/i }),
+      screen.getByRole("link", { name: /Registrar organización/i }),
     ).toHaveAttribute("href", "/company-terms");
   });
 
@@ -113,7 +113,12 @@ describe("M02-B3 Public Welcome, Recovery, Student Skills & Company Flows (PUB-0
         });
       }
       if (url.endsWith("/auth/register/company")) {
-        expect(JSON.parse(String(init?.body)).sector).toBe("Administración pública");
+        expect(JSON.parse(String(init?.body))).toMatchObject({
+          sector: "Administración pública",
+          recruiterAcademicLevel: "BACHELOR_ENGINEERING",
+          recruiterJobTitle: "Coordinadora de talento",
+          corporatePhone: "+505 22550000",
+        });
         return mockJsonResponse(201, {
           success: true,
           message: "ok",
@@ -156,9 +161,9 @@ describe("M02-B3 Public Welcome, Recovery, Student Skills & Company Flows (PUB-0
     fireEvent.click(
       screen.getByRole("button", { name: /Continuar a contacto y sede/i }),
     );
-    expect(
-      await screen.findByText(/3 letras, 7 dígitos, guion y 1 letra/i),
-    ).toBeInTheDocument();
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      /RUC nicaragüense de 14 caracteres o un NIF con el formato ABC1234567-X/i,
+    );
 
     fireEvent.change(screen.getByLabelText(/NIF \/ RUC/i), {
       target: { value: "ABC1234567-X" },
@@ -178,8 +183,17 @@ describe("M02-B3 Public Welcome, Recovery, Student Skills & Company Flows (PUB-0
     fireEvent.change(screen.getByLabelText(/Correo corporativo/i), {
       target: { value: "talento@innovacion.com" },
     });
-    fireEvent.change(screen.getByLabelText(/Teléfono de contacto/i), {
+    fireEvent.change(screen.getByLabelText(/Teléfono personal del reclutador/i), {
       target: { value: "88887777" },
+    });
+    fireEvent.change(screen.getByLabelText("Nivel académico"), {
+      target: { value: "BACHELOR_ENGINEERING" },
+    });
+    fireEvent.change(screen.getByLabelText("Cargo del reclutador"), {
+      target: { value: "Coordinadora de talento" },
+    });
+    fireEvent.change(screen.getByLabelText("Teléfono corporativo"), {
+      target: { value: "+505 22550000" },
     });
     fireEvent.change(screen.getByLabelText(/Dirección exacta de oficina/i), {
       target: { value: "Km 5 Carretera a Masaya" },

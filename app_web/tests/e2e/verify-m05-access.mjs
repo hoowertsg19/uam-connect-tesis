@@ -91,8 +91,8 @@ async function checkKeyboard(page, route) {
   if (route === "role-selection") {
     const participant = main.locator('a[href="/login"]');
     const company = main.locator('a[href="/company-login"]');
-    await expectContrast(participant.getByText("ENTRAR COMO PARTICIPANTE"), 4.5);
-    await expectContrast(company.getByText("ENTRAR COMO EMPRESA"), 4.5);
+    await expectContrast(participant.getByText("Participante UAM", { exact: true }), 4.5);
+    await expectContrast(company.getByText("Empresa", { exact: true }), 4.5);
     await participant.hover();
     assert.equal(await participant.evaluate((element) => getComputedStyle(element).translate), "none");
     await page.mouse.move(0, 0);

@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { changeInitialPassword } from "@/features/auth/api/registration-api";
 import { AuthSplitShell } from "@/features/auth/components/auth-split-shell";
 import { PasswordStrengthField } from "@/features/auth/components/password-strength-field";
+import { SharedReviewNotice } from "@/features/auth/components/shared-review-notice";
 import { useSession } from "@/features/auth/context/session-provider";
 import {
   PASSWORD_POLICY_REGEX,
@@ -155,6 +156,8 @@ export function ForcePasswordView() {
             <LockKeyhole className="h-4 w-4 shrink-0 text-[#007A87]" aria-hidden="true" />
             <span className="min-w-0 flex-1 wrap-break-word">Cuenta autenticada temporalmente: {activeChallenge.email}</span>
           </div>
+
+          <SharedReviewNotice visible={Boolean(activeChallenge.sharedReviewAccount)} />
 
           {errorMessage ? (
             <div

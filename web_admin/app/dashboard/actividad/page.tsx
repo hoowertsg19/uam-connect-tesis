@@ -70,11 +70,10 @@ export default function ActivityPage() {
     setFilters({ ...draft, search: draft.search.trim() });
   }
   return (
-    <div className="grid gap-6">
+    <div className="admin-stack">
       <AdminPageHeader
         title="Actividad"
         description="Encuentra decisiones por fecha, sección o nombre y abre su expediente desde el historial."
-        eyebrow="Historial institucional"
         icon={History}
         actions={
           <Button
@@ -89,7 +88,7 @@ export default function ActivityPage() {
       />
       <Card>
         <CardHeader>
-          <CardTitle>Encuentra una acción</CardTitle>
+          <CardTitle>Filtros de actividad</CardTitle>
           <CardDescription>
             Las fechas y horas corresponden a Nicaragua. Aplica los filtros para
             actualizar el historial.
@@ -97,7 +96,7 @@ export default function ActivityPage() {
         </CardHeader>
         <CardContent>
           <form onSubmit={apply}>
-            <FieldGroup className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+            <FieldGroup className="admin-report-filters">
               <Field>
                 <FieldLabel htmlFor="activity-search">
                   Nombre, correo o motivo
@@ -197,7 +196,7 @@ export default function ActivityPage() {
             </CardHeader>
             <CardContent>
               {data.events.length ? (
-                <ol className="admin-activity-list">
+                  <ol className="admin-activity-list" aria-label="Acciones registradas">
                   {data.events.map((event) => (
                     <li key={event.id}>
                       <div className="min-w-0 flex-1">
@@ -228,7 +227,7 @@ export default function ActivityPage() {
                         <p className="break-words">
                           {event.actor || "Equipo UAM"}
                         </p>
-                        <time>{dateTime(event.createdAt)}</time>
+                         <time dateTime={event.createdAt}>{dateTime(event.createdAt)}</time>
                       </div>
                     </li>
                   ))}

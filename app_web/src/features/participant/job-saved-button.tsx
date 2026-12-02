@@ -18,6 +18,7 @@ export function JobSavedButton({ id, title, saved, onSaved, icon = false, dashbo
   const [confirmed, setConfirmed] = useState<boolean | null>(null);
   const pending = useRef(false);
   const pressed = confirmed ?? saved;
+  const action = pressed ? "Quitar de guardadas" : "Guardar vacante";
 
   async function toggle() {
     if (pending.current) return;
@@ -35,19 +36,20 @@ export function JobSavedButton({ id, title, saved, onSaved, icon = false, dashbo
 
   return <>
     <Button
-      variant={icon ? "ghost" : "secondary"}
+      variant={dashboard ? "outline" : icon ? "ghost" : "secondary"}
       size={icon ? "icon" : "sm"}
-      className={dashboard ? "participant-job__save" : icon ? "border-border" : "whitespace-normal sm:whitespace-normal"}
-      aria-label={`Guardar ${title}`}
-      aria-pressed={pressed}
+      className={icon ? "border-border" : "whitespace-normal sm:whitespace-normal"}
+      aria-label={icon || dashboard ? `Guardar ${title}` : `${action}: ${title}`}
+      aria-pressed={icon || dashboard ? pressed : undefined}
+      data-campus-save={confirmed === null ? undefined : String(confirmed)}
       loading={loading}
       disabled={Boolean(error)}
       onClick={() => void toggle()}
     >
-      <Bookmark fill={pressed ? "currentColor" : "none"} aria-hidden="true" />
-      {!icon && (pressed ? "Quitar de guardadas" : "Guardar vacante")}
+      <Bookmark key={String(pressed)} fill={pressed ? "currentColor" : "none"} aria-hidden="true" />
+      {dashboard ? (pressed ? "Guardada" : "Guardar") : !icon && action}
     </Button>
-    {error && <p className={dashboard ? "participant-job__error" : "text-sm text-destructive"} role="alert">
+    {error && <p className="text-sm text-destructive" role="alert">
       {error.message} Actualiza la vista para comprobar si se guardó el cambio.
     </p>}
   </>;

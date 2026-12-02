@@ -11,7 +11,7 @@
 
 const cloudinary = require('../config/cloudinary');
 
-const uploadFailed = () => new Error('No se pudo subir la imagen al proveedor.');
+const uploadFailed = () => Object.assign(new Error('No se pudo subir la imagen al proveedor.'), { statusCode: 503 });
 
 /**
  * Sube un buffer de archivo a Cloudinary.
@@ -22,6 +22,7 @@ const uploadFailed = () => new Error('No se pudo subir la imagen al proveedor.')
  * @throws {Error}                    - Si Cloudinary rechaza la subida
  */
 const uploadToCloudinary = (buffer, options = {}) => {
+  if (process.env.IMAGE_STORAGE_PROVIDER === 'disabled') return Promise.reject(uploadFailed());
   return new Promise((resolve, reject) => {
     // Defaults razonables que el caller puede sobreescribir
     const uploadOptions = {

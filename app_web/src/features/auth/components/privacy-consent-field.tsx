@@ -5,6 +5,7 @@ import Link from "next/link";
 import { AlertTriangle, FileText, RefreshCw, X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogClose, DialogContent, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { fetchPrivacyPolicy } from "@/features/auth/api/registration-api";
 import type { PublicPrivacyPolicy } from "@/types/api";
 
@@ -14,6 +15,7 @@ interface PrivacyConsentFieldProps {
   onPolicyLoaded?: (policy: PublicPrivacyPolicy | null) => void;
   error?: string | null;
   disabled?: boolean;
+  campus?: boolean;
 }
 
 export function PrivacyConsentField({
@@ -22,6 +24,7 @@ export function PrivacyConsentField({
   onPolicyLoaded,
   error,
   disabled = false,
+  campus = false,
 }: PrivacyConsentFieldProps) {
   const [policy, setPolicy] = useState<PublicPrivacyPolicy | null>(null);
   const [loading, setLoading] = useState(true);
@@ -69,7 +72,7 @@ export function PrivacyConsentField({
   };
 
   useEffect(() => {
-    if (!modalOpen) return;
+    if (!modalOpen || campus) return;
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         setModalOpen(false);
@@ -77,9 +80,33 @@ export function PrivacyConsentField({
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [modalOpen]);
+  }, [campus, modalOpen]);
 
   const unavailable = Boolean(policy && !policy.registrationAvailable);
+  const title = `Aviso de Privacidad UAM Connect${policy?.version ? ` (${policy.version})` : ""}`;
+  const details = policy && (
+    <>
+      <dl className="grid grid-cols-1 gap-3 rounded-2xl bg-[#F4F7F8] p-4 text-xs sm:grid-cols-2">
+        <div>
+          <dt className="font-semibold text-[#566D77]">Responsable</dt>
+          <dd className="mt-0.5 text-[#142E38]">{policy.responsible}</dd>
+        </div>
+        <div>
+          <dt className="font-semibold text-[#566D77]">Contacto</dt>
+          <dd className="mt-0.5 text-[#142E38]">{policy.contact || "soporte@uamv.edu.ni"}</dd>
+        </div>
+        <div>
+          <dt className="font-semibold text-[#566D77]">Finalidad</dt>
+          <dd className="mt-0.5 text-[#142E38]">{policy.purpose}</dd>
+        </div>
+        <div>
+          <dt className="font-semibold text-[#566D77]">Retención</dt>
+          <dd className="mt-0.5 text-[#142E38]">{policy.retention}</dd>
+        </div>
+      </dl>
+      <div className="whitespace-pre-line text-sm text-[#142E38]">{policy.content}</div>
+    </>
+  );
 
   return (
     <div className="space-y-2.5">
@@ -155,14 +182,32 @@ export function PrivacyConsentField({
                 {policy.purpose || "Gestión de vinculación laboral institucional."}
               </p>
               <div className="flex flex-wrap items-center gap-3 pt-0.5">
-                <button
+                 {campus ? (
+                   <Dialog open={modalOpen} onOpenChange={setModalOpen}>
+                     <DialogTrigger asChild>
+                       <Button type="button" variant="link" className="min-h-11 px-0">
+                         <FileText size={16} aria-hidden="true" /> Leer aviso completo aquí
+                       </Button>
+                     </DialogTrigger>
+                     <DialogContent aria-describedby={undefined} className="campus-overlay max-w-2xl wrap-anywhere">
+                       <DialogTitle className="pr-11">{title}</DialogTitle>
+                       <div className="grid gap-4">{details}</div>
+                       <div className="flex flex-wrap justify-end gap-2 border-t pt-4">
+                         <DialogClose asChild><Button type="button" variant="outline">Cerrar</Button></DialogClose>
+                         {policy.registrationAvailable && (
+                           <DialogClose asChild><Button type="button" onClick={() => onAcceptedChange(true)}>Aceptar y continuar</Button></DialogClose>
+                         )}
+                       </div>
+                     </DialogContent>
+                   </Dialog>
+                 ) : <button
                   type="button"
                   onClick={() => setModalOpen(true)}
                   className="inline-flex min-h-8 items-center gap-1.5 font-semibold text-[#007A87] underline underline-offset-4 hover:text-[#073F4B] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0099A8]"
                 >
                   <FileText className="h-3.5 w-3.5" aria-hidden="true" />
                   Leer aviso completo aquí
-                </button>
+                 </button>}
                 <Link
                   href="/privacidad"
                   target="_blank"
@@ -183,7 +228,7 @@ export function PrivacyConsentField({
         </p>
       ) : null}
 
-      {modalOpen && policy ? (
+      {!campus && modalOpen && policy ? (
         <div
           role="dialog"
           aria-modal="true"
@@ -197,8 +242,7 @@ export function PrivacyConsentField({
                   id="privacy-modal-title"
                   className="text-lg font-bold text-[#073F4B]"
                 >
-                  Aviso de Privacidad UAM Connect{" "}
-                  {policy.version ? `(${policy.version})` : ""}
+                   {title}
                 </h2>
                 <p className="text-xs text-[#566D77]">{policy.responsible}</p>
               </div>
@@ -213,30 +257,7 @@ export function PrivacyConsentField({
             </div>
 
             <div className="space-y-4 overflow-y-auto px-6 py-5 text-sm leading-relaxed text-[#142E38]">
-              <dl className="grid grid-cols-1 gap-3 rounded-2xl bg-[#F4F7F8] p-4 text-xs sm:grid-cols-2">
-                <div>
-                  <dt className="font-semibold text-[#566D77]">Responsable</dt>
-                  <dd className="mt-0.5 text-[#142E38]">{policy.responsible}</dd>
-                </div>
-                <div>
-                  <dt className="font-semibold text-[#566D77]">Contacto</dt>
-                  <dd className="mt-0.5 text-[#142E38]">
-                    {policy.contact || "soporte@uamv.edu.ni"}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="font-semibold text-[#566D77]">Finalidad</dt>
-                  <dd className="mt-0.5 text-[#142E38]">{policy.purpose}</dd>
-                </div>
-                <div>
-                  <dt className="font-semibold text-[#566D77]">Retención</dt>
-                  <dd className="mt-0.5 text-[#142E38]">{policy.retention}</dd>
-                </div>
-              </dl>
-
-              <div className="whitespace-pre-line text-sm text-[#142E38]">
-                {policy.content}
-              </div>
+               {details}
             </div>
 
             <div className="flex flex-wrap items-center justify-end gap-3 border-t border-[#D8E3E6] px-6 py-4">

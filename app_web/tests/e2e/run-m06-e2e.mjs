@@ -310,7 +310,7 @@ try {
     await login(employerPage, webUrl, company, true);
     await employerPage.getByRole("heading", { level: 1, name: /Hola, Innovación Tecnológica UAM Test/i }).waitFor();
     await employerPage.getByText("QA M06 · Ingeniero Fullstack").first().waitFor();
-    const activity = employerPage.getByRole("region", { name: "Esta semana" });
+    const activity = employerPage.getByRole("region", { name: "Resumen semanal" });
     await activity.getByText(/2 postulaciones nuevas/).waitFor();
     const activityResponse = await apiFor(employerPage, apiUrl, "/company/dashboard/activity");
     assert.equal(activityResponse.status(), 200);
@@ -322,7 +322,7 @@ try {
     await checkResponsive(employerPage, "company-dashboard");
     await employerPage.screenshot({ path: path.join(output, "emp-01-actividad.png"), fullPage: true });
     await employerPage.route("**/api/company/dashboard/activity", (route) => route.abort());
-    await employerPage.getByRole("button", { name: "Actualizar" }).click();
+    await employerPage.getByRole("button", { name: "Actualizar panel empresarial" }).click();
     await activity.getByText("No pudimos cargar la actividad semanal").waitFor();
     await employerPage.unroute("**/api/company/dashboard/activity");
     await activity.getByRole("button", { name: "Reintentar" }).click();
@@ -333,9 +333,37 @@ try {
     assert.deepEqual((await foreignWeekly.json()).data.days.map(({ count }) => count), Array(7).fill(0));
     assert.equal((await apiFor(studentPage, apiUrl, "/company/dashboard/activity")).status(), 403);
 
-    // 3. Perfil empresarial: edición y persistencia
-    await employerPage.goto(`${webUrl}/company-profile`);
+    // 3. La navegación permanece disponible mientras se verifica la sección de destino.
+    await employerPage.emulateMedia({ reducedMotion: "no-preference" });
+    const companyNav = employerPage.getByRole("navigation", { name: "Navegación empresarial" });
+    const topbar = await employerPage.locator(".company-topbar").elementHandle();
+    let finishVerification;
+    const verification = new Promise((resolve) => { finishVerification = resolve; });
+    const operationUrl = "**/api/company/operation-status";
+    const delayOperation = async (route) => {
+      if (new URL(route.request().frame().url()).pathname === "/company-profile") {
+        await verification;
+      }
+      await route.continue().catch((error) => {
+        if (!error.message.includes("Route is already handled")) throw error;
+      });
+    };
+    await employerPage.route(operationUrl, delayOperation);
+    try {
+      await companyNav.getByRole("link", { name: "Perfil empresarial" }).click();
+      await employerPage.locator("main").getByRole("status").filter({ hasText: "Cargando la sección" }).waitFor();
+      assert.equal(await employerPage.locator("[data-company-loading]").evaluate((element) => getComputedStyle(element).animationName), "none");
+      assert.equal(await topbar.evaluate((element) => element === document.querySelector(".company-topbar")), true);
+      assert.equal(await companyNav.getByRole("link", { name: "Perfil empresarial" }).getAttribute("aria-current"), "page");
+      assert.equal(await employerPage.getByRole("button", { name: "Editar perfil", exact: true }).count(), 0);
+    } finally {
+      finishVerification();
+    }
+
+    // Perfil empresarial: edición y persistencia
     await employerPage.getByRole("heading", { level: 1, name: "Perfil empresarial" }).waitFor();
+    assert.equal(await employerPage.locator("main .company-workspace").evaluate((element) => getComputedStyle(element).animationName), "company-section-enter");
+    await employerPage.unroute(operationUrl, delayOperation);
     await employerPage.getByRole("button", { name: "Editar perfil", exact: true }).click();
     await employerPage.getByLabel("Dirección de oficina").fill("Managua, Centro Corporativo UAM #42");
     await employerPage.getByRole("button", { name: "Guardar cambios del perfil" }).click();
@@ -403,10 +431,16 @@ try {
     await deleteDialog.getByRole("button", { name: "Eliminar foto" }).click();
     await employerPage.getByText("Foto eliminada de tu galería.").waitFor();
     assert.equal(await prisma.companyPhoto.count({ where: { id: galleryRow.id } }), 0);
+    await employerPage.getByRole("link", { name: "Volver al perfil" }).click();
+    await employerPage.waitForFunction(() => document.activeElement?.id === "galeria");
 
     // 4. Configuración: preferencias empresariales persistentes
-    await employerPage.goto(`${webUrl}/company-settings`);
+    await employerPage.emulateMedia({ reducedMotion: "reduce" });
+    await companyNav.getByRole("link", { name: "Ayuda", exact: true }).click();
+    await employerPage.waitForFunction(() => document.activeElement?.id === "ayuda");
     await employerPage.getByRole("heading", { level: 1, name: "Configuración y seguridad" }).waitFor();
+    assert.equal(await employerPage.locator("main .company-workspace").evaluate((element) => getComputedStyle(element).animationName), "none");
+    await employerPage.emulateMedia({ reducedMotion: "no-preference" });
     const newAppsCheckbox = employerPage.getByLabel("Avisarme cuando reciba nuevas postulaciones");
     await newAppsCheckbox.uncheck();
     await employerPage.getByRole("button", { name: "Guardar preferencias" }).click();

@@ -271,7 +271,11 @@ const uploadStudentProfilePicture = async (req, res) => {
     );
   } catch (error) {
     logFailure('[profileController] uploadStudentProfilePicture', error);
-    return response(res, error.statusCode || 500, false, null, error.statusCode < 500 ? error.message : 'Error interno al subir la foto.');
+    const status = error.statusCode || 500;
+    const message = status < 500 ? error.message : status === 503
+      ? 'El almacenamiento de imágenes no está disponible. Intenta más tarde.'
+      : 'Error interno al subir la foto.';
+    return response(res, status, false, null, message);
   }
 };
 

@@ -1,9 +1,10 @@
 "use client";
 
 import { useCallback, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { Building2 } from "lucide-react";
+import { ArrowRight, Bookmark, BriefcaseBusiness, Building2, ClipboardList, MapPin, Sparkles } from "lucide-react";
 import Link from "next/link";
 
+import styles from "@/components/layout/dashboards.module.css";
 import { EmptyState } from "@/components/shared/empty-state";
 import { ErrorState } from "@/components/shared/error-state";
 import { LoadingState } from "@/components/shared/loading-state";
@@ -13,10 +14,12 @@ import { NICARAGUA_DEPARTMENTS } from "@/features/auth/utils/validation";
 import { useApiRequest } from "@/hooks/use-api-request";
 import type { ApiError } from "@/lib/api";
 import type { JobModality, OpportunityType } from "@/types/api";
-import { getExploreJobs, getSavedJobs, updateProfilePreferences, type DashboardJob, type ParticipantProfile } from "./dashboard-api";
+import { getExploreJobs, updateProfilePreferences, type DashboardJob, type ParticipantProfile, type SavedDashboardJob } from "./dashboard-api";
 import { useDashboardResource } from "./use-dashboard-resource";
 import { applicationHref, applicationStatuses, applicationTitle, type ParticipantApplication } from "./applications-api";
 import { companyHref } from "./company-profile-api";
+import { jobHref } from "./job-catalog-api";
+import { JobSavedButton } from "./job-saved-button";
 
 const modalities: Record<JobModality, string> = { ON_SITE: "Presencial", HYBRID: "Híbrido", REMOTE: "Remoto" };
 const availabilityOptions = ["Inmediata", "En 2 semanas", "En 1 mes", "Flexible"];
@@ -26,16 +29,18 @@ export function Resource<T>({
   error,
   reload,
   title,
+  pending,
   children,
 }: {
   data: T | null;
   error: ApiError | null;
   reload: () => void;
   title: string;
+  pending?: ReactNode;
   children: (data: T) => ReactNode;
 }) {
   if (error) return <ErrorState title={`No se pudo cargar ${title}`} description={error.message} onRetry={reload} />;
-  if (data === null) return <LoadingState title={`Cargando ${title}`} rows={2} />;
+  if (data === null) return pending ?? <LoadingState title={`Cargando ${title}`} rows={2} />;
   return children(data);
 }
 
@@ -50,7 +55,7 @@ export function DashboardDialog({
   return (
     <Dialog>
       <DialogTrigger asChild>{trigger}</DialogTrigger>
-      <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto [overflow-wrap:anywhere]">
+      <DialogContent className="campus-overlay wrap-anywhere">
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription className={description ? undefined : "sr-only"}>{description || title}</DialogDescription>
@@ -61,42 +66,30 @@ export function DashboardDialog({
   );
 }
 
-export function JobDetails({ job, href, children }: { job: DashboardJob; href?: string; children?: ReactNode }) {
+function ExploreJob({ job }: { job: DashboardJob }) {
   const company = job.companyProfile;
   const employer = [company?.companyName, job.location || company?.location].filter(Boolean).join(" · ");
   const details = [modalities[job.modality], job.opportunityType === "INTERNSHIP" ? "Pasantía" : "Empleo", job.schedule].filter(Boolean).join(" · ");
   return (
     <li className="participant-job">
       <span className="participant-job__icon" aria-hidden="true"><Building2 /></span>
-      {children && <p className="participant-job__type">{job.opportunityType === "INTERNSHIP" ? "Pasantía" : "Empleo"}</p>}
       <div className="participant-job__copy">
         <h3>{job.title}</h3>
-        {employer && <p>{href && company?.id
-          ? <Link prefetch={false} className="underline underline-offset-2" href={companyHref(company.id, new URLSearchParams({ view: "recommended" }))}>{employer}</Link>
-          : employer}</p>}
+        {employer && <p>{employer}</p>}
         <p className="participant-job__details">{details}</p>
       </div>
-      {href ? (
-        <Button asChild variant="secondary" size="sm" className="participant-job__action">
-          <Link href={href} aria-label={`Ver vacante: ${job.title}`}>Ver vacante <span aria-hidden="true">→</span></Link>
-        </Button>
-      ) : <DashboardDialog
+      <DashboardDialog
         title={job.title}
         description={[employer, details].filter(Boolean).join(" · ")}
-        trigger={<Button variant="secondary" size="sm" className="participant-job__action" aria-label={`Ver vacante: ${job.title}`}>Ver vacante <span aria-hidden="true">→</span></Button>}
+        trigger={<Button variant="secondary" size="sm" className="participant-job__action" aria-label={`Ver vacante: ${job.title}`}>
+          Ver vacante <ArrowRight aria-hidden="true" />
+        </Button>}
       >
         <p className="text-sm whitespace-pre-line text-uam-muted">{job.description}</p>
         {job.requirements && <div><h3 className="font-semibold">Requisitos</h3><p className="text-sm whitespace-pre-line text-uam-muted">{job.requirements}</p></div>}
-      </DashboardDialog>}
-      {children}
+      </DashboardDialog>
     </li>
   );
-}
-
-export function JobList({ jobs, empty }: { jobs: DashboardJob[]; empty: string }) {
-  return jobs.length
-    ? <ul className="participant-jobs">{jobs.map((job) => <JobDetails key={job.id} job={job} />)}</ul>
-    : <EmptyState title={empty} description="Aquí aparecerán las oportunidades disponibles para esta vista." />;
 }
 
 export function ExplorePreview() {
@@ -124,42 +117,114 @@ function ExploreResults({ load }: { load: (signal: AbortSignal) => ReturnType<ty
     <Resource {...preview} title="las vacantes">
       {({ jobs, pagination }) => <>
         {pagination.total > jobs.length && <p className="text-xs text-uam-muted">Vista inicial de {jobs.length} de {pagination.total} oportunidades.</p>}
-        <JobList jobs={jobs} empty="No hay vacantes para este filtro" />
+        {jobs.length
+          ? <ul className="participant-jobs">{jobs.map((job) => <ExploreJob key={job.id} job={job} />)}</ul>
+          : <EmptyState title="No hay vacantes para este filtro" description="Cambia el tipo de oportunidad para ver otros resultados." />}
       </>}
     </Resource>
   );
 }
 
-export function SavedPreview() {
-  const saved = useDashboardResource(getSavedJobs);
-  return (
-    <Resource {...saved} title="las vacantes guardadas">
-      {(entries) => {
-        const jobs = entries.flatMap(({ job }) => job ? [job] : []);
-        return <>
-          {jobs.length > 3 && <p className="text-xs text-uam-muted">Tus 3 vacantes guardadas más recientes.</p>}
-          <JobList jobs={jobs.slice(0, 3)} empty="Todavía no tienes vacantes guardadas" />
-        </>;
-      }}
-    </Resource>
-  );
+export function RecommendedJobs({ jobs, savedChanges, onSaved }: {
+  jobs: DashboardJob[];
+  savedChanges: Record<string, { after: boolean }>;
+  onSaved: (job: DashboardJob, saved: boolean) => void;
+}) {
+  const [page, setPage] = useState(0);
+  const count = Math.ceil(jobs.length / 2);
+  const current = Math.min(page, count - 1);
+  return <>
+    <ul className={styles.opportunityGrid} key={current}>
+      {jobs.slice(current * 2, current * 2 + 2).map((job) => {
+        const employer = job.companyProfile;
+        const location = job.location || employer?.location;
+        const href = jobHref(job.id, "view=recommended");
+        const canApply = job.capacity?.isAcceptingApplications && !job.hasApplied;
+        return <li key={job.id} className={`${styles.panel} ${styles.opportunityCard}`}>
+          <div className={styles.jobTop}>
+            <JobMonogram company={employer?.companyName} />
+            <div>
+              <h3>{job.title}</h3>
+              {employer && (employer.id
+                ? <Link className={`${styles.muted} hover:underline`} href={companyHref(employer.id, new URLSearchParams({ view: "recommended" }))}>{employer.companyName}</Link>
+                : <p className={styles.muted}>{employer.companyName}</p>)}
+            </div>
+          </div>
+          <div className={styles.jobMeta}>
+            <span><BriefcaseBusiness aria-hidden="true" />{job.opportunityType === "INTERNSHIP" ? "Pasantía" : "Empleo"}{job.modality ? ` · ${modalities[job.modality]}` : ""}</span>
+            {location && <span><MapPin aria-hidden="true" />{location}</span>}
+          </div>
+          {Boolean(job.matchedSkills?.length) && <ul className={styles.jobTags} aria-label="Habilidades en común">
+            {job.matchedSkills?.slice(0, 4).map((skill) => <li key={skill}>{skill}</li>)}
+          </ul>}
+          {job.description && <p className={`${styles.muted} line-clamp-2`}>{job.description}</p>}
+          {job.matchReasons?.[0] && <p className="flex items-start gap-1.5 text-xs text-primary">
+            <Sparkles aria-hidden="true" className="size-3.5 shrink-0" />{job.matchReasons[0]}
+          </p>}
+          <div className={styles.jobActions}>
+            <JobSavedButton id={job.id} title={job.title} dashboard
+              saved={savedChanges[job.id]?.after ?? Boolean(job.saved)} onSaved={(value) => onSaved(job, value)} />
+            <Button asChild size="sm">
+              <Link href={canApply ? `${href}#vacancy-status` : href}
+                aria-label={`${canApply ? "Postularme a" : "Ver vacante:"} ${job.title}`}>
+                {canApply ? "Postularme" : "Ver vacante"} <ArrowRight aria-hidden="true" data-icon="inline-end" />
+              </Link>
+            </Button>
+          </div>
+        </li>;
+      })}
+    </ul>
+    {count > 1 && <div className={styles.pageDots} role="group" aria-label="Páginas de recomendaciones">
+      {Array.from({ length: count }, (_, index) => <button type="button" key={index} aria-pressed={current === index}
+        aria-label={`Recomendaciones, página ${index + 1}`} onClick={() => setPage(index)} />)}
+    </div>}
+  </>;
 }
 
-export function ApplicationPreview({ applications }: { applications: ParticipantApplication[] }) {
-  if (applications.length === 0) return <p role="status" className="text-sm text-uam-muted">Todavía no tienes postulaciones.</p>;
-  return (
-    <ul className="participant-activity">
-      {applications.slice(0, 3).map((item) => (
-        <li key={item.id}>
-          <span aria-hidden="true" className={item.status === "REVIEWING" ? "participant-activity__review" : undefined} />
-          <div>
-            <p><Link className="underline underline-offset-4" href={applicationHref(item.id)}>{applicationTitle(item)}</Link></p>
-            <small>{applicationStatuses[item.status]}</small>
-          </div>
-        </li>
-      ))}
-    </ul>
-  );
+function JobMonogram({ company }: { company?: string }) {
+  return <span className={styles.iconTile} aria-hidden="true">
+    {company?.trim() ? company.trim().charAt(0).toLocaleUpperCase("es") : <Building2 />}
+  </span>;
+}
+
+export function SavedJobsPanel({ entries }: { entries: SavedDashboardJob[] }) {
+  const jobs = entries.flatMap(({ job }) => job ? [job] : []).slice(0, 2);
+  if (!jobs.length) return <p className={styles.muted}>Guarda una vacante para encontrarla aquí cuando quieras retomarla.</p>;
+  return <ul className={styles.savedList}>
+    {jobs.map((job) => <li key={job.id}>
+      <JobMonogram company={job.companyProfile?.companyName} />
+      <div><h3>{job.title}</h3>{job.companyProfile && <p className={styles.muted}>{job.companyProfile.companyName}</p>}</div>
+      {job.location && <span className={styles.jobMeta}><MapPin aria-hidden="true" />{job.location}</span>}
+      <Link href={jobHref(job.id, "view=saved")} className={styles.textLink} aria-label={`Ver vacante guardada: ${job.title}`}>
+        Ver vacante <ArrowRight aria-hidden="true" />
+      </Link>
+    </li>)}
+  </ul>;
+}
+
+const activityDate = new Intl.DateTimeFormat("es-NI", { day: "numeric", month: "short", timeZone: "America/Managua" });
+
+export function ApplicationPreview({ applications, saved }: { applications: ParticipantApplication[]; saved: SavedDashboardJob[] }) {
+  const entries = [
+    ...applications.map((item) => ({
+      key: `application-${item.id}`, href: applicationHref(item.id), date: item.appliedAt,
+      title: applicationTitle(item), detail: [applicationStatuses[item.status], item.job?.companyName].filter(Boolean).join(" · "), icon: ClipboardList,
+    })),
+    ...saved.flatMap(({ job, createdAt, id }) => job && createdAt ? [{
+      key: `saved-${id}`, href: jobHref(job.id, "view=saved"), date: createdAt, title: "Vacante guardada",
+      detail: [job.title, job.companyProfile?.companyName].filter(Boolean).join(" · "), icon: Bookmark,
+    }] : []),
+  ].sort((a, b) => (Date.parse(b.date) || 0) - (Date.parse(a.date) || 0)).slice(0, 3);
+  if (!entries.length) return <p role="status" className={styles.muted}>Todavía no tienes postulaciones.</p>;
+  return <ul className={styles.activity}>
+    {entries.map(({ key, href, title, detail, date, icon: Icon }) => <li key={key}>
+      <Link href={href}>
+        <span className={styles.iconTile}><Icon aria-hidden="true" /></span>
+        <span><strong>{title}</strong><small>{detail}</small></span>
+        {Number.isFinite(Date.parse(date)) && <time dateTime={date}>{activityDate.format(new Date(date))}</time>}
+      </Link>
+    </li>)}
+  </ul>;
 }
 
 export function ProfilePreferences({ profile, onSaved, expanded = false }: {

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { CalendarDays, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -40,11 +41,16 @@ const loadSchedule = (signal: AbortSignal) => apiClient.get<Schedule>(endpoint, 
 
 export function WeeklySchedule() {
   const [open, setOpen] = useState(false);
-  return <section className="grid min-w-0 gap-3 rounded-xl border bg-background p-4">
-    <h2 className="text-lg font-semibold">Horarios y disponibilidad</h2>
-    <Button variant="secondary" className="justify-self-start" aria-expanded={open} onClick={() => setOpen(!open)}>
-      {open ? "Ocultar horario" : "Gestionar horario"}
-    </Button>
+  return <section className="campus-panel grid min-w-0 gap-3">
+    <div className="campus-section-toolbar">
+      <div className="grid gap-1">
+        <h2 className="campus-section-title campus-label-icon"><CalendarDays aria-hidden="true" /> Horarios y disponibilidad</h2>
+        <p className="text-sm text-uam-muted">Organiza tus clases y la disponibilidad que quieras declarar.</p>
+      </div>
+      <Button variant="secondary" className="campus-schedule-toggle" aria-expanded={open} onClick={() => setOpen(!open)}>
+        {open ? "Ocultar horario" : "Gestionar horario"} <ChevronDown aria-hidden="true" />
+      </Button>
+    </div>
     {open && <ScheduleContent />}
   </section>;
 }
@@ -68,7 +74,7 @@ function ScheduleContent() {
     return true;
   }
 
-  return <div className="grid gap-5">
+  return <div className="campus-schedule-content grid gap-5">
     <div className="flex flex-wrap items-center gap-2">
       <Button variant="outline" size="sm" loading={request.loading} onClick={() => void execute(loadSchedule)}>
         {view ? "Recargar horario" : "Reintentar consulta"}
@@ -106,13 +112,13 @@ function ScheduleContent() {
 function Week({ view }: { view: Schedule }) {
   return <section aria-label="Resumen semanal" className="grid gap-2">
     <h3 className="font-semibold">Resumen semanal</h3>
-    <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+    <ul className="campus-week-grid">
       {scheduleDays.map((label, index) => {
         const events = [
           ...view.classes.filter((row) => row.inEffect && row.day === index + 1).map((row) => ({ ...row, label: row.title ? `Clase · ${row.title}` : "Clase" })),
           ...view.availability.intervals.filter((row) => row.day === index + 1).map((row) => ({ ...row, label: "Disponible" })),
         ].sort((a, b) => a.start.localeCompare(b.start));
-        return <li key={label} className="min-w-0 rounded-md border p-2">
+        return <li key={label} className="campus-week-day" data-filled={events.length > 0 || undefined}>
           <h4 className="text-sm font-semibold">{label}</h4>
           <ul className="grid gap-1 text-sm text-uam-muted">
             {events.length ? events.map((row) => <li key={row.id} className="wrap-anywhere">{range(row)} · {row.label}</li>)
@@ -163,7 +169,7 @@ function ClassEditor({ current, view, busy, errorMessage, onSave }: {
   const label = current ? "Editar clase" : "Agregar clase";
   return <Dialog open={open} onOpenChange={openChange}>
     <DialogTrigger asChild><Button variant="secondary" size="sm" className="justify-self-start" disabled={busy}>{label}</Button></DialogTrigger>
-    <DialogContent className="max-h-[90dvh] overflow-y-auto">
+    <DialogContent className="campus-overlay">
       <DialogHeader><DialogTitle>{label}</DialogTitle><DialogDescription>Registra un bloque semanal en horario de Managua.</DialogDescription></DialogHeader>
       <form className="grid gap-3" onSubmit={(event) => void submit(event)}>
         <label className="grid gap-1 text-sm">Carrera o matrícula
@@ -236,7 +242,7 @@ function Confirm({ label, description, busy, onConfirm }: { label: string; descr
   const [open, setOpen] = useState(false);
   return <Dialog open={open} onOpenChange={(value) => { if (!busy) setOpen(value); }}>
     <DialogTrigger asChild><Button variant="outline" size="sm" disabled={busy}>{label}</Button></DialogTrigger>
-    <DialogContent>
+    <DialogContent className="campus-overlay">
       <DialogHeader><DialogTitle>{label}</DialogTitle><DialogDescription>{description}</DialogDescription></DialogHeader>
       <Button variant="destructive" loading={busy} onClick={() => void onConfirm().then((saved) => { if (saved) setOpen(false); })}>Confirmar retirada</Button>
     </DialogContent>

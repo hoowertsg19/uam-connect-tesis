@@ -361,6 +361,7 @@ const login = async (req, res) => {
           profilePictureUrl: user.profilePictureUrl,
           firstName: user.studentProfile?.firstName || user.adminProfile?.firstName || null,
           lastName: user.studentProfile?.lastName || user.adminProfile?.lastName || null,
+          sharedReviewAccount: pilot.isSharedReviewAccount(user),
         },
         mustChangePassword: user.mustChangePassword,
       },
@@ -614,7 +615,7 @@ const getMe=async(req,res)=>{try{
   const pending=['STUDENT','ALUMNI'].includes(u.role)&&!u.emailVerifiedAt;
   const requiresRegistrationReview=['STUDENT','ALUMNI'].includes(u.role)&&!u.studentProfile?.registrationReviewedAt;
   const challenge=pending?await prisma.emailVerificationChallenge.findUnique({where:{userId:u.id}}):null;
-  return response(res,200,true,{id:u.id,email:u.email,role:u.role,mustChangePassword:u.mustChangePassword,approvalStatus:u.approvalStatus,verified:Boolean(u.verifiedAt),emailVerified:Boolean(u.emailVerifiedAt),canApply:!requiresRegistrationReview&&['STUDENT','ALUMNI'].includes(u.role)&&Boolean(u.emailVerifiedAt&&u.verifiedAt)&&u.approvalStatus==='APPROVED',authVersion:u.authVersion,firstName:u.studentProfile?.firstName||u.adminProfile?.firstName||null,lastName:u.studentProfile?.lastName||u.adminProfile?.lastName||null,requiresEmailVerification:pending,requiresRegistrationReview,verificationRequestId:challenge?.id||null},'Sesión vigente.');
+  return response(res,200,true,{id:u.id,email:u.email,role:u.role,mustChangePassword:u.mustChangePassword,approvalStatus:u.approvalStatus,verified:Boolean(u.verifiedAt),emailVerified:Boolean(u.emailVerifiedAt),canApply:!requiresRegistrationReview&&['STUDENT','ALUMNI'].includes(u.role)&&Boolean(u.emailVerifiedAt&&u.verifiedAt)&&u.approvalStatus==='APPROVED',authVersion:u.authVersion,firstName:u.studentProfile?.firstName||u.adminProfile?.firstName||null,lastName:u.studentProfile?.lastName||u.adminProfile?.lastName||null,sharedReviewAccount:pilot.isSharedReviewAccount(u),requiresEmailVerification:pending,requiresRegistrationReview,verificationRequestId:challenge?.id||null},'Sesión vigente.');
 }catch(e){return securityReply(res,e);}};
 
 module.exports = {

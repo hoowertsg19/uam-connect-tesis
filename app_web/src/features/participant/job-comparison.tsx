@@ -5,12 +5,13 @@ import { useSession } from "@/features/auth/context/session-provider";
 import { parseComparisonIds } from "@/lib/legacy-navigation";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { ParticipantLayout } from "@/components/layout/participant-layout";
+import { GitCompareArrows } from "lucide-react";
+import { ParticipantContentLoading, ParticipantPageHeading } from "@/components/layout/participant-workspace";
 import { EmptyState } from "@/components/shared/empty-state";
 import { Button } from "@/components/ui/button";
 import { ApiError } from "@/lib/api";
 import { Resource } from "./dashboard-panels";
-import { vacancyDestinations, vacancyPanel, vacancyWorkspace, VacanciesBanner } from "./job-catalog";
+import { vacancyPanel, vacancyWorkspace } from "./job-catalog";
 import { dateLabel, getJobDetail, jobHref, jobsHref, modalityLabels, parseJobQuery, typeLabels, type ParticipantJob } from "./job-catalog-api";
 import { ComparisonSelection, comparisonHref, comparisonLimit, useJobComparison, type ComparisonEntry } from "./job-comparison-state";
 import { companyHref } from "./company-profile-api";
@@ -42,16 +43,15 @@ export function JobComparison() {
   const idsParam = rawIds.length === 1 ? rawIds[0] : null;
   const linkedEntries = useMemo(() => parseComparisonIds(idsParam, comparisonLimit).map((id) => ({ id, title: "" })), [idsParam]);
   const entries = rawIds.length ? linkedEntries : selection?.entries ?? [];
-  return <ParticipantLayout destinations={vacancyDestinations} activeItem="jobs" section="Comparación">
+  return (
     <div className={vacancyWorkspace}>
-      <VacanciesBanner />
-      <header className="grid gap-2">
-        <p className="text-xs font-semibold uppercase text-primary">Vacantes / Comparación</p>
-        <h1 className="text-2xl font-bold @3xl:text-3xl">{entries.length === 1 ? "Selecciona otra oportunidad" : "Compara tus oportunidades"}</h1>
-        {entries.length === comparisonLimit && <p className="text-sm text-uam-muted">Revisa las condiciones y diferencias de las dos vacantes seleccionadas.</p>}
-      </header>
+      <ParticipantPageHeading section="comparison" title={entries.length === 1 ? "Selecciona otra oportunidad" : "Compara tus oportunidades"}
+        description={entries.length === comparisonLimit
+          ? "Revisa las condiciones y diferencias de las dos vacantes seleccionadas."
+          : "Compara requisitos, horarios y beneficios para elegir dónde postular."} />
       {entries.length === comparisonLimit ? <ComparisonData key={JSON.stringify([user?.id, sessionEpoch, ...entries.map(({ id }) => id)])} entries={entries} query={query} linked={rawIds.length > 0} />
-        : <EmptyState title="Selecciona dos oportunidades" description="Agrega vacantes desde el catálogo o desde el detalle de una oportunidad." />}
+        : <EmptyState className="campus-section-empty" icon={<GitCompareArrows aria-hidden="true" />}
+          title="Selecciona dos oportunidades" description="Agrega vacantes desde el catálogo o desde el detalle de una oportunidad." />}
       {rawIds.length ? (
         <Button asChild variant="secondary" size="sm" className="justify-self-start">
           <Link href={comparisonHref(query)}>Volver a mi selección</Link>
@@ -61,7 +61,7 @@ export function JobComparison() {
         <Link href={jobsHref(params)}>Volver al catálogo</Link>
       </Button>
     </div>
-  </ParticipantLayout>;
+  );
 }
 
 function ComparisonData({ entries, query, linked }: { entries: ComparisonEntry[]; query: string; linked: boolean }) {
@@ -77,12 +77,12 @@ function ComparisonData({ entries, query, linked }: { entries: ComparisonEntry[]
   const links = new URLSearchParams(query);
   links.set("from", "compare");
   if (linked) links.set("ids", entries.map(({ id }) => id).join(","));
-  return <Resource {...resource} title="la comparación">
+  return <Resource {...resource} title="la comparación" pending={<ParticipantContentLoading title="Cargando la comparación" />}>
     {(jobs) => <section aria-label="Atributos de las oportunidades" className={cn(vacancyPanel, "grid gap-4")}>
-      <ol className="grid gap-2 @xl:grid-cols-2 @3xl:pl-[25%]">
+      <ol className="campus-comparison-head grid gap-2 @xl:grid-cols-2 @3xl:pl-[25%]">
         {entries.map((entry, index) => {
           const job = jobs[index];
-          return <li key={entry.id} className="grid min-w-0 content-start justify-items-start gap-2 rounded-lg bg-secondary/50 p-3">
+          return <li key={entry.id} className="grid min-w-0 content-start justify-items-start gap-2">
             <p className="text-xs font-semibold text-primary">Vacante {index + 1}</p>
             <h2 className="font-semibold">{job?.title ?? "Vacante no disponible"}</h2>
             {job ? <>
@@ -96,7 +96,7 @@ function ComparisonData({ entries, query, linked }: { entries: ComparisonEntry[]
         {rows.map(([label, read]) => {
           const values = jobs.map((job) => job ? read(job)?.trim() || missing : "No disponible");
           const different = jobs.every(Boolean) && values.every((value) => value !== missing) && values[0] !== values[1];
-          return <div key={label} className="grid gap-2 rounded-md px-3 py-3 odd:bg-secondary/45 @3xl:grid-cols-[minmax(0,1fr)_minmax(0,3fr)]">
+          return <div key={label} className="campus-comparison-row grid gap-2 @3xl:grid-cols-[minmax(0,1fr)_minmax(0,3fr)]">
             <dt className="text-sm font-semibold">{label}{different && <span className="mt-1 block text-xs text-primary">Diferente</span>}</dt>
             <dd className="grid min-w-0 gap-2 text-sm text-uam-muted @xl:grid-cols-2">
               {entries.map((entry, index) => <div key={entry.id} className="min-w-0 whitespace-pre-line">

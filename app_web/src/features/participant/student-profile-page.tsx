@@ -1,11 +1,10 @@
 "use client";
 
-import { APPLICATIONS_PATH } from "./applications-api";
-
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ParticipantLayout } from "@/components/layout/participant-layout";
+import { BriefcaseBusiness, GraduationCap, LockKeyhole, PencilLine, Plus } from "lucide-react";
+import { ParticipantContentLoading, ParticipantPageHeading } from "@/components/layout/participant-workspace";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/shared/empty-state";
 import { useSession } from "@/features/auth/context/session-provider";
@@ -24,31 +23,36 @@ import { WeeklySchedule } from "./weekly-schedule";
 import { PersonalInformation } from "./personal-information";
 
 type Mode = "overview" | "completion" | "edit" | "experience";
-const destinations = { home: "/student-dashboard", jobs: JOBS_PATH, applications: APPLICATIONS_PATH, profile: PROFILE_PATH };
 const panelGrid = "grid min-w-0 items-start gap-4 @3xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]";
 const headings = {
   overview: "Tu historia profesional", edit: "Edita tu perfil profesional",
   completion: "Haz que tu perfil destaque", experience: "Tus proyectos y experiencia",
 };
+const profileDescriptions = {
+  overview: "Consulta tu formación, experiencia, proyectos y CV.",
+  edit: "Actualiza la información profesional que acompaña tus postulaciones.",
+  completion: "Revisa qué información puedes agregar a tu perfil.",
+  experience: "Organiza los registros que muestran tus proyectos y experiencia.",
+};
 
 export function StudentProfilePage({ mode }: { mode: Mode }) {
   const { user, sessionEpoch } = useSession();
-  return <ParticipantLayout destinations={destinations} activeItem="profile" section="Mi perfil">
+  return (
     <div className={vacancyWorkspace}>
-      <div className="hidden rounded-xl border-s-4 border-primary bg-secondary px-6 py-4 @3xl:block">
-        <p className="text-xs font-semibold uppercase text-primary">Tu talento / Perfil profesional</p>
-        <p className="mt-1 font-semibold">Haz visible lo que sabes hacer.</p>
-      </div>
       {user && <ProfileResource key={`${user.id}:${sessionEpoch}`} mode={mode} />}
     </div>
-  </ParticipantLayout>;
+  );
 }
 
 function ProfileResource({ mode }: { mode: Mode }) {
   const resource = useDashboardResource(loadStudentProfile);
-  return <Resource {...resource} title="el perfil">
-    {(profile) => <ProfileContent initial={profile} mode={mode} />}
-  </Resource>;
+  return <>
+    {(resource.error || !resource.data) && <ParticipantPageHeading section="profile" title={headings[mode]}
+      description={profileDescriptions[mode]} pending={!resource.error} />}
+    <Resource {...resource} title="el perfil" pending={<ParticipantContentLoading title="Cargando el perfil" />}>
+      {(profile) => <ProfileContent initial={profile} mode={mode} />}
+    </Resource>
+  </>;
 }
 
 function ProfileContent({ initial, mode }: { initial: StudentProfile; mode: Mode }) {
@@ -76,29 +80,27 @@ function ProfileContent({ initial, mode }: { initial: StudentProfile; mode: Mode
   }
 
   return <>
-    <header className="grid gap-2">
-      <p className="text-xs font-semibold uppercase text-primary">Mi perfil / Desarrollo profesional</p>
-      <h1 className="text-2xl font-bold @3xl:text-3xl">{title}</h1>
-      {mode === "overview" && <p className="text-sm text-uam-muted">Consulta tu formación, experiencia, proyectos y CV.</p>}
-    </header>
+    <ParticipantPageHeading section="profile" title={title} description={profileDescriptions[mode]}
+      actions={mode === "overview" && <ProfileLink href={`${PROFILE_PATH}/edit`} primary>
+        <PencilLine aria-hidden="true" /> Editar perfil
+      </ProfileLink>} />
     {mode === "overview" && <>
-      <section className={cn(vacancyPanel, "grid min-w-0 items-start gap-4 @2xl:grid-cols-[minmax(8rem,auto)_minmax(0,1fr)_auto]")}>
+      <section className={cn(vacancyPanel, "campus-profile-intro")}>
         {photo}
         <div className="grid min-w-0 gap-2">
-          <h2 className="text-xl font-semibold">{profile.firstName} {profile.lastName}</h2>
+          <h2 className="text-xl font-semibold text-uam-deep-dark">{profile.firstName} {profile.lastName}</h2>
           <p className="font-medium text-uam-muted">{profile.major}</p>
           {profile.experience && <p className="whitespace-pre-line text-sm text-uam-muted">{profile.experience}</p>}
         </div>
-        <ProfileLink href={`${PROFILE_PATH}/edit`} primary>Editar perfil</ProfileLink>
       </section>
       <div className={panelGrid}>
-        <div className={cn(vacancyPanel, "grid gap-5")}>
+        <div className={cn(vacancyPanel, "campus-profile-data grid gap-5")}>
           <InstitutionalData profile={profile} />
           {profile.academicEnrollmentsEnabled === true && <AcademicEnrollments />}
           {profile.personalInformationEnabled === true && <PersonalInformation />}
           <section className="grid gap-2">
-            <h2 className="text-lg font-semibold">Información profesional</h2>
-            <dl className="grid gap-2 text-sm">
+            <div className="campus-label-icon"><BriefcaseBusiness aria-hidden="true" /><h2 className="campus-section-title">Información profesional</h2></div>
+            <dl className="campus-facts">
               <div><dt className="font-medium">Departamento</dt><dd className="text-uam-muted">{profile.preferredCity || "Sin especificar"}</dd></div>
               <div><dt className="font-medium">Disponibilidad</dt><dd className="text-uam-muted">{profile.availability || "Sin especificar"}</dd></div>
               <div><dt className="font-medium">Habilidades</dt><dd className="text-uam-muted">{profile.skills.join(" · ") || "Sin especificar"}</dd></div>
@@ -113,7 +115,7 @@ function ProfileContent({ initial, mode }: { initial: StudentProfile; mode: Mode
             <ProfileLink href={EXPERIENCE_PATH}>Gestionar proyectos y experiencia</ProfileLink>
           </section>
         </div>
-        <aside className={cn(vacancyPanel, "grid gap-4")}>
+        <aside className={cn(vacancyPanel, "campus-profile-side grid gap-4")}>
           {cv}
           <Completion profile={profile} />
           <ProfileLink href={`${PROFILE_PATH}/completion`} primary>Ver completitud del perfil</ProfileLink>
@@ -122,7 +124,7 @@ function ProfileContent({ initial, mode }: { initial: StudentProfile; mode: Mode
       <WeeklySchedule />
     </>}
     {(mode === "edit" || mode === "completion") && <div className={panelGrid}>
-      <section className={cn(vacancyPanel, "grid gap-4")}>
+      <section className={cn(vacancyPanel, "campus-profile-data grid gap-4")}>
         {mode === "edit" ? <InstitutionalData profile={profile} /> : <Completion profile={profile} />}
         <h2 className="text-lg font-semibold">Información editable</h2>
         <ProfileEditor profile={profile} onSaved={setProfile} />
@@ -135,7 +137,7 @@ function ProfileContent({ initial, mode }: { initial: StudentProfile; mode: Mode
       </aside>
     </div>}
     {mode === "experience" && <>
-      {finding && !entry ? <EmptyState title="Registro no encontrado" description="Consulta la lista de tu perfil para elegir otro registro." />
+      {finding && !entry ? <EmptyState className="campus-section-empty" title="Registro no encontrado" description="Consulta la lista de tu perfil para elegir otro registro." />
         : entry || newEntry ? (
           <div className={cn(vacancyPanel, "max-w-3xl")}>
             <ProfileEntryEditor key={entry?.id ?? create} entry={entry} project={project} onSaved={onEntrySaved} />
@@ -143,8 +145,8 @@ function ProfileContent({ initial, mode }: { initial: StudentProfile; mode: Mode
         ) : <>
           {notice && <p role="status" className="text-sm font-semibold text-primary">{notice}</p>}
           <div className="flex flex-wrap gap-2">
-            <ProfileLink href={`${EXPERIENCE_PATH}?new=project`} primary>Agregar proyecto</ProfileLink>
-            <ProfileLink href={`${EXPERIENCE_PATH}?new=work`}>Agregar experiencia</ProfileLink>
+            <ProfileLink href={`${EXPERIENCE_PATH}?new=project`} primary><Plus aria-hidden="true" /> Agregar proyecto</ProfileLink>
+            <ProfileLink href={`${EXPERIENCE_PATH}?new=work`}><Plus aria-hidden="true" /> Agregar experiencia</ProfileLink>
           </div>
           <ProfileEntries entries={profile.experienceProjects} onRemove={(id) => {
             setProfile((value) => ({ ...value, experienceProjects: value.experienceProjects.filter((entry) => entry.id !== id) }));
@@ -164,10 +166,12 @@ function InstitutionalData({ profile }: { profile: StudentProfile }) {
     ["Vínculo", profile.role === "ALUMNI" ? "Egresado UAM" : "Estudiante UAM"],
     ["Carrera", profile.major], ["Año de graduación", profile.graduationYear],
   ];
-  return <section className="grid gap-2" aria-labelledby="institutional-data">
-    <h2 id="institutional-data" className="text-lg font-semibold">Datos institucionales</h2>
-    <p className="text-xs text-uam-muted">Solo lectura</p>
-    <dl className="grid gap-3 text-sm @xl:grid-cols-2">
+  return <section className="grid gap-3" aria-labelledby="institutional-data">
+    <div className="campus-section-toolbar">
+      <div className="campus-label-icon"><GraduationCap aria-hidden="true" /><h2 id="institutional-data" className="campus-section-title">Datos institucionales</h2></div>
+      <p className="campus-status campus-status--muted inline-flex items-center gap-1"><LockKeyhole size={13} aria-hidden="true" /> Solo lectura</p>
+    </div>
+    <dl className="campus-facts">
       {facts.map(([label, value]) => <div key={label}>
         <dt className="font-medium">{label}</dt><dd className="text-uam-muted">{value || "Sin especificar"}</dd>
       </div>)}
@@ -177,13 +181,15 @@ function InstitutionalData({ profile }: { profile: StudentProfile }) {
 
 function Completion({ profile }: { profile: StudentProfile }) {
   const { percent, missing } = getProfileCompletion(profile);
-  return <section className="grid gap-2">
-    <h2 className="text-lg font-semibold">Completitud del perfil</h2>
-    <p className="font-semibold text-primary">{percent} % completado</p>
+  return <section className="campus-profile-completion">
+    <div className="campus-section-toolbar">
+      <h2 className="campus-section-title">Completitud del perfil</h2>
+      <p className="campus-status">{percent} % completado</p>
+    </div>
     <div className="participant-profile__progress rounded-full border border-border">
       <progress aria-label="Completitud del perfil" max={100} value={percent} />
     </div>
-    {missing.length ? <ul className="list-disc space-y-1 pl-4 text-sm text-uam-muted">{missing.map((label) => <li key={label}>{label}</li>)}</ul>
+    {missing.length ? <ul className="campus-completion-list">{missing.map((label) => <li key={label}>{label}</li>)}</ul>
       : <p className="text-sm text-uam-muted">Tu perfil está completo.</p>}
   </section>;
 }

@@ -2,8 +2,8 @@
 
 import { useCallback, useRef, useState } from "react";
 import Link from "next/link";
-import { Download, FileText } from "lucide-react";
-import { ParticipantLayout } from "@/components/layout/participant-layout";
+import { ChevronRight, ClipboardList, Download, FileText, RefreshCw } from "lucide-react";
+import { ParticipantContentLoading, ParticipantPageHeading } from "@/components/layout/participant-workspace";
 import { EmptyState } from "@/components/shared/empty-state";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -20,7 +20,7 @@ import {
 import { Resource } from "./dashboard-panels";
 import { ReplaceApplicationCv } from "./replace-application-cv";
 import { dateLabel, jobHref, JOBS_PATH } from "./job-catalog-api";
-import { vacancyDestinations, vacancyPanel, vacancyWorkspace } from "./job-catalog";
+import { vacancyPanel, vacancyWorkspace } from "./job-catalog";
 import { useDashboardResource } from "./use-dashboard-resource";
 import { ParticipantInternship } from "./internship";
 
@@ -36,34 +36,29 @@ const statusDetails = {
 
 export function ParticipantApplications({ id }: { id?: string }) {
   const { user, sessionEpoch } = useSession();
-  return <ParticipantLayout destinations={vacancyDestinations} activeItem="applications" section="Postulaciones">
+  return (
     <div className={vacancyWorkspace}>
-      <div className="hidden gap-1 rounded-xl border-l-4 @3xl:grid border-uam-brand bg-uam-deep-dark px-4 py-4 text-white @xl:px-6">
-        <span className="text-xs font-semibold uppercase text-uam-tint">Tu espacio / Postulaciones</span>
-        <p className="font-semibold @xl:text-xl">Cada paso de tu camino profesional importa.</p>
-      </div>
       <ApplicationResource key={`${user?.id}:${sessionEpoch}:${id ?? "list"}`} id={id} />
     </div>
-  </ParticipantLayout>;
+  );
 }
 
 function ApplicationResource({ id }: { id?: string }) {
   const list = useDashboardResource(getApplications);
   return <>
-    <header className="grid min-w-0 gap-2 wrap-anywhere">
-      <p className="text-xs font-semibold uppercase text-primary">Postulaciones / Mi actividad</p>
-      <h1 className="text-2xl font-semibold @xl:text-[2rem]">{id ? "Tu postulación" : "Tu camino, paso a paso"}</h1>
-      {!id && <p className="text-sm text-uam-muted">Consulta el estado de tus postulaciones y abre el seguimiento de cada vacante.</p>}
-      <Button variant="secondary" size="sm" className={actionClass} loading={list.loading}
-        onClick={() => void list.reload()}>{id ? "Actualizar seguimiento" : "Actualizar postulaciones"}</Button>
-    </header>
+    <ParticipantPageHeading section="applications" title={id ? "Tu postulación" : "Tu camino, paso a paso"}
+      description={id ? "Revisa el estado, el historial y los documentos de esta candidatura." : "Consulta el estado de tus postulaciones y abre el seguimiento de cada vacante."}
+      actions={<Button variant="secondary" size="sm" className={actionClass} loading={list.loading} onClick={() => void list.reload()}>
+        {!list.loading && <RefreshCw aria-hidden="true" />} {id ? "Actualizar seguimiento" : "Actualizar postulaciones"}
+      </Button>} />
     <section aria-busy={list.loading} aria-label={id ? "Seguimiento" : "Historial de postulaciones"} className="grid min-w-0 gap-4">
-      <Resource {...list} title={id ? "la postulación" : "el historial de postulaciones"}>{(rows) => {
+      <Resource {...list} title={id ? "la postulación" : "el historial de postulaciones"}
+        pending={<ParticipantContentLoading title={id ? "Cargando la postulación" : "Cargando el historial de postulaciones"} />}>{(rows) => {
         if (!id) return <ApplicationsList rows={rows} />;
         const application = rows.find((row) => row.id === id);
         return application
           ? <ApplicationDetail application={application} />
-          : <EmptyState title="Postulación no disponible" description="Vuelve a tu historial para consultar tus postulaciones." />;
+          : <EmptyState className="campus-section-empty" title="Postulación no disponible" description="Vuelve a tu historial para consultar tus postulaciones." />;
       }}</Resource>
     </section>
     <Button asChild variant="secondary" className={actionClass}>
@@ -73,22 +68,32 @@ function ApplicationResource({ id }: { id?: string }) {
 }
 
 function ApplicationsList({ rows }: { rows: ParticipantApplication[] }) {
-  if (!rows.length) return <EmptyState title="Todavía no tienes postulaciones" description="Tus postulaciones aparecerán aquí cuando te postules a una vacante." />;
-  return <div className={cn(vacancyPanel, "grid gap-0")} aria-label="Postulaciones registradas">
-    <div aria-hidden="true" className={cn("hidden gap-3 rounded-md bg-uam-canvas px-3 py-3 text-xs uppercase text-uam-muted @2xl:grid", rowColumns)}>
-      <span>Vacante</span><span>Empresa</span><span>Estado</span><span>Fecha de envío</span>
+  if (!rows.length) return <EmptyState className="campus-section-empty" icon={<ClipboardList aria-hidden="true" />}
+    title="Todavía no tienes postulaciones" description="Cuando envíes una candidatura, podrás consultar aquí su estado y el CV que adjuntaste." />;
+  const inProgress = rows.filter(({ status }) => status === "PENDING" || status === "REVIEWING").length;
+  const accepted = rows.filter(({ status }) => status === "ACCEPTED").length;
+  return <>
+    <dl className="campus-application-summary" aria-label="Resumen de postulaciones">
+      <div><dt>Registradas</dt><dd>{rows.length}</dd></div>
+      <div><dt>En proceso</dt><dd>{inProgress}</dd></div>
+      <div><dt>Aceptadas</dt><dd>{accepted}</dd></div>
+    </dl>
+    <div className={cn(vacancyPanel, "grid gap-0")} aria-label="Postulaciones registradas">
+      <div aria-hidden="true" className={cn("hidden gap-3 rounded-md bg-uam-canvas px-3 py-3 text-xs font-medium text-uam-muted @2xl:grid", rowColumns)}>
+        <span>Vacante</span><span>Empresa</span><span>Estado</span><span>Fecha de envío</span>
+      </div>
+      <ul className="grid gap-3 @2xl:gap-0 @2xl:divide-y">
+        {rows.map((row) => <li key={row.id} className={cn("grid min-w-0 gap-2 rounded-md bg-uam-canvas px-3 py-4 text-sm @2xl:items-baseline @2xl:gap-3 @2xl:rounded-none @2xl:bg-white", rowColumns)}>
+          <Link href={applicationHref(row.id)} className="campus-application-link">
+            <span>{applicationTitle(row)}</span><ChevronRight aria-hidden="true" />
+          </Link>
+          <span className="min-w-0 wrap-anywhere text-uam-muted"><span className="@2xl:sr-only">Empresa · </span>{row.job?.companyName || "Sin información de empresa"}</span>
+          <span className="campus-status" data-status={row.status}><span className="@2xl:sr-only">Estado · </span>{applicationStatuses[row.status]}</span>
+          <span className="text-uam-muted"><span className="@2xl:sr-only">Envío · </span><ApplicationDate value={row.appliedAt} /></span>
+        </li>)}
+      </ul>
     </div>
-    <ul className="grid gap-3 @2xl:gap-0 @2xl:divide-y">
-      {rows.map((row) => <li key={row.id} className={cn("grid min-w-0 gap-2 rounded-md bg-uam-canvas px-3 py-4 text-sm @2xl:items-baseline @2xl:gap-3 @2xl:rounded-none @2xl:bg-white", rowColumns)}>
-        <Link href={applicationHref(row.id)} className="min-w-0 wrap-anywhere rounded-sm font-semibold text-primary underline decoration-primary/35 underline-offset-4 hover:decoration-primary focus-visible:ring-2 focus-visible:ring-primary">
-          {applicationTitle(row)}
-        </Link>
-        <span className="min-w-0 wrap-anywhere text-uam-muted"><span className="@2xl:sr-only">Empresa · </span>{row.job?.companyName || "Sin información de empresa"}</span>
-        <span className="text-primary"><span className="@2xl:sr-only">Estado · </span>{applicationStatuses[row.status]}</span>
-        <span className="text-uam-muted"><span className="@2xl:sr-only">Envío · </span><ApplicationDate value={row.appliedAt} /></span>
-      </li>)}
-    </ul>
-  </div>;
+  </>;
 }
 
 function ApplicationDate({ value }: { value?: string | null }) {
@@ -107,13 +112,12 @@ function ApplicationDetail({ application }: { application: ParticipantApplicatio
   const heading = useRef<HTMLHeadingElement>(null);
 
   return <>
-    <p className="min-w-0 wrap-anywhere text-sm text-uam-muted">
-      {[applicationTitle(current), current.job?.companyName].filter(Boolean).join(" · ")}
-    </p>
     <div className="grid min-w-0 items-start gap-4 @3xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
       <article className={cn(vacancyPanel, "grid gap-5")} aria-labelledby="application-status">
-        <header className="grid gap-2">
-          <h2 ref={heading} id="application-status" tabIndex={-1} className="text-xl font-semibold text-primary">{applicationStatuses[current.status]}</h2>
+        <header className="campus-application-status grid gap-2">
+          <p className="font-semibold wrap-anywhere">{applicationTitle(current)}</p>
+          {current.job?.companyName && <p className="text-sm text-uam-muted">{current.job.companyName}</p>}
+          <h2 ref={heading} id="application-status" tabIndex={-1} className="campus-status" data-status={current.status}>{applicationStatuses[current.status]}</h2>
           <p className="text-sm text-uam-muted">{statusDetails[current.status]}</p>
           <p className="text-sm text-uam-muted">Fecha de envío · <ApplicationDate value={current.appliedAt} /></p>
           {current.withdrawnAt && <p className="text-sm text-uam-muted">Fecha de retiro · <ApplicationDate value={current.withdrawnAt} /></p>}
@@ -121,9 +125,9 @@ function ApplicationDetail({ application }: { application: ParticipantApplicatio
         {current.internshipEnabled && <ParticipantInternship applicationId={current.id} />}
         <section className="grid gap-3" aria-busy={history.loading} aria-labelledby="application-timeline">
           <h3 id="application-timeline" className="font-semibold">Historial de cambios</h3>
-          <Resource {...history} title="el historial de cambios">{({ events, jobVersion }) => <>
+          <Resource {...history} title="el historial de cambios" pending={<ParticipantContentLoading title="Cargando el historial de cambios" />}>{({ events, jobVersion }) => <>
             {jobVersion && <p className="text-xs text-uam-muted">Versión de la vacante al postularte · {jobVersion.versionNumber}</p>}
-            {events.length ? <ol className="grid gap-4 border-l-2 border-primary/20 pl-3">{events.map((event) => <TimelineEntry key={event.id} event={event} />)}</ol>
+            {events.length ? <ol className="campus-application-timeline">{events.map((event) => <TimelineEntry key={event.id} event={event} />)}</ol>
               : <p role="status" className="text-sm text-uam-muted">No hay cambios registrados para esta postulación.</p>}
           </>}</Resource>
         </section>
@@ -253,7 +257,7 @@ function Withdraw({ application, onUpdate, focusStatus }: {
     setOpen(value);
   }}>
     {available && <DialogTrigger asChild><Button variant="secondary" size="sm" className={actionClass}>Retirar postulación</Button></DialogTrigger>}
-    <DialogContent className="max-h-[calc(100dvh-1rem)] gap-5 overflow-y-auto wrap-anywhere"
+    <DialogContent className="campus-overlay gap-5 wrap-anywhere"
       showCloseButton={!request.loading} onCloseAutoFocus={(event) => { if (!available) { event.preventDefault(); focusStatus(); } }}>
       <DialogHeader>
         <DialogTitle className="text-xl">{application.status === "WITHDRAWN" ? "Postulación retirada"

@@ -36,7 +36,7 @@ export function ParticipantCase({ id }: { id: string }) {
     );
   const p = data.studentProfile;
   return (
-    <div className="grid gap-6">
+    <div className="admin-stack">
       <Button variant="ghost" asChild className="justify-self-start">
         <Link href="/dashboard/usuarios">
           <ArrowLeft data-icon="inline-start" />
@@ -48,7 +48,7 @@ export function ParticipantCase({ id }: { id: string }) {
           [p?.firstName, p?.lastName].filter(Boolean).join(" ") ||
           "Cuenta de participante"
         }
-        description="Revisa el estado de esta cuenta antes de continuar con su validación."
+        description="Consulta la identidad, la condición académica y el estado de la cuenta."
         icon={Users}
       />
       <Card>
@@ -77,7 +77,7 @@ export function ParticipantCase({ id }: { id: string }) {
             <Link
               href={`/dashboard/usuarios?cif=${encodeURIComponent(p?.cif || data.email)}`}
             >
-              Revisar y gestionar esta cuenta
+              Gestionar cuenta
             </Link>
           </Button>
         </CardFooter>

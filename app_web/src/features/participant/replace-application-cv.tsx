@@ -95,7 +95,7 @@ export function ReplaceApplicationCv({ application, refreshHistory, onUpdate, fo
     {available && <DialogTrigger asChild>
       <Button variant="secondary" size="sm" className="justify-self-start sm:whitespace-normal">Reemplazar CV</Button>
     </DialogTrigger>}
-    <DialogContent className="max-h-[calc(100dvh-1rem)] gap-4 overflow-y-auto wrap-anywhere"
+    <DialogContent className="campus-overlay gap-4 wrap-anywhere"
       showCloseButton={!request.loading} onCloseAutoFocus={(event) => {
         if (!available) { event.preventDefault(); focusStatus(); }
       }}>

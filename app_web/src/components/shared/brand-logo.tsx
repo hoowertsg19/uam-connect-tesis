@@ -3,9 +3,11 @@ import * as React from "react";
 import { cn } from "@/lib/utils";
 
 export type BrandLogoVariant = "connect" | "business" | "jaguar" | "uam";
+export type BrandLogoSize = "default" | "public";
 
 export interface BrandLogoProps {
   variant?: BrandLogoVariant;
+  size?: BrandLogoSize;
   className?: string;
   alt?: string;
   decorative?: boolean;
@@ -13,11 +15,12 @@ export interface BrandLogoProps {
 }
 
 /**
- * Renderiza los recursos oficiales de marca copiados de `app_movil/assets/logos/`
+ * Renderiza los recursos oficiales de marca de `public/assets/logos/`
  * preservando sus proporciones originales sin redibujos ni distorsión.
  */
 export function BrandLogo({
   variant = "connect",
+  size = "default",
   className,
   alt,
   decorative = false,
@@ -27,17 +30,20 @@ export function BrandLogo({
     return (
       <span
         className={cn(
-          "relative block aspect-[181/71] w-[164px] shrink-0 overflow-hidden",
+          "relative block aspect-[2137/475] shrink-0 overflow-hidden",
+          size === "public" ? "w-[clamp(10rem,14vw,16.5rem)]" : "w-[164px]",
           className,
         )}
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src="/assets/logos/logo_secundario.png"
+          src="/assets/logos/uamconnect.png"
           alt={decorative ? "" : (alt ?? "Logotipo oficial UAM Connect")}
           aria-hidden={decorative || undefined}
           fetchPriority={priority ? "high" : undefined}
-          className="pointer-events-none absolute top-[-58.7%] left-0 h-[217.39%] w-full max-w-none select-none"
+          width={2137}
+          height={736}
+          className="pointer-events-none absolute -top-[27.5%] left-0 h-auto w-full select-none"
         />
       </span>
     );

@@ -2,17 +2,18 @@
 
 import { useRef } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { ParticipantLayout } from "@/components/layout/participant-layout";
+import { Bell, CheckCheck, RefreshCw, Settings } from "lucide-react";
+import { ParticipantContentLoading, ParticipantPageHeading } from "@/components/layout/participant-workspace";
 import { EmptyState } from "@/components/shared/empty-state";
 import { ErrorState } from "@/components/shared/error-state";
-import { LoadingState } from "@/components/shared/loading-state";
 import { Button } from "@/components/ui/button";
 import { useApiRequest } from "@/hooks/use-api-request";
 import { ApiError } from "@/lib/api";
 import { tabSessionStore } from "@/lib/auth/tab-session-store";
 import { cn } from "@/lib/utils";
-import { vacancyDestinations, vacancyPanel, vacancyWorkspace } from "./job-catalog";
+import { vacancyPanel, vacancyWorkspace } from "./job-catalog";
 import { dateLabel } from "./job-catalog-api";
 import { NOTIFICATION_PREFERENCES_PATH, notificationDestination, resolveNotification, type ParticipantNotification } from "./notifications-api";
 import { useParticipantNotifications } from "./notifications-provider";
@@ -54,39 +55,45 @@ export function ParticipantNotificationsPage() {
     });
   }
 
-  return <ParticipantLayout destinations={vacancyDestinations} activeItem="notifications" section="Notificaciones">
+  return (
     <div className={vacancyWorkspace}>
-      <div className="hidden gap-1 rounded-xl border-l-4 border-uam-brand bg-uam-deep-dark px-6 py-4 text-white @3xl:grid">
-        <span className="text-xs font-semibold uppercase text-uam-tint">Tu espacio / Notificaciones</span>
-        <p className="font-semibold">No pierdas de vista tu siguiente paso.</p>
-      </div>
-      <header className="grid min-w-0 gap-2">
-        <p className="text-xs font-semibold uppercase text-primary">Mi espacio / Notificaciones</p>
-        <h1 id="notification-inbox-title" tabIndex={-1} className="text-2xl font-semibold @xl:text-[2rem]">Tus notificaciones</h1>
-        <p className="text-sm text-uam-muted">Mantente al tanto de tus postulaciones y oportunidades.</p>
-      </header>
-      <div className="flex min-w-0 flex-wrap items-center gap-2">
-        <Button variant="secondary" size="sm" loading={resource?.loading} disabled={action.loading} onClick={() => void resource?.refresh()}>Actualizar notificaciones</Button>
-        {resource?.inbox && <p className="text-sm text-uam-muted" role="status">{resource.inbox.unreadCount} sin leer</p>}
-        {Boolean(resource?.inbox?.unreadCount) && <Button variant="secondary" size="sm" disabled={resource?.loading || action.loading} onClick={() => void mark()}>Marcar todas como leídas</Button>}
-      </div>
-      <section className="grid min-w-0 gap-3" aria-label="Buzón de notificaciones" aria-busy={resource?.loading}>
+      <ParticipantPageHeading section="notifications" title="Tus notificaciones" headingId="notification-inbox-title"
+        description="Mantente al tanto de tus postulaciones y de las empresas que sigues."
+        actions={<Button asChild variant="secondary" size="sm">
+          <Link href={NOTIFICATION_PREFERENCES_PATH}><Settings aria-hidden="true" /> Preferencias de notificaciones</Link>
+        </Button>} />
+      <section className={cn(vacancyPanel, "grid min-w-0 gap-3")} aria-labelledby="inbox-heading" aria-busy={resource?.loading}>
+        <div className="campus-section-toolbar">
+          <div>
+            <h2 id="inbox-heading" className="campus-section-title">Buzón de notificaciones</h2>
+            {resource?.inbox && <p className="campus-section-count" role="status">{resource.inbox.unreadCount} sin leer</p>}
+          </div>
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            <Button variant="secondary" size="sm" loading={resource?.loading} disabled={action.loading} onClick={() => void resource?.refresh()}>
+              {!resource?.loading && <RefreshCw aria-hidden="true" />} Actualizar notificaciones
+            </Button>
+            {Boolean(resource?.inbox?.unreadCount) && <Button variant="secondary" size="sm" disabled={resource?.loading || action.loading} onClick={() => void mark()}>
+              <CheckCheck aria-hidden="true" /> Marcar todas como leídas
+            </Button>}
+          </div>
+        </div>
         {resource?.error ? <ErrorState title="No se pudo actualizar el buzón" description={resource.error.message} onRetry={() => void resource.refresh()} />
-          : !resource?.inbox ? <LoadingState title="Cargando tus notificaciones" rows={3} />
-          : resource.inbox.notifications.length ? <ul className={cn(vacancyPanel, "grid gap-3")}>
+          : !resource?.inbox ? <ParticipantContentLoading title="Cargando tus notificaciones" />
+          : resource.inbox.notifications.length ? <ul className="campus-inbox-list">
             {resource.inbox.notifications.map((item) => {
               const destination = notificationDestination(item);
               const date = dateLabel(item.createdAt);
               const label = item.type === "APPLICATION_STATUS" ? "Tu postulación tiene una actualización"
                 : item.type === "COMPANY_NEW_JOB" ? "Nueva oportunidad de una empresa que sigues" : "Aviso de UAM Connect";
-              return <li key={item.id} className={cn("grid min-w-0 gap-3 rounded-lg p-4 @2xl:grid-cols-[minmax(0,1fr)_auto]", !item.isRead && "bg-secondary")}>
+              return <li key={item.id} className="campus-inbox-item" data-unread={!item.isRead || undefined}>
+                <span className="campus-module-icon" aria-hidden="true"><Bell size={18} /></span>
                 <div className="grid min-w-0 gap-2 wrap-anywhere">
-                  <h2 id={`notification-${encodeURIComponent(item.id)}`} tabIndex={-1} className="font-semibold">{label}</h2>
+                  <h3 id={`notification-${encodeURIComponent(item.id)}`} tabIndex={-1} className="font-semibold">{label}</h3>
                   <p className="whitespace-pre-wrap text-sm text-uam-muted">{item.message}</p>
                   {date && item.createdAt && <time dateTime={item.createdAt} className="text-xs text-uam-muted">{date}</time>}
                 </div>
-                <p className="text-xs font-medium text-primary">{item.isRead ? "Leída" : "No leída"}</p>
-                <div className="flex min-w-0 flex-wrap gap-2 @2xl:col-span-full">
+                <p className={cn("campus-status", item.isRead && "campus-status--muted")}>{item.isRead ? "Leída" : "No leída"}</p>
+                <div className="campus-inbox-actions flex min-w-0 flex-wrap gap-2">
                   {destination && <Button size="sm" loading={action.loading} disabled={resource.loading} onClick={() => void open(item)}>
                     {item.type === "APPLICATION_STATUS" ? "Ver postulación" : "Ver vacante"}
                   </Button>}
@@ -95,13 +102,12 @@ export function ParticipantNotificationsPage() {
                 </div>
               </li>;
             })}
-          </ul> : <EmptyState title="Tu buzón está al día" description="Aquí aparecerán tus avisos cuando haya novedades." />}
+          </ul> : <EmptyState className="campus-section-empty campus-notice-empty" title="Tu buzón está al día" description="Aquí aparecerán tus avisos cuando haya novedades."
+            icon={<Image src="/assets/participant/jaguar-avisos.webp" alt="" width={320} height={308}
+              unoptimized className="campus-empty-illustration" />} />}
       </section>
       {action.error && <p role="alert" className="text-sm text-destructive">{action.error.message}</p>}
       {resource?.notice && <p role="status" className="text-sm text-uam-muted">{resource.notice}</p>}
-      <Button asChild variant="secondary" className="justify-self-start sm:whitespace-normal">
-        <Link href={NOTIFICATION_PREFERENCES_PATH}>Preferencias de notificaciones</Link>
-      </Button>
     </div>
-  </ParticipantLayout>;
+  );
 }

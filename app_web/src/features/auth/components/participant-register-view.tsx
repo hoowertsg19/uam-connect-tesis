@@ -24,6 +24,7 @@ import { ParticipantOtpStep } from "@/features/auth/components/participant-otp-s
 import { ParticipantReviewStep } from "@/features/auth/components/participant-review-step";
 import { PasswordStrengthField } from "@/features/auth/components/password-strength-field";
 import { PrivacyConsentField } from "@/features/auth/components/privacy-consent-field";
+import { SharedReviewNotice, useAcademicPilotNotice } from "@/features/auth/components/shared-review-notice";
 import { useOptionalSession } from "@/features/auth/context/session-provider";
 import {
   CIF_REGEX,
@@ -106,6 +107,9 @@ export function ParticipantRegisterView({
   const [consentAccepted, setConsentAccepted] = useState(false);
   const [registerError, setRegisterError] = useState<string | null>(null);
   const [submittingRegister, setSubmittingRegister] = useState(false);
+  const sharedSession = Boolean(session?.user?.sharedReviewAccount);
+  const academicPilot = useAcademicPilotNotice(sharedSession || policy?.status === "academic-pilot");
+  const showSharedNotice = sharedSession || policy?.status === "academic-pilot" || academicPilot;
   const { data: personalOptions, execute: loadPersonalOptions, cancel: cancelPersonalOptions } = useApiRequest<Awaited<ReturnType<typeof getRegistrationPersonalOptions>>>();
   const scope = `${session?.sessionEpoch ?? 0}:${cif}:${selectedRole}:${email.trim().toLowerCase()}`;
   const [personalDraft, setPersonalDraft] = useState<{ scope: string; values: Partial<Record<SensitiveField, Disclosure | null>> }>();
@@ -338,6 +342,10 @@ export function ParticipantRegisterView({
       formTitle={stepMeta[step].title}
       formDescription={stepMeta[step].description}
     >
+      <SharedReviewNotice
+        visible={showSharedNotice && (step === 1 || step === 2)}
+        className="mb-4"
+      />
       {step === 1 ? (
         <form onSubmit={handleVerifyCif} noValidate className="space-y-5">
           {cifError ? (
@@ -584,6 +592,7 @@ export function ParticipantRegisterView({
           />
 
           <PrivacyConsentField
+            campus
             accepted={consentAccepted}
             onAcceptedChange={setConsentAccepted}
             onPolicyLoaded={setPolicy}

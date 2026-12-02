@@ -3,10 +3,9 @@
 import { useCallback, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { CompanyLayout } from "@/components/layout/company-layout";
+import { CompanyContentLoading, CompanyPageHeader } from "@/components/layout/company-workspace";
 import { EmptyState } from "@/components/shared/empty-state";
 import { ErrorState } from "@/components/shared/error-state";
-import { LoadingState } from "@/components/shared/loading-state";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -49,17 +48,16 @@ export function CompanyInternshipsPage() {
   const search = useSearchParams();
   const applicationId = search.get("application");
   const { user, sessionEpoch } = useSession();
-  return <CompanyLayout activeItem="dashboard" section="Mis pasantes">
+  return (
     <div className="company-workspace" key={`${user?.id}:${sessionEpoch}:${applicationId ?? ""}`}>
-      <header className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-2xl font-bold text-primary">Mis pasantes</h1>
-        <Button asChild variant="outline" size="sm"><Link href={applicationId ? path : "/company-dashboard"}>
+      <CompanyPageHeader section="internships" title="Mis pasantes" description="Consulta los compromisos y el seguimiento de las pasantías de tu empresa."
+        actions={<Button asChild variant="outline" size="sm"><Link href={applicationId ? path : "/company-dashboard"}>
           {applicationId ? "Volver a mis pasantes" : "Volver al panel"}
-        </Link></Button>
-      </header>
+        </Link></Button>}
+      />
       {applicationId ? <Detail applicationId={applicationId} /> : <List />}
     </div>
-  </CompanyLayout>;
+  );
 }
 
 function usePrivateResource<T>(url: string) {
@@ -85,7 +83,7 @@ function List() {
         {Object.entries(filters).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
       </select>
     </label>
-    {state.loading ? <LoadingState title="Consultando pasantes…" />
+    {state.loading ? <CompanyContentLoading title="Consultando pasantes…" />
       : state.error ? <ErrorState title="No pudimos consultar tus pasantes" description={state.error.message} onRetry={() => void state.reload()} />
       : state.data && <>
         {state.data.rows.length ? <ul className="grid gap-3 sm:grid-cols-2">
@@ -96,7 +94,7 @@ function List() {
             <p className="text-sm">{caseLabel(row)}</p>
             {row.commitment?.status === "COMPLETED" && <p className="text-sm">{resultLabel(row.outcome?.status)}</p>}
           </li>)}
-        </ul> : <EmptyState title="No hay pasantes en esta vista" description="Puedes cambiar el filtro para consultar otros compromisos." />}
+         </ul> : <EmptyState className="company-empty" title="No hay pasantes en esta vista" description="Puedes cambiar el filtro para consultar otros compromisos." />}
         {(page > 1 || state.data.hasNext) && <nav aria-label="Páginas de pasantes" className="flex flex-wrap items-center gap-2">
           <Button variant="outline" size="sm" disabled={page === 1} onClick={() => setPage(page - 1)}>Anterior</Button>
           <span>Página {page}</span>
@@ -114,7 +112,7 @@ function Detail({ applicationId }: { applicationId: string }) {
   if (state.error && !state.data) return <ErrorState title="No pudimos abrir el expediente" description={state.error.message}
     onRetry={() => void state.reload()} />;
   const row = state.data;
-  if (!row) return <LoadingState title="Consultando pasantía…" />;
+  if (!row) return <CompanyContentLoading title="Consultando pasantía…" />;
   async function save(input: ResultInput, signal: AbortSignal) {
     const snapshot = guard.capture();
     guard.assertActive(snapshot, signal);

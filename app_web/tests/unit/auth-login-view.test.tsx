@@ -112,14 +112,14 @@ describe("AUTH-02 y AUTH-03 — Formularios de acceso y estados reales", () => {
     );
 
     expect(
-      screen.getByRole("heading", { level: 1, name: "Te damos la bienvenida" }),
+      screen.getByRole("heading", { level: 1, name: "Inicia sesión en UAM Connect" }),
     ).toBeInTheDocument();
-    expect(screen.getByText("ESTUDIANTES Y EGRESADOS")).toBeInTheDocument();
+    expect(screen.getByText("Acceso para estudiantes y egresados de la UAM.")).toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: "¿Olvidaste tu contraseña?" }),
     ).toHaveAttribute("href", "/forgot-password");
     expect(
-      screen.getByRole("link", { name: "¿Aún no tienes cuenta? Regístrate." }),
+      screen.getByRole("link", { name: "Regístrate." }),
     ).toHaveAttribute("href", "/register");
 
     const passwordInput = screen.getByLabelText("Contraseña");
@@ -137,7 +137,7 @@ describe("AUTH-02 y AUTH-03 — Formularios de acceso y estados reales", () => {
     ).toHaveAttribute("aria-pressed", "true");
   });
 
-  it("renderiza AUTH-03 (empresa) con logotipo for business y enlace de registro empresarial", () => {
+  it("renderiza AUTH-03 (empresa) con el logotipo institucional y el acceso al registro empresarial", () => {
     vi.stubEnv("NEXT_PUBLIC_PARTICIPANT_CIF_LOGIN", "true");
     const { container } = render(
       <SessionProvider>
@@ -146,17 +146,20 @@ describe("AUTH-02 y AUTH-03 — Formularios de acceso y estados reales", () => {
     );
 
     expect(screen.getByText("ESPACIO EMPRESA")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Inicia sesión en UAM Connect" })).toBeInTheDocument();
     expect(screen.getByLabelText("Correo electrónico")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /usar cif/i })).not.toBeInTheDocument();
     expect(
       screen.getByRole("link", {
-        name: "¿Tu empresa aún no es parte? Solicita el registro.",
+        name: "Solicita el registro.",
       }),
     ).toHaveAttribute("href", "/company-register");
-    const imgs = Array.from(container.querySelectorAll("img"));
+    const homeLink = screen.getByRole("link", { name: "UAM Connect — Inicio" });
+    expect(homeLink).toHaveAttribute("href", "/");
+    expect(homeLink.querySelector("img")).toHaveAttribute("src", "/assets/logos/uamconnect.png");
     expect(
-      imgs.some(
-        (img) => img.getAttribute("src") === "/assets/logos/logo_for_business.png",
+      Array.from(container.querySelectorAll("img")).some(
+        (img) => decodeURIComponent(img.getAttribute("src") ?? "").includes("/assets/empresa/reclutador.png"),
       ),
     ).toBe(true);
   });

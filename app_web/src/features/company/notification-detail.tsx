@@ -2,9 +2,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { CompanyLayout } from "@/components/layout/company-layout";
+import { CompanyContentLoading, CompanyPageHeader } from "@/components/layout/company-workspace";
 import { ErrorState } from "@/components/shared/error-state";
-import { LoadingState } from "@/components/shared/loading-state";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useApiRequest } from "@/hooks/use-api-request";
@@ -39,13 +38,13 @@ export function CompanyNotificationDetail({ id }: { id: string }) {
   };
 
   return (
-    <CompanyLayout activeItem="notifications" section="Detalle de notificación">
       <div className="company-workspace">
-        <Button asChild variant="outline" size="sm" className="justify-self-start">
-          <Link href={COMPANY_NOTIFICATIONS_PATH}>Volver a notificaciones</Link>
-        </Button>
-        <h1 className="text-2xl font-bold">Detalle de notificación</h1>
-        {loading || (!data && !error) ? <LoadingState title="Cargando aviso..." /> : error ? (
+        <CompanyPageHeader section="notifications" title="Detalle de notificación"
+          actions={<Button asChild variant="outline" size="sm">
+            <Link href={COMPANY_NOTIFICATIONS_PATH}>Volver a notificaciones</Link>
+          </Button>}
+        />
+        {loading || (!data && !error) ? <CompanyContentLoading title="Cargando aviso…" /> : error ? (
           <ErrorState title={error.status === 403 || error.status === 404 ? "Aviso no disponible" : "No pudimos cargar el aviso"}
             description={error.status === 403 || error.status === 404 ? "Comprueba el enlace o vuelve al buzón de tu cuenta." : error.message}
             onRetry={() => void reload()} />
@@ -65,6 +64,5 @@ export function CompanyNotificationDetail({ id }: { id: string }) {
           </article>
         )}
       </div>
-    </CompanyLayout>
   );
 }

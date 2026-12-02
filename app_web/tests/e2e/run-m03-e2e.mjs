@@ -36,12 +36,13 @@ async function runDashboardQA({ context, prisma, student, company, webUrl, nextS
   page.on("pageerror", (error) => errors.push(error.message));
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto(webUrl);
-  await page.getByRole("link", { name: /Entrar como participante/i }).click();
+  await page.getByRole("link", { name: "Comenzar ahora" }).click();
+  await page.getByRole("link", { name: /^Participante UAM/i }).click();
   await page.getByLabel("Correo electrónico", { exact: true }).fill(student.email);
   await page.getByLabel("Contraseña", { exact: true }).fill("PassTest123!");
   await page.getByRole("button", { name: "Iniciar sesión" }).click();
   await page.getByRole("heading", { name: "Hola, Sofía" }).waitFor();
-  await page.getByRole("heading", { name: recommended.title }).waitFor();
+  await page.getByRole("region", { name: "Oportunidades para ti" }).getByRole("heading", { name: recommended.title }).waitFor();
   await page.getByText("20269901", { exact: true }).waitFor();
   await page.getByLabel("Postulaciones: 1", { exact: true }).waitFor();
   await page.getByLabel("Vacantes guardadas: 1", { exact: true }).waitFor();
@@ -52,7 +53,7 @@ async function runDashboardQA({ context, prisma, student, company, webUrl, nextS
   assert(priorSession.record, "No se encontró la sesión por pestaña.");
   await coldPage.addInitScript(({ record, name, key }) => { window.name = name; sessionStorage.setItem(key, record); }, { ...priorSession, key: storageKey });
   await coldPage.goto(`${webUrl}/student-dashboard`);
-  await coldPage.getByRole("heading", { name: recommended.title }).waitFor();
+  await coldPage.getByRole("region", { name: "Oportunidades para ti" }).getByRole("heading", { name: recommended.title }).waitFor();
   await coldPage.getByText("Desarrollador Frontend Junior", { exact: true }).waitFor();
   const performanceResult = await coldPage.evaluate(() => {
     const entries = [performance.getEntriesByType("navigation")[0], ...performance.getEntriesByType("resource")];
@@ -74,13 +75,15 @@ async function runDashboardQA({ context, prisma, student, company, webUrl, nextS
     await page.evaluate(() => document.fonts.ready);
     await page.evaluate(() => window.scrollTo(0, 0));
     const geometry = await page.evaluate(() => {
-      const a = document.querySelector(".participant-hero").getBoundingClientRect();
-      const b = document.querySelector(".participant-metrics").getBoundingClientRect();
-      const rec = document.querySelector(".participant-recommendations").getBoundingClientRect();
-      const profile = document.querySelector(".participant-profile").getBoundingClientRect();
+      const banner = document.querySelector('[aria-labelledby="dashboard-greeting"]').getBoundingClientRect();
+      const metrics = document.getElementById("resumen-oportunidades").getBoundingClientRect();
+      const recommendations = document.getElementById("oportunidades").getBoundingClientRect();
+      const profile = document.getElementById("progreso-perfil").getBoundingClientRect();
+      const intersects = (a, b) => a.right > b.left + 1 && b.right > a.left + 1 &&
+        a.bottom > b.top + 1 && b.bottom > a.top + 1;
       return {
         overflow: document.documentElement.scrollWidth > innerWidth,
-        overlap: a.bottom > b.top || (rec.right > profile.left + 1 && rec.bottom > profile.top + 1 && profile.bottom > rec.top + 1),
+        overlap: intersects(banner, metrics) || intersects(recommendations, profile),
         broken: [...document.images].filter((img) => img.getClientRects().length && !img.naturalWidth).length,
       };
     });
@@ -112,7 +115,7 @@ async function runDashboardQA({ context, prisma, student, company, webUrl, nextS
   await page.locator("#contenido-participante").focus();
   await page.keyboard.press("Tab");
   const firstMainControl = await page.evaluate(() => document.activeElement?.textContent?.trim());
-  assert.match(firstMainControl ?? "", /Completar perfil/, "El orden de Tab móvil debe empezar por el progreso.");
+  assert.match(firstMainControl ?? "", /Explorar vacantes/, "El orden de Tab móvil debe empezar por la acción principal del banner.");
   await page.setViewportSize({ width: 1440, height: 960 });
   await page.mouse.move(0, 0);
   const account = page.getByRole("button", { name: "Abrir opciones de sesión" });
@@ -144,7 +147,7 @@ async function runDashboardQA({ context, prisma, student, company, webUrl, nextS
 
   await page.reload();
   await page.getByRole("heading", { name: "Hola, Sofía" }).waitFor();
-  await page.getByRole("heading", { name: recommended.title }).waitFor();
+  await page.getByRole("region", { name: "Oportunidades para ti" }).getByRole("heading", { name: recommended.title }).waitFor();
   await page.getByRole("button", { name: "Abrir opciones de sesión" }).click();
   await page.getByRole("button", { name: "Cerrar sesión" }).click();
   await page.waitForURL("**/login?reason=logged_out");

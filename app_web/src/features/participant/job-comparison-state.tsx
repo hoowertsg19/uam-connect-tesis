@@ -60,7 +60,7 @@ export function ComparisonSelection({ query, showLink = true }: { query: string;
   const comparison = useJobComparison();
   if (!comparison) return null;
   const { entries, toggle, clear } = comparison;
-  return <section aria-label="Selección para comparar" className="grid gap-2 rounded-xl border border-border bg-white p-4">
+  return <section aria-label="Selección para comparar" className="campus-compare-selection" data-filled={entries.length > 0 ? "" : undefined}>
     <p role="status" className="text-sm font-medium">{entries.length} de {comparisonLimit} oportunidades seleccionadas</p>
     {entries.length > 0 && <>
       <ul className="flex flex-wrap gap-2">

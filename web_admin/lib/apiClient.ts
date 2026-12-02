@@ -86,6 +86,7 @@ export interface AuthResponse {
     role: Role;
     mustChangePassword: boolean;
     profilePictureUrl: string | null;
+    sharedReviewAccount?: boolean;
     approvalStatus?: ApprovalStatus;
     verified?: boolean;
     canApply?: boolean;
@@ -210,6 +211,7 @@ export interface InstitutionalRecordsResponse {
     page?: number;
     limit?: number;
     totalPages?: number;
+    pages?: number;
   };
   source: InstitutionalSource | null;
 }
@@ -735,6 +737,7 @@ export interface LoginData {
     profilePictureUrl: string | null;
     firstName?: string | null;
     lastName?: string | null;
+    sharedReviewAccount?: boolean;
     approvalStatus?: ApprovalStatus;
     verified?: boolean;
     canApply?: boolean;
@@ -985,11 +988,13 @@ export async function getInstitutionalRecords(
   search?: string,
   includeAcademic = false,
   scope?: "academic-pilot",
+  page = 1,
 ): Promise<InstitutionalRecordsResponse> {
   const qs = new URLSearchParams();
   if (search?.trim()) qs.set("search", search.trim());
   if (includeAcademic) qs.set("includeAcademic", "true");
   if (scope) qs.set("scope", scope);
+  if (page > 1) qs.set("page", String(page));
   const query = qs.toString();
   const data = await request<InstitutionalRecordsResponse>(
     `/admin/institutional-records${query ? `?${query}` : ""}`,

@@ -203,7 +203,7 @@ export function JobApplication({ job, refreshing, onVersionChanged }: { job: Par
       {(!existing && !job.hasApplied && (available || intent)) && <DialogTrigger asChild>
         <Button disabled={refreshing}>{intent ? "Revisar intento de postulación" : "Postularme"}</Button>
       </DialogTrigger>}
-      <DialogContent className="max-h-[calc(100dvh-1rem)] gap-5 overflow-y-auto wrap-anywhere" showCloseButton={!request.loading}
+      <DialogContent className="campus-overlay gap-5 wrap-anywhere" showCloseButton={!request.loading}
         onCloseAutoFocus={(event) => {
           if (!success) return;
           const follow = document.getElementById("vacancy-application-follow");

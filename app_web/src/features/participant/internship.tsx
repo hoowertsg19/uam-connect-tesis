@@ -57,7 +57,7 @@ export function ParticipantInternship({ applicationId }: { applicationId: string
     ));
     if (result) void state.reload();
   }
-  return <section className="grid gap-2 border-t pt-4">
+  return <section className="campus-internship grid gap-2">
     <h3 className="font-semibold">Seguimiento de pasantía</h3>
     {state.loading && <p role="status">Consultando pasantía…</p>}
     {state.error && <div><p role="alert">{state.error.message}</p><Button size="sm" variant="secondary" onClick={() => void state.reload()}>Reintentar</Button></div>}

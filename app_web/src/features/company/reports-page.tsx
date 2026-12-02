@@ -2,12 +2,11 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { Download, RefreshCw } from "lucide-react";
+import { ChartNoAxesColumn, Download, RefreshCw } from "lucide-react";
 
-import { CompanyLayout } from "@/components/layout/company-layout";
+import { CompanyContentLoading, CompanyMetricStrip, CompanyPageHeader } from "@/components/layout/company-workspace";
 import { EmptyState } from "@/components/shared/empty-state";
 import { ErrorState } from "@/components/shared/error-state";
-import { LoadingState } from "@/components/shared/loading-state";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { normalizeApiError } from "@/lib/api";
@@ -19,6 +18,14 @@ import {
 } from "./reports-api";
 import { useCompanySessionGuard } from "./session-guard";
 import { formatCompanyDate, formatCompanyDateTime, JOB_STATUS_META } from "./status-labels";
+
+const reportStatuses = [
+  ["PENDING", "Recibidas"],
+  ["REVIEWING", "En revisión"],
+  ["ACCEPTED", "Seleccionadas"],
+  ["REJECTED", "No seleccionadas"],
+  ["WITHDRAWN", "Retiradas"],
+] as const;
 
 export function CompanyReportsPage() {
   const guard = useCompanySessionGuard();
@@ -90,23 +97,10 @@ export function CompanyReportsPage() {
   const totalApps = Object.values(appsByStatus).reduce((sum, count) => sum + (count ?? 0), 0);
 
   return (
-    <CompanyLayout activeItem="reports" section="Reportes">
       <div className="company-workspace">
-        <header className="flex flex-wrap items-start justify-between gap-3">
-          <div className="grid gap-1">
-            <p className="text-xs font-semibold text-primary uppercase">
-              Espacio empresa / Reportes
-            </p>
-            <h1 className="text-2xl font-bold text-[#073F4B] sm:text-3xl">
-              Reportes de reclutamiento
-            </h1>
-            <p className="text-sm text-uam-muted">
-              {data
-                ? `Generado el ${formatCompanyDateTime(data.generatedAt)} · Una selección en UAM Connect no confirma una contratación formal.`
-                : "Analiza el avance de tus vacantes y exporta el informe oficial en formato Excel."}
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-2">
+        <CompanyPageHeader section="reports" title="Reportes de reclutamiento"
+          description="Consulta el avance de tus vacantes y exporta el informe en Excel."
+          actions={<>
             <Button
               type="button"
               variant="outline"
@@ -125,8 +119,8 @@ export function CompanyReportsPage() {
               <Download className="size-4" aria-hidden="true" />
               Exportar Excel (.xlsx)
             </Button>
-          </div>
-        </header>
+          </>}
+        />
 
         {exportFeedback && (
           <div
@@ -143,7 +137,7 @@ export function CompanyReportsPage() {
         )}
 
         {loading && !data ? (
-          <LoadingState title="Generando reporte empresarial..." />
+          <CompanyContentLoading title="Generando reporte empresarial…" />
         ) : error && !data ? (
           <ErrorState
             title="No pudimos cargar tus reportes"
@@ -152,34 +146,45 @@ export function CompanyReportsPage() {
           />
         ) : data ? (
           <>
-            <section
-              aria-label="Resumen de métricas de postulaciones"
-              className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6"
-            >
-              {[
-                { label: "Vacantes totales", value: data.pagination.total },
-                { label: "Postulaciones", value: totalApps },
-                { label: "Recibidas", value: appsByStatus.PENDING ?? 0 },
-                { label: "En revisión", value: appsByStatus.REVIEWING ?? 0 },
-                { label: "Seleccionadas", value: appsByStatus.ACCEPTED ?? 0 },
-                { label: "Retiradas", value: appsByStatus.WITHDRAWN ?? 0 },
-              ].map((item) => (
-                <div key={item.label} className="company-panel grid gap-1 p-3.5">
-                  <span className="text-xs text-uam-muted">{item.label}</span>
-                  <strong className="text-2xl font-bold text-[#073F4B] tabular-nums">
-                    {item.value}
-                  </strong>
-                </div>
-              ))}
+            <section className="company-panel company-report-overview" aria-labelledby="report-summary-heading" aria-busy={loading}>
+              <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                <h2 id="report-summary-heading" className="company-section-title">Resumen de reclutamiento</h2>
+                <p className="text-xs text-uam-muted">Generado el <time dateTime={data.generatedAt}>{formatCompanyDateTime(data.generatedAt)}</time></p>
+              </div>
+              <CompanyMetricStrip label="Resumen de métricas de postulaciones" metrics={[
+                 { label: "Vacantes totales", value: data.pagination.total },
+                 { label: "Postulaciones", value: totalApps },
+                 { label: "Seleccionadas", value: appsByStatus.ACCEPTED ?? 0 },
+              ]} />
+              <div className="company-report-breakdown">
+                <h3 className="font-semibold text-uam-heading">Postulaciones por estado</h3>
+                {totalApps > 0 && <div className="company-report-track" aria-hidden="true">
+                  {reportStatuses.map(([status]) => {
+                    const count = appsByStatus[status] ?? 0;
+                    return count > 0 ? <span key={status} data-status={status} style={{ flexGrow: count }} /> : null;
+                  })}
+                </div>}
+                <dl className="company-report-legend">
+                  {reportStatuses.map(([status, label]) => (
+                    <div key={status}>
+                      <dt><span data-status={status} aria-hidden="true" />{label}</dt>
+                      <dd>{appsByStatus[status] ?? 0}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
+              <p className="text-xs text-uam-muted">Una selección en UAM Connect no confirma una contratación formal.</p>
             </section>
 
             <section className="company-panel grid gap-4" aria-labelledby="report-vacancies-heading">
-              <h2 id="report-vacancies-heading" className="text-base font-bold text-[#073F4B]">
+              <h2 id="report-vacancies-heading" className="company-section-title">
                 Desglose por vacante
               </h2>
 
               {data.jobs.length === 0 ? (
                 <EmptyState
+                  className="company-empty"
+                  icon={<ChartNoAxesColumn size={22} aria-hidden="true" />}
                   title="Todavía no hay vacantes registradas"
                   description="Publica tu primera vacante para visualizar estadísticas por proceso."
                   action={
@@ -189,14 +194,14 @@ export function CompanyReportsPage() {
                   }
                 />
               ) : (
-                <ul className="grid gap-3">
+                <ul className="company-list">
                   {data.jobs.map((job) => {
                     const statusMeta = JOB_STATUS_META[job.status];
                     const counts = job.applicationsByStatus ?? {};
                     return (
                       <li
                         key={job.id}
-                        className="grid gap-3 rounded-xl border border-[#DCE9EB] p-3.5"
+                        className="company-record"
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div className="min-w-0 flex-1">
@@ -219,7 +224,7 @@ export function CompanyReportsPage() {
                           </Button>
                         </div>
 
-                        <dl className="grid grid-cols-2 gap-2 rounded-lg bg-[#F4F7F8] p-2.5 text-xs sm:grid-cols-5">
+                        <dl className="company-record-facts grid grid-cols-2 gap-3 sm:grid-cols-5">
                           <div>
                             <dt className="text-uam-muted">Recibidas</dt>
                             <dd className="font-semibold text-[#142E38]">{counts.PENDING ?? 0}</dd>
@@ -284,6 +289,5 @@ export function CompanyReportsPage() {
           </>
         ) : null}
       </div>
-    </CompanyLayout>
   );
 }

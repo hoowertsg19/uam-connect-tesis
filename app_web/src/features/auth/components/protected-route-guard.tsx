@@ -28,7 +28,7 @@ export interface ProtectedRouteGuardProps {
  * Nunca renderiza contenido protegido durante la restauración, ante expiración,
  * ante revocación ni cuando el rol activo no pertenece al destino solicitado.
  */
-export function ProtectedRouteGuard({
+export function SessionGuard({
   allowedRoles,
   loginTrack,
   children,
@@ -50,6 +50,9 @@ export function ProtectedRouteGuard({
     : loginPath;
 
   const isRoleAuthorized = Boolean(user && allowedRoles.includes(user.role));
+  const participant = loginTrack === "participant";
+  const statusFrame = participant ? "campus-public" : "flex min-h-dvh flex-col bg-[#F4F7F8]";
+  const statusMain = participant ? "campus-session-status" : "flex flex-1 items-center py-10";
 
   React.useEffect(() => {
     if (status === "restoring") return;
@@ -74,18 +77,18 @@ export function ProtectedRouteGuard({
 
   if (status === "restoring") {
     return (
-      <div className="flex min-h-dvh flex-col bg-[#F4F7F8]">
+      <div className={statusFrame}>
         <PublicHeader
           activeTrack={loginTrack}
           showTrackLinks={false}
           showLoginButton={false}
         />
-        <main className="flex flex-1 items-center py-10">
+        <main className={statusMain}>
           <PageContainer size="narrow">
             <LoadingState
               variant="spinner"
-              title="Verificando sesión de la pestaña..."
-              description="Validando vigencia y permisos autorizados contra UAM Connect sin exponer sesiones previas."
+              title={participant ? "Verificando tu sesión…" : "Verificando sesión de la pestaña..."}
+              description={participant ? "Tu espacio se abrirá cuando termine la verificación." : "Validando vigencia y permisos autorizados contra UAM Connect sin exponer sesiones previas."}
             />
           </PageContainer>
         </main>
@@ -96,13 +99,13 @@ export function ProtectedRouteGuard({
 
   if (status === "unauthenticated" && restoreError) {
     return (
-      <div className="flex min-h-dvh flex-col bg-[#F4F7F8]">
+      <div className={statusFrame}>
         <PublicHeader
           activeTrack={loginTrack}
           showTrackLinks={false}
           showLoginButton={false}
         />
-        <main className="flex flex-1 items-center py-10">
+        <main className={statusMain}>
           <PageContainer size="narrow" className="space-y-4">
             <ErrorState
               title="No se pudo verificar tu sesión"
@@ -132,18 +135,18 @@ export function ProtectedRouteGuard({
 
   if (status === "unauthenticated") {
     return (
-      <div className="flex min-h-dvh flex-col bg-[#F4F7F8]">
+      <div className={statusFrame}>
         <PublicHeader
           activeTrack={loginTrack}
           showTrackLinks={false}
           showLoginButton={false}
         />
-        <main className="flex flex-1 items-center py-10">
+        <main className={statusMain}>
           <PageContainer size="narrow" className="space-y-4">
             <LoadingState
               variant="spinner"
               title="Sesión requerida"
-              description="Redirigiendo al acceso correspondiente de esta pestaña..."
+              description={participant ? "Abriendo el inicio de sesión…" : "Redirigiendo al acceso correspondiente de esta pestaña..."}
             />
             <div className="flex justify-center">
               <Button asChild variant="secondary" size="sm">
@@ -162,8 +165,16 @@ export function ProtectedRouteGuard({
   }
 
   const scope = loginTrack === "company" ? user?.id + ":" + sessionEpoch : undefined;
-  if (loginTrack === "company" && user?.role === "COMPANY") {
-    return <CompanyOperationGate key={scope}>{children}</CompanyOperationGate>;
-  }
   return <React.Fragment key={scope}>{children}</React.Fragment>;
+}
+
+export function ProtectedRouteGuard({ children, ...props }: ProtectedRouteGuardProps) {
+  const { user } = useSession();
+  return (
+    <SessionGuard {...props}>
+      {props.loginTrack === "company" && user?.role === "COMPANY"
+        ? <CompanyOperationGate>{children}</CompanyOperationGate>
+        : children}
+    </SessionGuard>
+  );
 }

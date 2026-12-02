@@ -1,7 +1,6 @@
 "use client";
 import { useEffect } from "react";
 import { Activity, Mail, RefreshCw, Bot, Clock3 } from "lucide-react";
-import AnimatedContent from "@/components/AnimatedContent";
 import {
   AdminPageHeader,
   AdminError,
@@ -42,12 +41,10 @@ export default function OperationsPage() {
     return () => clearInterval(timer);
   }, [refresh]);
   return (
-    <div className="grid gap-6">
-      <AnimatedContent trigger="mount" distance={16} duration={0.4}>
+    <div className="admin-stack">
         <AdminPageHeader
           title="Estado del servicio"
           description="Comprueba el estado del correo, los avisos periódicos y la disponibilidad configurada de la asistencia de IA."
-          eyebrow="Seguimiento operativo"
           icon={Activity}
           actions={
             <Button
@@ -60,7 +57,6 @@ export default function OperationsPage() {
             </Button>
           }
         />
-      </AnimatedContent>
       {error ? (
         <AdminError message={error} onRetry={() => void refresh()} />
       ) : loading && !data ? (
@@ -93,7 +89,7 @@ export default function OperationsPage() {
                       ? "Preparado para enviar"
                       : "Envío no disponible"}
                   </Badge>
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="admin-operation-counts">
                     {Object.entries(MAIL).map(([key, label]) => (
                       <div className="admin-operation-count" key={key}>
                         <strong>{number(data.mail.counts[key] ?? 0)}</strong>

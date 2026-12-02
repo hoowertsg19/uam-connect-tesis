@@ -27,6 +27,7 @@ academicPilot.assertRuntime();
 const prisma = require('./config/prisma');
 const production = process.env.NODE_ENV === 'production';
 if (production) {
+  if (process.env.IMAGE_STORAGE_PROVIDER === 'local') throw new Error('IMAGES_LOCAL_STORAGE_DEVELOPMENT_ONLY');
   if (String(process.env.AI_EXTERNAL_ENABLED).toLowerCase()==='true') throw new Error('La IA externa no está habilitada en este piloto.');
   const origins = String(process.env.CORS_ORIGIN || '').split(',').map(value => value.trim());
   if (!origins.length || origins.some(value => {
@@ -159,8 +160,11 @@ function getLocalIpv4Addresses() {
 }
 
 if (require.main === module && !serverless()) {
-  app.listen(PORT, '0.0.0.0', () => {
-    console.log(`Server is running on http://0.0.0.0:${PORT}`);
+  const localDemo = academicPilot.isLocalDemo();
+  const host = localDemo ? '127.0.0.1' : '0.0.0.0';
+  app.listen(PORT, host, () => {
+    console.log(`Server is running on http://${host}:${PORT}`);
+    if (localDemo) return;
     const ips = getLocalIpv4Addresses();
     if (ips.length > 0) {
       console.log('Local network access:');

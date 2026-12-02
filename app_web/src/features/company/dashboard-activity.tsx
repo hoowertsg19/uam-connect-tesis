@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 
+import styles from "@/components/layout/dashboards.module.css";
 import { ErrorState } from "@/components/shared/error-state";
 import { LoadingState } from "@/components/shared/loading-state";
 import { normalizeApiError } from "@/lib/api";
@@ -53,8 +54,11 @@ export function CompanyDashboardActivity({ refresh }: { refresh: number }) {
   const max = Math.max(1, ...days.map((day) => day.count));
 
   return (
-    <section className="company-panel grid min-w-0 gap-3" aria-labelledby="company-week-heading">
-      <h2 id="company-week-heading" className="text-lg font-bold text-[#073F4B]">Esta semana</h2>
+    <section className={styles.panel} aria-labelledby="company-week-heading">
+      <div className="grid gap-1">
+        <h2 id="company-week-heading">Resumen semanal</h2>
+        <p className={styles.muted}>Postulaciones recibidas · Últimos siete días</p>
+      </div>
       {state.status === "loading" && <LoadingState title="Cargando postulaciones por día..." />}
       {state.status === "error" && (
         <ErrorState title="No pudimos cargar la actividad semanal" description={state.message}
@@ -62,22 +66,19 @@ export function CompanyDashboardActivity({ refresh }: { refresh: number }) {
       )}
       {state.status === "ready" && (
         <>
-          <p className="text-sm text-uam-muted">
+          <p className={total === 0 ? styles.metricNote : "sr-only"}>
             {total === 0 ? "Sin postulaciones nuevas" : `${total} ${total === 1 ? "postulación nueva" : "postulaciones nuevas"}`}
-            {" · Últimos siete días (Managua)"}
           </p>
-          <ul className="grid grid-cols-7 gap-1.5 text-center" aria-label="Postulaciones recibidas por día">
+          <ul className={styles.chart} aria-label="Postulaciones recibidas por día">
             {days.map(({ date, count }) => (
-              <li key={date} className="grid min-w-0 gap-1 text-xs font-medium text-[#073F4B]">
+              <li key={date} className={styles.chartBar}>
                 <span className="sr-only">{fullDay.format(new Date(date))}: {count} {count === 1 ? "postulación" : "postulaciones"}</span>
-                <span aria-hidden="true" className="grid gap-1">
-                  <span className="break-all tabular-nums">{count}</span>
-                  <span className="relative block h-20 overflow-hidden rounded-md bg-[#EFF4F5]">
-                    <span className="absolute inset-x-0 bottom-0 rounded-md bg-[#008697]"
-                      style={{ height: `${(count / max) * 100}%` }} />
+                <span className={styles.chartTrack} aria-hidden="true">
+                  <span className={styles.chartFill} style={{ height: `${(count / max) * 77}%` }}>
+                    <span className={styles.chartCount}>{count}</span>
                   </span>
-                  <span className="truncate">{shortDay.format(new Date(date))}</span>
                 </span>
+                <span aria-hidden="true">{shortDay.format(new Date(date))}</span>
               </li>
             ))}
           </ul>

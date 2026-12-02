@@ -12,7 +12,6 @@ import {
   History,
   ChartNoAxesCombined,
   ArrowRight,
-  ClipboardCheck,
 } from "lucide-react";
 import {
   Card,
@@ -30,6 +29,7 @@ import {
   AdminLoading,
   AdminEmpty,
   AdminMetric,
+  AdminPageHeader,
   useAdminQuery,
 } from "@/components/admin/admin-ui";
 import { getDashboardMetrics, type DashboardStats } from "@/lib/apiClient";
@@ -52,7 +52,7 @@ function WeeklyActivity({ data }: { data: DashboardStats["weeklyChartData"] }) {
       <CardHeader>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <CardTitle>La semana en movimiento</CardTitle>
+            <CardTitle>Actividad de los últimos siete días</CardTitle>
             <CardDescription className="mt-1">
               Publicaciones y postulaciones de los últimos siete días.
             </CardDescription>
@@ -91,7 +91,7 @@ function WeeklyActivity({ data }: { data: DashboardStats["weeklyChartData"] }) {
                 </div>
               ))}
             </div>
-            <table className="sr-only">
+            <div className="sr-only"><table>
               <caption>Actividad de los últimos siete días</caption>
               <thead>
                 <tr>
@@ -109,7 +109,7 @@ function WeeklyActivity({ data }: { data: DashboardStats["weeklyChartData"] }) {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </table></div>
             <div className="mt-6 flex flex-wrap gap-5 text-xs text-muted-foreground">
               <span className="flex items-center gap-2">
                 <i className="size-2.5 rounded-full bg-primary" />
@@ -168,100 +168,48 @@ export default function DashboardPage() {
       title: "Egresados por autorizar",
       description: "Valida las solicitudes de acceso al programa.",
       value: breakdown?.alumni,
-      href: "/dashboard/usuarios",
+      href: "/dashboard/usuarios?role=ALUMNI&status=PENDING",
       icon: Users,
     },
   ];
   return (
-    <div className="grid gap-7">
-      <section className="admin-home-hero">
-        <div className="relative z-10 max-w-2xl">
-          <div className="admin-eyebrow">
-            <ClipboardCheck className="size-4" />
-            TU ESPACIO DE GESTIÓN
-          </div>
-          <h1>
-            Cada revisión abre
-            <br className="hidden sm:block" /> una oportunidad.
-          </h1>
-          <p>
-            Conecta el talento UAM con nuevas experiencias. Aquí tienes lo que
-            requiere tu atención.
-          </p>
-          <div className="mt-6 flex flex-wrap gap-3">
-            <Button asChild size="lg">
-              <Link href="/dashboard/vacantes">
-                Revisar vacantes
-                <ArrowUpRight data-icon="inline-end" />
-              </Link>
-            </Button>
-            <Button
-              variant="outline"
-              disabled={loading}
-              onClick={() => void refresh()}
-            >
-              <RefreshCw
-                data-icon="inline-start"
-                className={loading ? "animate-spin" : ""}
-              />
-              Actualizar
-            </Button>
-          </div>
-        </div>
-        <div className="admin-hero-summary">
-          <div className="admin-hero-orbit" aria-hidden="true" />
-          <span className="relative text-xs font-medium">
-            Revisiones pendientes
-          </span>
-          <strong className="relative block text-6xl font-semibold tracking-tight">
-            {pending ? number(pending.value) : "—"}
-          </strong>
-          <span className="relative text-xs leading-relaxed">
-            {pending?.value === 0
-              ? "No hay decisiones pendientes en estas bandejas."
-              : "Empresas, vacantes y solicitudes de egresados."}
-          </span>
-        </div>
-      </section>
-      <AttentionQueue />
+    <div className="admin-stack">
+      <AdminPageHeader title="Inicio"
+        description="Revisa solicitudes de empresas, vacantes y accesos de egresados en un mismo lugar."
+        actions={<Button variant="outline" disabled={loading} onClick={() => void refresh()}>
+          <RefreshCw data-icon="inline-start" className={loading ? "animate-spin" : ""} />
+          Actualizar
+        </Button>} />
       {error && <AdminError message={error} onRetry={() => void refresh()} />}
       <section aria-labelledby="pending-title">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="admin-section-line">
           <h2 id="pending-title" className="admin-section-title">
-            Prioridades de hoy
+            Bandejas de revisión
           </h2>
-          <span className="text-xs text-muted-foreground">
-            Decisiones que permiten avanzar
-          </span>
+          {pending && <span className="admin-count">{number(pending.value)} {pending.value === 1 ? "revisión pendiente" : "revisiones pendientes"}</span>}
         </div>
         {loading && !stats ? (
           <AdminLoading rows={3} />
         ) : (
-          <div className="grid gap-4 xl:grid-cols-3">
+          <div className="admin-home-queues">
             {queues.map(({ title, description, value, href, icon: Icon }) => (
               <Link href={href} className="admin-queue-card" key={href}>
-                <div className="flex items-start justify-between gap-3">
-                  <span className="admin-icon-tile">
-                    <Icon />
-                  </span>
-                  <span className="text-3xl font-semibold">
-                    {value === undefined ? "—" : number(value)}
-                  </span>
+                <span className="admin-icon-tile"><Icon aria-hidden="true" /></span>
+                <div className="min-w-0">
+                  <h3>{title}</h3>
+                  <p>{description}</p>
                 </div>
-                <h3>{title}</h3>
-                <p>{description}</p>
-                <span className="mt-4 flex items-center justify-between text-xs font-semibold text-primary">
-                  Abrir bandeja
-                  <ArrowUpRight className="size-4" />
-                </span>
+                <strong>{value === undefined ? "—" : number(value)}</strong>
+                <ArrowUpRight className="admin-queue-arrow" aria-hidden="true" />
               </Link>
             ))}
           </div>
         )}
       </section>
+      <AttentionQueue />
       {stats && (
         <>
-          <div className="grid gap-4 md:grid-cols-3">
+          <div className="admin-metric-grid">
             <AdminMetric
               title="Empresas aprobadas"
               value={stats.metrics.activeCompanies.value}
@@ -351,7 +299,7 @@ export default function DashboardPage() {
           <ChartNoAxesCombined />
         </span>
         <div className="min-w-0 flex-1">
-          <h2 className="font-semibold">Una mirada más completa</h2>
+          <h2 className="font-semibold">Reportes e indicadores</h2>
           <p className="mt-1 text-sm text-muted-foreground">
             Consulta indicadores por período y descarga reportes en Excel o PDF.
           </p>

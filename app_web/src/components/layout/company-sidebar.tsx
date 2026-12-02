@@ -120,7 +120,7 @@ export function CompanySidebar({
           className="company-nav__brand block"
           aria-label="UAM Connect Empresas, Inicio"
         >
-          <BrandLogo variant="business" decorative className="company-nav__wordmark w-[184px]" />
+          <BrandLogo decorative className="company-nav__wordmark w-[184px]" />
           <BrandLogo variant="jaguar" decorative className="company-nav__jaguar w-10" />
         </Link>
       )}

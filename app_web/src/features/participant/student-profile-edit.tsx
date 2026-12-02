@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState, type FormEvent } from "react";
+import { Save } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NICARAGUA_DEPARTMENTS } from "@/features/auth/utils/validation";
@@ -45,23 +46,25 @@ export function ProfileEditor({ profile, onSaved }: { profile: StudentProfile; o
     <label className={field}>Resumen profesional
       <textarea name="summary" rows={4} className={control} defaultValue={profile.experience ?? ""} />
     </label>
-    <label className={field}>Departamento
-      <select name="city" className={control} defaultValue={profile.preferredCity ?? ""}>
-        <option value="">Sin especificar</option>
-        {[...new Set([...(profile.preferredCity ? [profile.preferredCity] : []), ...NICARAGUA_DEPARTMENTS])].map((item) => <option key={item}>{item}</option>)}
-      </select>
-    </label>
-    <label className={field}>Disponibilidad
-      <select name="availability" className={control} defaultValue={profile.availability ?? ""}>
-        <option value="">Sin especificar</option>
-        {[...new Set([...(profile.availability ? [profile.availability] : []), ...availabilityOptions])].map((item) => <option key={item}>{item}</option>)}
-      </select>
-    </label>
+    <div className="grid min-w-0 gap-3 @xl:grid-cols-2">
+      <label className={field}>Departamento
+        <select name="city" className={control} defaultValue={profile.preferredCity ?? ""}>
+          <option value="">Sin especificar</option>
+          {[...new Set([...(profile.preferredCity ? [profile.preferredCity] : []), ...NICARAGUA_DEPARTMENTS])].map((item) => <option key={item}>{item}</option>)}
+        </select>
+      </label>
+      <label className={field}>Disponibilidad
+        <select name="availability" className={control} defaultValue={profile.availability ?? ""}>
+          <option value="">Sin especificar</option>
+          {[...new Set([...(profile.availability ? [profile.availability] : []), ...availabilityOptions])].map((item) => <option key={item}>{item}</option>)}
+        </select>
+      </label>
+    </div>
     <label className={field}>Habilidades
       <Input name="skills" defaultValue={profile.skills.join(", ")} aria-describedby="skill-hint" />
       <span id="skill-hint" className="text-xs text-uam-muted">Separa las habilidades con comas.</span>
     </label>
-    <fieldset className="grid min-w-0 gap-3 rounded-xl border p-3 @xl:grid-cols-2">
+    <fieldset className="grid min-w-0 gap-3 rounded-xl border bg-uam-page p-3 @xl:grid-cols-2">
       <legend className="px-1 text-sm font-semibold">Idiomas y niveles</legend>
       {Object.entries(languageLabels).map(([code, label]) => <label key={code} className={field}>
         {label}
@@ -73,6 +76,10 @@ export function ProfileEditor({ profile, onSaved }: { profile: StudentProfile; o
     </fieldset>
     {request.error && <p role="alert" className="text-sm text-destructive">{request.error.message}</p>}
     {saved && <p role="status" className="text-sm font-medium text-primary">Perfil actualizado correctamente.</p>}
-    <Button type="submit" loading={request.loading} className="justify-self-start sm:whitespace-normal">Guardar cambios</Button>
+    <div className="campus-form-footer">
+      <Button type="submit" loading={request.loading} className="sm:whitespace-normal">
+        {!request.loading && <Save aria-hidden="true" />} Guardar cambios
+      </Button>
+    </div>
   </form>;
 }

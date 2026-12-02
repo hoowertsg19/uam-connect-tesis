@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useId, useState } from "react";
+import { ChevronDown, GraduationCap } from "lucide-react";
+import { ParticipantContentLoading } from "@/components/layout/participant-workspace";
 import { apiClient, ApiError } from "@/lib/api";
 import { useAcademicSelection } from "./academic-selection";
 import { Resource } from "./dashboard-panels";
@@ -65,8 +67,8 @@ export function AcademicEnrollments() {
   const resource = useDashboardResource(loadAcademicEnrollments);
   const heading = useId();
   return <section aria-labelledby={heading} className="grid min-w-0 gap-2">
-    <h2 id={heading} className="text-lg font-semibold">Formación académica</h2>
-    <Resource {...resource} title="la formación académica">
+    <h2 id={heading} className="campus-section-title campus-label-icon"><GraduationCap aria-hidden="true" /> Formación académica</h2>
+    <Resource {...resource} title="la formación académica" pending={<ParticipantContentLoading title="Cargando la formación académica" />}>
       {(result) => <AcademicOptions result={result === "DISABLED" ? null : result} />}
     </Resource>
   </section>;
@@ -81,8 +83,8 @@ function AcademicOptions({ result }: { result: AcademicProfile | null }) {
     if (enrollmentId && !selected) select(null);
   }, [enrollmentId, select, selected]);
 
-  const permissions = result?.academicGradesEnabled && <details onToggle={(event) => setAllOpen(event.currentTarget.open)}>
-    <summary className="cursor-pointer text-sm font-medium">Autorizaciones vigentes</summary>
+  const permissions = result?.academicGradesEnabled && <details className="campus-disclosure" onToggle={(event) => setAllOpen(event.currentTarget.open)}>
+    <summary className="campus-disclosure-heading text-sm"><span>Autorizaciones vigentes</span><ChevronDown aria-hidden="true" /></summary>
     {allOpen && <AcademicGradeConsents enrollmentId="all" />}
   </details>;
   if (!result) return <p className="text-sm text-uam-muted">La consulta académica está desactivada.</p>;
@@ -96,7 +98,7 @@ function AcademicOptions({ result }: { result: AcademicProfile | null }) {
   <fieldset className="grid min-w-0 gap-2 text-sm">
     <legend className="mb-2 font-medium">Carrera para esta sesión</legend>
     {result.enrollments.map((item) => <label key={item.id}
-      className="flex min-w-0 items-start gap-3 rounded-lg border border-border p-3">
+      className="campus-academic-choice flex min-w-0 items-start gap-3 rounded-lg border border-border p-3">
       <input type="radio" className="mt-1 shrink-0 accent-primary" name={groupName}
         value={item.id} checked={selected?.id === item.id} onChange={() => select(item.id)} />
       <span className="grid min-w-0 gap-1 wrap-anywhere">

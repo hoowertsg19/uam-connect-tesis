@@ -53,17 +53,13 @@ export function VacancyHero({ job }: { job: JobDetail }) {
       className="vacancy-detail-hero"
       aria-label="Resumen de la oportunidad"
     >
-      <div className="vacancy-hero-art" aria-hidden="true">
-        <BriefcaseBusiness />
-      </div>
       <div className="vacancy-hero-heading">
         <div className="vacancy-hero-topline">
-          <span className="admin-eyebrow">
+          <span className="vacancy-type">
             <TypeIcon className="size-4" aria-hidden="true" />
             {job.opportunityType
               ? statusLabel(job.opportunityType)
-              : "Oportunidad"}{" "}
-            · Expediente
+              : "Oportunidad"}
           </span>
           <VacancyStatus state={job.status} />
         </div>
@@ -144,19 +140,17 @@ function Fact({
 }) {
   return (
     <div className="vacancy-fact">
-      <span className="vacancy-fact-icon" aria-hidden="true">
-        <Icon />
-      </span>
-      <div>
-        <dt>{label}</dt>
-        <dd>
-          {value?.trim() ? (
-            <VacancyRichText text={value} />
-          ) : (
-            <span className="vacancy-content-empty">Por especificar</span>
-          )}
-        </dd>
-      </div>
+      <dt>
+        <span className="vacancy-fact-icon" aria-hidden="true"><Icon /></span>
+        {label}
+      </dt>
+      <dd>
+        {value?.trim() ? (
+          <VacancyRichText text={value} />
+        ) : (
+          <span className="vacancy-content-empty">Por especificar</span>
+        )}
+      </dd>
     </div>
   );
 }

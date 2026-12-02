@@ -1,6 +1,8 @@
 'use strict';
 
 const { randomUUID, createHash } = require('node:crypto');
+const fs = require('node:fs/promises');
+const path = require('node:path');
 const { S3Client, GetObjectCommand, PutObjectCommand, DeleteObjectCommand } = require('@aws-sdk/client-s3');
 const sharp = require('sharp');
 
@@ -9,7 +11,8 @@ const publicPath = id => '/api/media/public/' + id;
 const publicId = value => new RegExp('^/api/media/public/(' + UUID + ')$').exec(value)?.[1];
 const storedPublicId = value => new RegExp('^r2:(' + UUID + ')$').exec(value)?.[1];
 const privateId = version => new RegExp('^r2-(' + UUID + ')$').exec(version)?.[1];
-const enabled = () => process.env.IMAGE_STORAGE_PROVIDER === 'r2';
+const localEnabled = () => process.env.NODE_ENV !== 'production' && process.env.IMAGE_STORAGE_PROVIDER === 'local';
+const enabled = () => process.env.IMAGE_STORAGE_PROVIDER === 'r2' || localEnabled();
 const fail = (message, statusCode = 503) => Object.assign(new Error(message), { statusCode });
 const checksum = bytes => createHash('sha256').update(bytes).digest('hex');
 const maxStoredBytes = 5 * 1024 * 1024;
@@ -106,7 +109,55 @@ function createImageStore(resolveBucket = bucketFor) {
   };
 }
 
-const imageStore = createImageStore();
+function localImagePath(visibility, id) {
+  if (!['public', 'private'].includes(visibility) || !new RegExp('^' + UUID + '$').test(id)) {
+    throw fail('Referencia de imagen inválida.');
+  }
+  const root = process.env.IMAGE_LOCAL_DIR || path.join(__dirname, '..', '..', 'uploads', 'images');
+  return path.resolve(root, visibility, id + '.jpg');
+}
+
+const localStore = {
+  async write(visibility, bytes, id = randomUUID()) {
+    const file = localImagePath(visibility, id);
+    let handle;
+    try {
+      await fs.mkdir(path.dirname(file), { recursive: true, mode: 0o700 });
+      handle = await fs.open(file, 'wx', 0o600);
+      await handle.writeFile(bytes);
+      await handle.close();
+    } catch {
+      if (handle) {
+        await handle.close().catch(() => {});
+        await fs.unlink(file).catch(() => {});
+      }
+      throw fail('No se pudo guardar la imagen.');
+    }
+    return id;
+  },
+  async read(visibility, id) {
+    const file = localImagePath(visibility, id);
+    try {
+      const bytes = await fs.readFile(file);
+      if (bytes.length >= 3 && bytes.length <= maxStoredBytes) return bytes;
+    } catch {
+      // No exponer rutas del servidor.
+    }
+    throw fail('No se pudo recuperar la imagen.');
+  },
+  async remove(visibility, id) {
+    await fs.rm(localImagePath(visibility, id), { force: true });
+  },
+};
+
+const r2Store = createImageStore();
+// El proveedor se elige por entorno; las rutas y reglas de acceso son las mismas.
+const activeStore = () => localEnabled() ? localStore : r2Store;
+const imageStore = {
+  write: (...args) => activeStore().write(...args),
+  read: (...args) => activeStore().read(...args),
+  remove: (...args) => activeStore().remove(...args),
+};
 
 async function cleanup(visibility, id) {
   if (!id) return;

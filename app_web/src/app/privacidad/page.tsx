@@ -5,7 +5,7 @@ import Link from "next/link";
 import { ArrowLeft, RefreshCw, ShieldCheck } from "lucide-react";
 
 import { InstitutionalFooter } from "@/components/layout/institutional-footer";
-import { PublicHeader } from "@/components/layout/public-header";
+import { PublicHeader, SkipToMainLink } from "@/components/layout/public-header";
 import { Button } from "@/components/ui/button";
 import { fetchPrivacyPolicy } from "@/features/auth/api/registration-api";
 import type { PublicPrivacyPolicy } from "@/types/api";
@@ -48,7 +48,8 @@ export default function PrivacyPolicyPage() {
   };
 
   return (
-    <div className="flex min-h-dvh flex-col bg-[#F4F7F8] text-[#142E38]">
+    <div className="campus-public">
+      <SkipToMainLink />
       <PublicHeader
         activeTrack="neutral"
         backHref="/role-selection"
@@ -59,9 +60,10 @@ export default function PrivacyPolicyPage() {
 
       <main
         id="main-content"
-        className="mx-auto w-full max-w-4xl flex-1 px-4 py-8 sm:px-6 lg:px-8"
+        tabIndex={-1}
+        className="campus-document max-w-5xl flex-1"
       >
-        <div className="min-w-0 space-y-6 rounded-3xl border border-[#D8E3E6] bg-white p-4 shadow-sm sm:p-8">
+        <div className="campus-panel min-w-0 space-y-6">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#D8E3E6] pb-4">
             <div className="min-w-0 max-w-full basis-full space-y-1 sm:flex-1 sm:basis-auto">
               <span className="inline-flex max-w-full flex-wrap items-center gap-1.5 rounded-full bg-[#E7F6F6] px-3 py-1 text-xs font-semibold text-[#007A87] wrap-break-word">

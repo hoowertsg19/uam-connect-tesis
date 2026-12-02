@@ -86,36 +86,23 @@ export default function LoginPage() {
   };
 
   return (
-    /*
-     * Contenedor principal con fondo degradado institucional suave.
-     * Centra verticalmente la tarjeta en toda la pantalla.
-     */
-    <main
-      className="min-h-screen flex flex-col items-center justify-center px-4"
-      style={{
-        background:
-          "radial-gradient(ellipse at 20% 50%, #c8dfe2 0%, #dde8ea 30%, #e8eef0 55%, #ede8e2 80%, #e2ddd8 100%)",
-      }}
-    >
-      {/* ── Tarjeta principal ── */}
-      <Card className="w-full max-w-sm bg-white rounded-2xl shadow-xl shadow-slate-200/70 border-0">
-        {/* ── Cabecera: Logo + Subtítulo ── */}
-        <CardHeader className="flex flex-col items-center pt-8 pb-2 gap-2">
+    <main className="admin-access">
+      <Card className="admin-access-card">
+        <CardHeader className="gap-2">
           <Image
             src="/assets/uam_panel_logo.png"
             width={220}
             height={56}
             unoptimized
-            alt="UAM Panel Administrador"
-            className="h-14 mx-auto object-contain"
+            alt="UAM Connect"
+            className="mb-3 h-auto max-w-[min(100%,11rem)] object-contain"
           />
-          <h1 className="text-xs text-slate-600 text-center mt-1 tracking-wide">
-            Panel de Administración Académica
-          </h1>
+          <h1>Acceso administrativo</h1>
+          <p className="text-sm text-muted-foreground">Ingresa con tu cuenta del equipo de coordinación UAM.</p>
         </CardHeader>
 
         {/* ── Cuerpo del formulario ── */}
-        <CardContent className="px-7 pb-7 pt-4">
+        <CardContent>
           <form method="post" action="/" onSubmit={handleSubmit} className="space-y-5" aria-busy={cargando} noValidate>
             {/* Campo: Correo Electrónico */}
             <div className="space-y-1.5">
@@ -123,61 +110,57 @@ export default function LoginPage() {
                 htmlFor="email"
                 className="text-sm font-medium text-slate-700"
               >
-                Correo Electrónico
+                Correo institucional
               </Label>
               <div className="relative">
                 {/* Ícono de sobre */}
                 <Mail
+                  aria-hidden="true"
                   size={15}
                   className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"
                 />
                 <Input
                   id="email"
                   type="email"
-                  placeholder="Correo institucional"
                   autoComplete="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   disabled={disabled}
                   required
-                  className="pl-9 bg-slate-100 border-0 focus-visible:ring-2 focus-visible:ring-[#0099a8]/50 text-slate-700 placeholder:text-slate-600 rounded-lg h-10"
+                  className="pl-9"
                 />
               </div>
             </div>
 
             {/* Campo: Contraseña */}
             <div className="space-y-1.5">
-              {/* Label inline con enlace "¿Olvidó su contraseña?" */}
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
                 <Label
                   htmlFor="password"
                   className="text-sm font-medium text-slate-700"
                 >
                   Contraseña
                 </Label>
-                <a
-                  href="/recuperar-contrasena"
-                  className="text-xs text-[#007680] hover:text-[#007a86] hover:underline transition-colors"
-                >
-                  ¿Olvidó su contraseña?
-                </a>
+                <Link href="/recuperar-contrasena" className="admin-access-link">
+                  Recuperar contraseña
+                </Link>
               </div>
               <div className="relative">
                 {/* Ícono de candado */}
                 <Lock
+                  aria-hidden="true"
                   size={15}
                   className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"
                 />
                 <Input
                   id="password"
                   type="password"
-                  placeholder="••••••••"
                   autoComplete="current-password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   disabled={disabled}
                   required
-                  className="pl-9 bg-slate-100 border-0 focus-visible:ring-2 focus-visible:ring-[#0099a8]/50 text-slate-700 rounded-lg h-10"
+                  className="pl-9"
                 />
               </div>
             </div>
@@ -198,19 +181,11 @@ export default function LoginPage() {
               </div>
             )}
 
-            {/* Botón principal: Iniciar Sesión */}
             <Button
               type="submit"
               disabled={disabled}
               id="btn-iniciar-sesion"
-              className="
-                w-full h-11 rounded-xl font-semibold text-sm text-white
-                bg-[#007680] hover:bg-[#007a86]
-                active:scale-[0.98] transition-all duration-200
-                shadow-md shadow-[#0099a8]/30
-                disabled:opacity-70 disabled:cursor-not-allowed
-                flex items-center justify-center gap-2
-              "
+              className="w-full"
             >
               {cargando ? (
                 /* Spinner de carga accesible */
@@ -240,46 +215,34 @@ export default function LoginPage() {
                 </>
               ) : (
                 <>
-                  <span>Iniciar Sesión</span>
+                  <span>Iniciar sesión</span>
                   <LogIn size={16} aria-hidden="true" />
                 </>
               )}
             </Button>
           </form>
 
-          {/* ── Separador sutil ── */}
-          <div className="border-t border-slate-100 my-5" />
-
-          {/* ── Footer interno de la tarjeta ── */}
-          <div className="text-center space-y-2">
+          <footer className="mt-5 space-y-2 border-t pt-4">
             <p className="text-xs text-muted-foreground leading-tight">
-              © 2026 Universidad Americana (UAM)
-              <br />
-              Bolsa de Trabajo • Protección de Datos Ley N.º 787
+              Universidad Americana (UAM) · Bolsa de trabajo
             </p>
-            <div className="flex items-center justify-center gap-3 pt-0.5">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
               <Link
                 href="/terminos"
-                className="text-xs text-[#007680] hover:text-[#007a86] hover:underline transition-colors font-medium"
+                className="admin-access-link"
               >
-                Términos de Servicio
+                Términos de servicio
               </Link>
               <Link
                 href="/privacidad"
-                className="text-xs text-[#007680] hover:text-[#007a86] hover:underline transition-colors font-medium"
+                className="admin-access-link"
               >
-                Política de Privacidad (Ley 787)
+                Privacidad (Ley 787)
               </Link>
             </div>
-          </div>
+          </footer>
         </CardContent>
       </Card>
-
-      {/* ── Texto exterior debajo de la tarjeta ── */}
-      <p className="mt-6 text-xs text-slate-500 italic text-center max-w-xs px-4">
-        &ldquo;Facilitando el vínculo entre el talento académico y el mundo
-        profesional.&rdquo;
-      </p>
     </main>
   );
 }

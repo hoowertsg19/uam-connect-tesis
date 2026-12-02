@@ -9,11 +9,10 @@ import {
   CheckCircle2,
   Plus,
   Search,
-  Sparkles,
 } from "lucide-react";
 
 import { InstitutionalFooter } from "@/components/layout/institutional-footer";
-import { PublicHeader } from "@/components/layout/public-header";
+import { PublicHeader, SkipToMainLink } from "@/components/layout/public-header";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -127,7 +126,8 @@ export function StudentSkillsView() {
   };
 
   return (
-    <div className="flex min-h-dvh flex-col bg-[#F4F7F8] text-[#142E38]">
+    <div className="campus-public">
+      <SkipToMainLink />
       <PublicHeader
         activeTrack="participant"
         backHref="/student-welcome"
@@ -138,19 +138,16 @@ export function StudentSkillsView() {
 
       <main
         id="main-content"
-        className="mx-auto w-full max-w-5xl flex-1 px-4 py-8 sm:px-6 lg:px-8"
+        tabIndex={-1}
+        className="campus-document flex-1"
       >
         <form
           onSubmit={handleSubmit}
           noValidate
-          className="min-w-0 space-y-6 rounded-3xl border border-[#D8E3E6] bg-white p-4 shadow-sm sm:p-8"
+          className="campus-panel min-w-0 space-y-6"
         >
           <header className="flex flex-wrap items-start justify-between gap-4 border-b border-[#D8E3E6] pb-5">
             <div className="min-w-0 max-w-full flex-1 basis-full space-y-1.5 sm:basis-auto">
-              <span className="inline-flex max-w-full flex-wrap items-center gap-1.5 rounded-full bg-[#E7F6F6] px-3 py-1 text-xs font-semibold text-[#007A87] wrap-break-word">
-                <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span>Onboarding de competencias (AUTH-07)</span>
-              </span>
               <h1 className="text-xl font-bold tracking-tight text-[#073F4B] wrap-break-word sm:text-3xl">
                 Personaliza tus competencias e intereses
               </h1>

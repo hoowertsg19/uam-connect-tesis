@@ -32,7 +32,13 @@ test('T04 autentica por CIF en la misma sesión y conserva el acceso heredado', 
   const queries = [];
   const sessions = new Map();
   const prismaPath = require.resolve('../src/config/prisma');
-  require.cache[prismaPath] = { exports: {
+  const db = {
+    async $transaction(callback) {
+      return callback(db);
+    },
+    async $queryRaw(_query, id) {
+      return accounts.filter((user) => user.id === id);
+    },
     authSession: {
       async create({ data }) {
         sessions.set(data.id, data);
@@ -59,7 +65,8 @@ test('T04 autentica por CIF en la misma sesión y conserva el acceso heredado', 
           user.studentProfile?.cif === query.where.studentProfile.is.cif) ?? null;
       },
     },
-  } };
+  };
+  require.cache[prismaPath] = { id: prismaPath, filename: prismaPath, loaded: true, exports: db };
   const security = require('../src/services/securityChallengeService');
   const resetEmails = [];
   t.mock.method(security, 'issueReset', async (email) => resetEmails.push(email));
@@ -136,9 +143,11 @@ test('T04 autentica por CIF en la misma sesión y conserva el acceso heredado', 
   });
 
   await t.test('los tokens por CIF respetan expiración y revocación', async () => {
-    const expired = jwt.sign({ userId: student.id, role: student.role, authVersion: 7 },
-      process.env.JWT_SECRET, { expiresIn: -1 });
-    assert.equal((await me(expired)).status, 401);
+    const now = Math.floor(Date.now() / 1000);
+    const expired = jwt.sign({ ...jwt.decode(cifToken), iat: now - 60, exp: now - 1 }, process.env.JWT_SECRET);
+    const expiration = await me(expired);
+    assert.equal(expiration.status, 401);
+    assert.equal((await expiration.json()).code, 'TOKEN_EXPIRED');
     student.authVersion += 1;
     const revoked = await me(cifToken);
     assert.equal(revoked.status, 401);

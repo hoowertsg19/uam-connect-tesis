@@ -49,6 +49,7 @@ export interface AuthenticatedUserSummary {
   canApply?: boolean;
   firstName?: string | null;
   lastName?: string | null;
+  sharedReviewAccount?: boolean;
   authVersion?: number;
   requiresEmailVerification?: boolean;
   requiresRegistrationReview?: boolean;
@@ -83,6 +84,7 @@ export interface LoginResponseData {
     profilePictureUrl: string | null;
     firstName: string | null;
     lastName: string | null;
+    sharedReviewAccount?: boolean;
   };
 }
 
@@ -99,6 +101,7 @@ export interface AuthMeData {
   authVersion: number;
   firstName: string | null;
   lastName: string | null;
+  sharedReviewAccount?: boolean;
   requiresEmailVerification: boolean;
   requiresRegistrationReview: boolean;
   verificationRequestId: string | null;
@@ -119,6 +122,7 @@ export interface AuthenticatedSessionUser {
   verificationRequestId: string | null;
   firstName: string | null;
   lastName: string | null;
+  sharedReviewAccount?: boolean;
   profilePictureUrl: string | null;
   authVersion?: number;
 }

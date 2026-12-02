@@ -10,13 +10,13 @@ import { useSession } from "@/features/auth/context/session-provider";
 
 type Operation = { operationStatus: "ENABLED" | "SUSPENDED"; canOperate: boolean };
 
-export function CompanyOperationGate({ children }: { children: ReactNode }) {
+export function CompanyOperationGate({ children, pending }: { children: ReactNode; pending?: ReactNode }) {
   const path = usePathname();
   if (/^\/company-notifications(?:\/|$)/.test(path)) return children;
-  return <VerifiedOperation key={path}>{children}</VerifiedOperation>;
+  return <VerifiedOperation key={path} pending={pending}>{children}</VerifiedOperation>;
 }
 
-function VerifiedOperation({ children }: { children: ReactNode }) {
+function VerifiedOperation({ children, pending }: { children: ReactNode; pending?: ReactNode }) {
   const { signOut } = useSession();
   const [state, setState] = useState<Operation | "error" | null>(null);
   const [refresh, setRefresh] = useState(0);
@@ -45,7 +45,7 @@ function VerifiedOperation({ children }: { children: ReactNode }) {
   }, [refresh]);
 
   if (state && state !== "error" && state.canOperate) return children;
-  if (!state) return <LoadingState title="Comprobando la habilitación empresarial" />;
+  if (!state) return pending ?? <LoadingState title="Comprobando la habilitación empresarial" />;
   const suspended = state !== "error" && state.operationStatus === "SUSPENDED";
   return (
     <section className="mx-auto my-8 max-w-xl space-y-4 rounded-xl border border-border bg-card p-5 sm:my-16 sm:p-7" aria-labelledby="company-operation-title">

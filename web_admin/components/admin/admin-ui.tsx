@@ -97,30 +97,27 @@ export function useAdminQuery<T>(loader: () => Promise<T>) {
 export function AdminPageHeader({
   title,
   description,
-  eyebrow = "Administración",
   icon: Icon,
   actions,
 }: {
   title: string;
   description: string;
-  eyebrow?: string;
-  icon: ElementType;
+  icon?: ElementType;
   actions?: ReactNode;
 }) {
   return (
-    <div className="admin-page-heading">
+    <header className="admin-page-heading">
       <div className="min-w-0">
-        <div className="admin-eyebrow">
-          <Icon className="size-4" aria-hidden="true" />
-          {eyebrow}
+        <div className="admin-heading-title">
+          {Icon && <Icon aria-hidden="true" />}
+          <h1>{title}</h1>
         </div>
-        <h1>{title}</h1>
         <p>{description}</p>
       </div>
       {actions && (
-        <div className="flex flex-wrap items-center gap-2">{actions}</div>
+        <div className="admin-heading-actions">{actions}</div>
       )}
-    </div>
+    </header>
   );
 }
 export function AdminError({
@@ -254,7 +251,7 @@ export function AdminPagination({
         {number(total)} {total === 1 ? "registro" : "registros"} · Página {page}{" "}
         de {Math.max(1, pages)}
       </p>
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         <Button
           variant="outline"
           disabled={busy || page <= 1}

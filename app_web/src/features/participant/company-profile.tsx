@@ -3,15 +3,15 @@
 import { useCallback, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Building2 } from "lucide-react";
-import { ParticipantLayout } from "@/components/layout/participant-layout";
+import { Building2, UsersRound } from "lucide-react";
+import { ParticipantContentLoading, ParticipantPageHeading } from "@/components/layout/participant-workspace";
 import { EmptyState } from "@/components/shared/empty-state";
 import { Button } from "@/components/ui/button";
 import { useSession } from "@/features/auth/context/session-provider";
 import { useApiRequest } from "@/hooks/use-api-request";
 import { companyHref, getPublicCompany, publicImageUrl, updateCompanyFollow, type CompanySubscription, type PublicCompany } from "./company-profile-api";
 import { Resource } from "./dashboard-panels";
-import { VacancyCard, vacancyDestinations, vacancyPanel, vacancyWorkspace, VacanciesBanner } from "./job-catalog";
+import { VacancyCard, vacancyPanel, vacancyWorkspace } from "./job-catalog";
 import { jobHref, jobsHref, parseJobQuery } from "./job-catalog-api";
 import { comparisonHref, ComparisonSelection } from "./job-comparison-state";
 import { useDashboardResource } from "./use-dashboard-resource";
@@ -43,24 +43,26 @@ export function CompanyProfile({ id }: { id: string }) {
   const back = originJob ? jobHref(originJob, detailContext.toString())
     : fromCompare ? comparisonHref(comparisonQuery.toString()) : jobsHref(params);
 
-  return <ParticipantLayout destinations={vacancyDestinations} activeItem="jobs" section="Perfil público de empresa">
+  return (
     <div className={vacancyWorkspace}>
-      <VacanciesBanner />
       <CompanyData key={`${user?.id}:${id}:${page}`} id={id} page={page} context={context} />
       <ComparisonSelection query={params.toString()} />
       <Button asChild variant="secondary" size="sm" className="justify-self-start sm:whitespace-normal">
         <Link href={back}>{originJob ? "Volver a la vacante" : fromCompare ? "Volver a la comparación" : "Volver al catálogo"}</Link>
       </Button>
     </div>
-  </ParticipantLayout>;
+  );
 }
 
 function CompanyData({ id, page, context }: { id: string; page: number; context: URLSearchParams }) {
   const load = useCallback((signal: AbortSignal) => getPublicCompany(id, `page=${page}&acceptingOnly=false`, signal), [id, page]);
   const resource = useDashboardResource(load);
-  return <Resource {...resource} title="el perfil de la empresa">
-    {(profile) => <CompanyContent profile={profile} context={context} />}
-  </Resource>;
+  return <>
+    {(resource.error || !resource.data) && <ParticipantPageHeading section="company" title="Perfil público de empresa" pending={!resource.error} />}
+    <Resource {...resource} title="el perfil de la empresa" pending={<ParticipantContentLoading title="Cargando el perfil de la empresa" />}>
+      {(profile) => <CompanyContent profile={profile} context={context} />}
+    </Resource>
+  </>;
 }
 
 function CompanyContent({ profile, context }: { profile: PublicCompany; context: URLSearchParams }) {
@@ -75,22 +77,14 @@ function CompanyContent({ profile, context }: { profile: PublicCompany; context:
     return companyHref(company.id, params);
   }
   return <>
-    <header className="flex flex-wrap items-center gap-4">
-      <div className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-xl bg-secondary text-primary">
-        {logo ? <CompanyImage url={logo} className="size-full object-contain" /> : <Building2 className="size-7" aria-hidden="true" />}
-      </div>
-      <div className="min-w-0">
-        <p className="text-xs font-semibold uppercase text-primary">Vacantes / Perfil público empresarial</p>
-        <h1 className="text-2xl font-bold @3xl:text-3xl">{company.name}</h1>
-      </div>
-    </header>
+    <ParticipantPageHeading section="company" title={company.name}
+      description={[company.sector, company.location].filter(Boolean).join(" · ") || "Perfil público empresarial"}
+      emblem={logo ? <CompanyImage url={logo} className="size-full object-contain" /> : undefined} />
     <div className="grid min-w-0 items-start gap-4 @3xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
       <section className={cn(vacancyPanel, "grid gap-3")} aria-labelledby="company-about">
-        <h2 id="company-about" className="text-lg font-semibold">Sobre la empresa</h2>
-        {company.sector && <p className="font-semibold">{company.sector}</p>}
+        <h2 id="company-about" className="campus-section-title campus-label-icon"><Building2 aria-hidden="true" /> Sobre la empresa</h2>
         {company.description && <p className="whitespace-pre-line text-sm text-uam-muted">{company.description}</p>}
-        {company.location && <p className="text-sm text-uam-muted">{company.location}</p>}
-        {!company.sector && !company.location && !company.description && <p className="text-sm text-uam-muted">La empresa aún no ha publicado una descripción.</p>}
+        {!company.description && <p className="text-sm text-uam-muted">La empresa aún no ha publicado una descripción.</p>}
       </section>
       <CompanyFollow profile={profile} />
     </div>
@@ -99,8 +93,8 @@ function CompanyContent({ profile, context }: { profile: PublicCompany; context:
       <ul className="grid gap-3 @xl:grid-cols-2">
         {gallery.flatMap(({ id, url, caption }) => {
           const image = publicImageUrl(url);
-          return image ? [<li key={id}><figure className="grid gap-1">
-            <CompanyImage url={image} alt={caption ? "" : "Imagen pública de la empresa"} className="max-h-56 w-full rounded-lg object-contain" />
+          return image ? [<li key={id}><figure className="campus-employer-photo">
+            <CompanyImage url={image} alt={caption ? "" : "Imagen pública de la empresa"} className="max-h-56 w-full object-contain" />
             {caption && <figcaption className="text-sm text-uam-muted">{caption}</figcaption>}
           </figure></li>] : [];
         })}
@@ -110,7 +104,7 @@ function CompanyContent({ profile, context }: { profile: PublicCompany; context:
       <h2 id="company-jobs" className="text-lg font-semibold">Oportunidades de esta empresa</h2>
       {jobs.length ? <ul className="grid gap-3">
         {jobs.map((job) => <li key={job.id}><VacancyCard job={job} query={jobContext.toString()} recommended={false} /></li>)}
-      </ul> : <EmptyState title="No hay vacantes abiertas" description="Las oportunidades abiertas de esta empresa aparecerán aquí." />}
+       </ul> : <EmptyState className="campus-section-empty" title="No hay vacantes abiertas" description="Las oportunidades abiertas de esta empresa aparecerán aquí." />}
       {pagination.totalPages > 1 && <nav aria-label="Paginación de la empresa" className="flex flex-wrap items-center gap-2">
         <p className="text-sm text-uam-muted">Página {pagination.page} de {pagination.totalPages}</p>
         {pagination.page > 1 && <Button asChild variant="secondary" size="sm"><Link href={pageHref(pagination.page - 1)}>Página anterior</Link></Button>}
@@ -142,7 +136,7 @@ function CompanyFollow({ profile }: { profile: PublicCompany }) {
   }
 
   return <aside className={cn(vacancyPanel, "grid justify-items-start gap-3 bg-secondary")} aria-labelledby="company-follow">
-    <h2 id="company-follow" className="text-lg font-semibold">Seguimiento</h2>
+    <h2 id="company-follow" className="campus-section-title campus-label-icon"><UsersRound aria-hidden="true" /> Seguimiento</h2>
     <p role="status" className="text-sm text-uam-muted">{subscription.followers} seguidores · {profile.metrics.publishedVacancies} vacantes publicadas</p>
     <Button size="sm" variant={subscription.following ? "secondary" : "primary"} loading={loading} className="sm:whitespace-normal"
       onClick={() => void update({ following: !subscription.following })}>

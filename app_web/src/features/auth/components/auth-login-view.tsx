@@ -1,15 +1,10 @@
 "use client";
 
-import { LoginChallengeAction } from "./login-challenge-action";
-
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, ArrowRight, Eye, EyeOff, Lock } from "lucide-react";
+import { ArrowRight, Eye, EyeOff, Lock, Mail } from "lucide-react";
 
-import { InstitutionalFooter } from "@/components/layout/institutional-footer";
-import { PublicHeader, SkipToMainLink } from "@/components/layout/public-header";
-import { BrandLogo } from "@/components/shared/brand-logo";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -25,6 +20,9 @@ import {
   getTerminationMessageForReason,
   useSession,
 } from "../context/session-provider";
+import { LoginChallengeAction } from "./login-challenge-action";
+import { PublicLoginFrame } from "./public-login-frame";
+import styles from "./public-login.module.css";
 
 export interface AuthLoginViewProps {
   track: AuthPortalTrack;
@@ -32,43 +30,29 @@ export interface AuthLoginViewProps {
 
 interface TrackCopyConfig {
   eyebrow: string;
-  panelTitle: string;
-  panelDescription: string;
-  formTitle: string;
   formSubtitle: string;
   emailPlaceholder: string;
-  registerPrompt: string;
+  registerQuestion: string;
+  registerLabel: string;
   registerHref: string;
-  logoVariant: "jaguar" | "business";
-  headerTrack: "participant" | "company";
 }
 
 const TRACK_COPY: Record<AuthPortalTrack, TrackCopyConfig> = {
   participant: {
-    eyebrow: "ESTUDIANTES Y EGRESADOS",
-    panelTitle: "Tu próximo capítulo empieza contigo.",
-    panelDescription:
-      "Conecta tus conocimientos con nuevas oportunidades. Tu perfil y tus postulaciones, siempre a mano.",
-    formTitle: "Te damos la bienvenida",
-    formSubtitle: "Ingresa y continúa construyendo tu futuro.",
+    eyebrow: "Bienvenido de nuevo",
+    formSubtitle: "Acceso para estudiantes y egresados de la UAM.",
     emailPlaceholder: "Tu correo electrónico",
-    registerPrompt: "¿Aún no tienes cuenta? Regístrate.",
+    registerQuestion: "¿Aún no tienes cuenta?",
+    registerLabel: "Regístrate.",
     registerHref: "/register",
-    logoVariant: "jaguar",
-    headerTrack: "participant",
   },
   company: {
     eyebrow: "ESPACIO EMPRESA",
-    panelTitle: "El próximo talento de tu equipo está aquí.",
-    panelDescription:
-      "Publica oportunidades, revisa candidatos y acompaña el crecimiento del talento UAM.",
-    formTitle: "Te damos la bienvenida",
-    formSubtitle: "Ingresa a tu espacio de gestión empresarial.",
-    emailPlaceholder: "Correo de tu empresa",
-    registerPrompt: "¿Tu empresa aún no es parte? Solicita el registro.",
+    formSubtitle: "Acceso para la gestión de oportunidades y talento.",
+    emailPlaceholder: "Tu correo de empresa",
+    registerQuestion: "¿Tu empresa aún no es parte?",
+    registerLabel: "Solicita el registro.",
     registerHref: "/company-register",
-    logoVariant: "business",
-    headerTrack: "company",
   },
 };
 
@@ -85,7 +69,6 @@ const VALID_URL_REASONS: ReadonlySet<SessionTerminationReason> = new Set([
 
 const BASIC_EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const CIF_PATTERN = /^[0-9]{8}$/;
-const SESSION_NOTICE = "Tu sesión web es privada e independiente en cada pestaña.";
 
 const subscribeHydration = () => () => {};
 
@@ -242,280 +225,188 @@ export function AuthLoginView({ track }: AuthLoginViewProps) {
   };
 
   return (
-    <div className="flex min-h-dvh flex-col bg-[#FBFDFD]">
-      <SkipToMainLink />
-      <PublicHeader
-        activeTrack={copy.headerTrack}
-        backHref="/role-selection"
-        backLabel="Cambiar rol"
-        logoVariant={track === "company" ? "business" : "connect"}
-      />
+    <PublicLoginFrame track={track}>
+      <div className={styles.formIntro}>
+        <p className={styles.eyebrow}>{copy.eyebrow}</p>
+        <h1 id="auth-login-heading" className={styles.formTitle}>
+          Inicia sesión en <span>UAM Connect</span>
+        </h1>
+        <p className={styles.subtitle}>{copy.formSubtitle}</p>
+      </div>
 
-      <main id="main-content" tabIndex={-1} className="flex flex-1 items-start py-5 wrap-anywhere sm:py-8 lg:items-center lg:py-12">
-        <div className="mx-auto w-full max-w-[1184px] px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-[minmax(0,512px)_minmax(0,432px)] lg:justify-between lg:gap-12 xl:gap-20">
-            {/* Panel de identidad institucional (Figma V2 83:429 / 83:453) */}
-            <aside
-              aria-label="Identidad institucional de acceso"
-              className="uam-editorial-grid relative hidden overflow-hidden rounded-[24px] border border-[#0F5563] p-10 text-white shadow-[0_14px_34px_rgba(7,63,75,0.12)] lg:block"
-            >
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute -top-24 -right-24 size-[260px] rounded-full bg-[radial-gradient(circle,rgba(14,216,221,0.16)_0%,rgba(7,63,75,0)_72%)]"
-              />
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute -bottom-24 -left-20 size-[280px] rounded-full border border-[#8FE9EC]/14"
-              />
-
-              <div className="relative z-10 flex flex-col gap-6 lg:min-h-[420px] lg:justify-between">
-                <div className="space-y-6">
-                  <div
-                    className={cn(
-                      "inline-flex items-center justify-center rounded-[18px] bg-[#F0FAFB] shadow-[0_10px_24px_rgba(3,29,36,0.2)]",
-                      track === "participant" ? "p-3.5 sm:p-4" : "px-5 py-3.5",
-                    )}
-                  >
-                    <BrandLogo
-                      variant={copy.logoVariant}
-                      className={
-                        track === "participant"
-                          ? "w-20 sm:w-24"
-                          : "w-[158px] sm:w-[194px]"
-                      }
-                      priority
-                    />
-                  </div>
-
-                  <div className="space-y-3">
-                    <h2 className="text-2xl leading-[1.2] font-bold tracking-[-0.02em] text-white sm:text-[2rem] sm:leading-[1.16]">
-                      {copy.panelTitle}
-                    </h2>
-                    <p className="text-sm leading-relaxed text-[#CBE9EA] sm:text-base">
-                      {copy.panelDescription}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="inline-flex items-start gap-2.5 rounded-[12px] border border-[#BAE6E8]/40 bg-white px-4 py-3 text-xs leading-relaxed font-medium text-[#073F4B] shadow-sm">
-                  <Lock
-                    className="mt-0.5 size-4 shrink-0 text-[#007985]"
-                    aria-hidden="true"
-                  />
-                  <span>{SESSION_NOTICE}</span>
-                </div>
-              </div>
-            </aside>
-
-            {/* Formulario accesible AUTH-02 / AUTH-03 */}
-            <section
-              aria-labelledby="auth-login-heading"
-              className="mx-auto w-full max-w-[432px] lg:mx-0"
-            >
-              <div className="space-y-2">
-                <p className="text-xs font-semibold tracking-[0.08em] text-[#007985] uppercase">
-                  {copy.eyebrow}
-                </p>
-                <h1
-                  id="auth-login-heading"
-                  className="text-2xl leading-tight font-semibold tracking-[-0.015em] text-[#142E38] sm:text-[1.625rem]"
-                >
-                  {copy.formTitle}
-                </h1>
-                <p className="text-sm leading-relaxed text-[#566D77]">
-                  {copy.formSubtitle}
-                </p>
-              </div>
-
-              {activeOtherPortalPath && user && (
-                <Alert variant="info" className="mt-5">
-                  <div className="flex flex-1 flex-col gap-2">
-                    <p className="text-xs sm:text-sm">
-                      Tienes una sesión activa en esta pestaña ({user.email}). Si
-                      inicias sesión aquí, se reemplazará la sesión de esta pestaña sin
-                      afectar otras pestañas.
-                    </p>
-                    <div className="min-w-0">
-                      <Button asChild variant="secondary" size="sm" className="sm:whitespace-normal">
-                        <Link href={activeOtherPortalPath}>
-                          <span>Ir a mi portal autorizado</span>
-                          <ArrowRight className="size-3.5" aria-hidden="true" />
-                        </Link>
-                      </Button>
-                    </div>
-                  </div>
-                </Alert>
-              )}
-
-              {effectiveNoticeMessage && !submitError && (
-                <Alert
-                  variant={
-                    effectiveNoticeReason === "logged_out" ? "info" : "warning"
-                  }
-                  className="mt-5"
-                >
-                  <p className="text-xs sm:text-sm">{effectiveNoticeMessage}</p>
-                </Alert>
-              )}
-
-              <form
-                method="post"
-                action={track === "company" ? "/company-login" : "/login"}
-                onSubmit={handleSubmit}
-                noValidate
-                className="mt-6 space-y-4"
-                aria-busy={isBusy}
-              >
-                <div className="space-y-1.5">
-                  <Label htmlFor={identifierId}>{useCif ? "CIF" : "Correo electrónico"}</Label>
-                  <Input
-                    ref={identifierInput}
-                    id={identifierId}
-                    name={useCif ? "cif" : "email"}
-                    type={useCif ? "text" : "email"}
-                    inputMode={useCif ? "numeric" : "email"}
-                    autoComplete={useCif ? "username" : "email"}
-                    required
-                    placeholder={useCif ? "Tu CIF de ocho dígitos" : copy.emailPlaceholder}
-                    className="border-[#82949B]"
-                    value={identifier}
-                    disabled={controlsDisabled}
-                    aria-invalid={Boolean(identifierError)}
-                    aria-describedby={identifierError ? `${identifierId}-error` : undefined}
-                    onChange={(event) => {
-                      setIdentifier(event.target.value);
-                      if (identifierError) setIdentifierError(null);
-                      if (submitError) setSubmitError(null);
-                    }}
-                  />
-                  {identifierError && (
-                    <p
-                      id={`${identifierId}-error`}
-                      role="alert"
-                      className="text-xs font-medium text-[#B33232]"
-                    >
-                      {identifierError}
-                    </p>
-                  )}
-                  {cifEnabled && (
-                    <Button type="button" variant="link" className="h-auto whitespace-normal px-0 py-1"
-                      disabled={controlsDisabled} onClick={switchIdentifier}>
-                      {useCif ? "Usar correo electrónico" : "Usar CIF"}
-                    </Button>
-                  )}
-                </div>
-
-                <div className="space-y-1.5">
-                  <Label htmlFor={passwordId}>Contraseña</Label>
-                  <div className="relative">
-                    <Input
-                      ref={passwordInput}
-                      id={passwordId}
-                      name="password"
-                      type={showPassword ? "text" : "password"}
-                      autoComplete="current-password"
-                      required
-                      placeholder="Ingresa tu contraseña"
-                      className="border-[#82949B] pr-12"
-                      value={password}
-                      disabled={controlsDisabled}
-                      aria-invalid={Boolean(passwordError)}
-                      aria-describedby={
-                        passwordError ? `${passwordId}-error` : undefined
-                      }
-                      onChange={(event) => {
-                        setPassword(event.target.value);
-                        if (passwordError) setPasswordError(null);
-                        if (submitError) setSubmitError(null);
-                      }}
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowPassword((prev) => !prev)}
-                      disabled={controlsDisabled}
-                      aria-label="Mostrar contraseña"
-                      aria-pressed={showPassword}
-                      className="absolute inset-y-1 right-1 inline-flex w-10 max-w-[40%] cursor-pointer items-center justify-center rounded-[6px] text-[#566D77] transition-colors hover:bg-[#E7F6F6] hover:text-[#007985] focus-visible:ring-2 focus-visible:ring-[#0099A8] focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
-                    >
-                      {showPassword ? (
-                        <EyeOff className="size-4" aria-hidden="true" />
-                      ) : (
-                        <Eye className="size-4" aria-hidden="true" />
-                      )}
-                    </button>
-                  </div>
-                  {passwordError && (
-                    <p
-                      id={`${passwordId}-error`}
-                      role="alert"
-                      className="text-xs font-medium text-[#B33232]"
-                    >
-                      {passwordError}
-                    </p>
-                  )}
-                </div>
-
-                <div className="flex justify-end">
-                  <Link
-                    href="/forgot-password"
-                    className="rounded-sm px-1 py-0.5 text-sm font-medium text-[#007A87] underline-offset-4 transition-colors hover:text-[#142E38] hover:underline focus-visible:ring-2 focus-visible:ring-[#0099A8] focus-visible:outline-none"
-                  >
-                    ¿Olvidaste tu contraseña?
-                  </Link>
-                </div>
-
-                {submitError && (
-                  <Alert variant={submitErrorTone}>
-                    <div className="flex flex-1 flex-col">
-                      <p className="text-xs sm:text-sm">{submitError}</p>
-                      <LoginChallengeAction track={track} />
-                    </div>
-                  </Alert>
-                )}
-
-                <Button
-                  type="submit"
-                  variant="primary"
-                  size="lg"
-                  loading={isBusy}
-                  disabled={controlsDisabled}
-                  className="mt-1 w-full px-3 transition-none disabled:text-[#354C56] motion-reduce:active:translate-y-0 sm:whitespace-normal lg:px-6"
-                >
-                  Iniciar sesión
-                </Button>
-              </form>
-              <noscript>
-                <p className="mt-2 text-sm text-uam-muted">
-                  Habilita JavaScript para iniciar sesión.
-                </p>
-              </noscript>
-
-              <div className="mt-6 flex flex-col items-center gap-3 border-t border-[#D8E3E6] pt-5 text-center">
-                <Link
-                  href={copy.registerHref}
-                  className="rounded-sm px-2 py-1 text-sm font-medium text-[#007A87] underline-offset-4 transition-colors hover:text-[#142E38] hover:underline focus-visible:ring-2 focus-visible:ring-[#0099A8] focus-visible:outline-none"
-                >
-                  {copy.registerPrompt}
+      {activeOtherPortalPath && user && (
+        <Alert variant="info" className="mt-5">
+          <div className="flex flex-1 flex-col gap-2">
+            <p className="text-xs sm:text-sm">
+              Tienes una sesión activa en esta pestaña ({user.email}). Si
+              inicias sesión aquí, se reemplazará la sesión de esta pestaña sin
+              afectar otras pestañas.
+            </p>
+            <div className="min-w-0">
+              <Button asChild variant="secondary" size="sm" className="sm:whitespace-normal">
+                <Link href={activeOtherPortalPath}>
+                  <span>Ir a mi portal autorizado</span>
+                  <ArrowRight className="size-3.5" aria-hidden="true" />
                 </Link>
-
-                <Link
-                  href="/role-selection"
-                  className="inline-flex items-center gap-1.5 rounded-sm px-2 py-1 text-xs font-medium text-[#566D77] transition-colors hover:text-[#142E38] focus-visible:ring-2 focus-visible:ring-[#0099A8] focus-visible:outline-none"
-                >
-                  <ArrowLeft className="size-3.5 shrink-0" aria-hidden="true" />
-                  <span>Cambiar tipo de cuenta</span>
-                </Link>
-              </div>
-              <p className="mt-5 flex items-start gap-2.5 rounded-xl bg-[#E7F6F6] px-4 py-3 text-xs leading-relaxed font-medium text-[#073F4B] lg:hidden">
-                <Lock className="mt-0.5 size-4 shrink-0 text-[#007985]" aria-hidden="true" />
-                <span>{SESSION_NOTICE}</span>
-              </p>
-            </section>
+              </Button>
+            </div>
           </div>
-        </div>
-      </main>
+        </Alert>
+      )}
 
-      <InstitutionalFooter />
-    </div>
+      {effectiveNoticeMessage && !submitError && (
+        <Alert
+          variant={
+            effectiveNoticeReason === "logged_out" ? "info" : "warning"
+          }
+          className="mt-5"
+        >
+          <p className="text-xs sm:text-sm">{effectiveNoticeMessage}</p>
+        </Alert>
+      )}
+
+      <form
+        method="post"
+        action={track === "company" ? "/company-login" : "/login"}
+        onSubmit={handleSubmit}
+        noValidate
+        className={styles.fields}
+        aria-busy={isBusy}
+      >
+        <div className={cn("space-y-1.5", styles.field)}>
+          <Label htmlFor={identifierId} className={styles.fieldLabel}>
+            {!useCif && <Mail aria-hidden="true" />}
+            {useCif ? "CIF" : "Correo electrónico"}
+          </Label>
+          <Input
+            ref={identifierInput}
+            id={identifierId}
+            name={useCif ? "cif" : "email"}
+            type={useCif ? "text" : "email"}
+            inputMode={useCif ? "numeric" : "email"}
+            autoComplete={useCif ? "username" : "email"}
+            required
+            placeholder={useCif ? "Tu CIF de ocho dígitos" : copy.emailPlaceholder}
+            className={cn("border-[#82949B]", styles.input)}
+            value={identifier}
+            disabled={controlsDisabled}
+            aria-invalid={Boolean(identifierError)}
+            aria-describedby={identifierError ? `${identifierId}-error` : undefined}
+            onChange={(event) => {
+              setIdentifier(event.target.value);
+              if (identifierError) setIdentifierError(null);
+              if (submitError) setSubmitError(null);
+            }}
+          />
+          {identifierError && (
+            <p
+              id={`${identifierId}-error`}
+              role="alert"
+              className="text-xs font-medium text-[#B33232]"
+            >
+              {identifierError}
+            </p>
+          )}
+          {cifEnabled && (
+            <Button type="button" variant="link" className="h-auto whitespace-normal px-0 py-1"
+              disabled={controlsDisabled} onClick={switchIdentifier}>
+              {useCif ? "Usar correo electrónico" : "Usar CIF"}
+            </Button>
+          )}
+        </div>
+
+        <div className={cn("space-y-1.5", styles.field)}>
+          <Label htmlFor={passwordId} className={styles.fieldLabel}>
+            <Lock aria-hidden="true" />
+            Contraseña
+          </Label>
+          <div className="relative">
+            <Input
+              ref={passwordInput}
+              id={passwordId}
+              name="password"
+              type={showPassword ? "text" : "password"}
+              autoComplete="current-password"
+              required
+              placeholder="Ingresa tu contraseña"
+              className={cn("border-[#82949B] pr-12", styles.input)}
+              value={password}
+              disabled={controlsDisabled}
+              aria-invalid={Boolean(passwordError)}
+              aria-describedby={
+                passwordError ? `${passwordId}-error` : undefined
+              }
+              onChange={(event) => {
+                setPassword(event.target.value);
+                if (passwordError) setPasswordError(null);
+                if (submitError) setSubmitError(null);
+              }}
+            />
+            <button
+              type="button"
+              onClick={() => setShowPassword((prev) => !prev)}
+              disabled={controlsDisabled}
+              aria-label="Mostrar contraseña"
+              aria-pressed={showPassword}
+              className={cn("absolute right-1 inline-flex max-w-[40%] cursor-pointer items-center justify-center rounded-[6px] text-[#566D77] transition-colors hover:bg-[#E7F6F6] hover:text-[#007985] focus-visible:ring-2 focus-visible:ring-[#0099A8] focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50", styles.visibility)}
+            >
+              {showPassword ? (
+                <EyeOff className="size-4" aria-hidden="true" />
+              ) : (
+                <Eye className="size-4" aria-hidden="true" />
+              )}
+            </button>
+          </div>
+          {passwordError && (
+            <p
+              id={`${passwordId}-error`}
+              role="alert"
+              className="text-xs font-medium text-[#B33232]"
+            >
+              {passwordError}
+            </p>
+          )}
+        </div>
+
+        <div className="flex justify-end">
+          <Link
+            href="/forgot-password"
+            className={cn("rounded-sm py-0.5 text-sm text-[#007A87] underline-offset-4 transition-colors hover:text-[#142E38] hover:underline focus-visible:ring-2 focus-visible:ring-[#0099A8] focus-visible:outline-none", styles.recovery)}
+          >
+            ¿Olvidaste tu contraseña?
+          </Link>
+        </div>
+
+        {submitError && (
+          <Alert variant={submitErrorTone}>
+            <div className="flex flex-1 flex-col">
+              <p className="text-xs sm:text-sm">{submitError}</p>
+              <LoginChallengeAction track={track} />
+            </div>
+          </Alert>
+        )}
+
+        <Button
+          type="submit"
+          variant="primary"
+          size="lg"
+          loading={isBusy}
+          disabled={controlsDisabled}
+          className={cn("mt-1 w-full px-3 transition-none disabled:text-[#354C56] motion-reduce:active:translate-y-0 sm:whitespace-normal lg:px-6", styles.submit)}
+        >
+          Iniciar sesión
+          {!isBusy && <ArrowRight className="size-5" aria-hidden="true" />}
+        </Button>
+      </form>
+      <noscript>
+        <p className="mt-2 text-sm text-uam-muted">
+          Habilita JavaScript para iniciar sesión.
+        </p>
+      </noscript>
+
+      <p className={styles.register}>
+        <span>{copy.registerQuestion}</span> <Link href={copy.registerHref}>{copy.registerLabel}</Link>
+      </p>
+    </PublicLoginFrame>
   );
 }

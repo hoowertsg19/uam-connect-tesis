@@ -147,11 +147,10 @@ export default function ReportsPage() {
     setDraft((previous) => ({ ...previous, [key]: value }));
   const exportsDisabled = !data || loading || !!error || dirty || !!exporting;
   return (
-    <div className="grid gap-6">
+    <div className="admin-stack">
       <AdminPageHeader
         title="Reportes e indicadores"
-        description="Consulta los resultados del programa y convierte los datos en decisiones."
-        eyebrow="Análisis institucional"
+        description="Consulta vacantes, postulaciones y tiempos de respuesta. Descarga los resultados del período en Excel o PDF."
         icon={ChartNoAxesCombined}
         actions={
           <>
@@ -190,7 +189,7 @@ export default function ReportsPage() {
       )}
       <Card>
         <CardHeader>
-          <CardTitle>Define tu consulta</CardTitle>
+          <CardTitle>Filtros del reporte</CardTitle>
           <CardDescription>
             Combina el período, la carrera y el tipo de oportunidad. Las fechas
             corresponden a Nicaragua.
@@ -209,7 +208,7 @@ export default function ReportsPage() {
             }}
             className="grid gap-5"
           >
-            <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-5">
+            <div className="admin-report-filters">
               <Field data-invalid={!!validation}>
                 <FieldLabel htmlFor="report-start">Desde</FieldLabel>
                 <Input
@@ -337,11 +336,9 @@ export default function ReportsPage() {
           <div className="grid gap-6">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <h2 className="admin-section-title">Resultados del período</h2>
-              <Badge variant="outline">
-                {applied.startDate} al {applied.endDate}
-              </Badge>
+              <span className="admin-count">{applied.startDate} al {applied.endDate}</span>
             </div>
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <div className="admin-metric-grid">
               <AdminMetric
                 title="Vacantes publicadas"
                 value={data.publishedOpportunities.totalDistinctJobs}

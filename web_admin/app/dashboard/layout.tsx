@@ -17,7 +17,6 @@ import {
   Activity,
   ArrowUpRight,
   CheckCheck,
-  ShieldCheck,
   Loader2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -30,6 +29,7 @@ import {
   SheetHeader,
   SheetTitle,
   SheetDescription,
+  SheetTrigger,
 } from "@/components/ui/sheet";
 import {
   AlertDialog,
@@ -119,12 +119,10 @@ function Navigation({
     pathname === href ||
     (href !== "/dashboard" && pathname.startsWith(href + "/"));
   return (
-    <div className="flex h-full min-h-0 flex-col gap-7 px-4 py-6">
-      <div className="px-3">
+    <div className="admin-navigation">
+      <div className="admin-brand">
         <Brand />
-        <p className="mt-3 text-xs text-muted-foreground">
-          Centro de gestión institucional
-        </p>
+        <p>Coordinación institucional</p>
       </div>
       <nav aria-label="Navegación principal" className="flex-1 overflow-y-auto">
         <p className="admin-nav-caption">ESPACIO DE TRABAJO</p>
@@ -139,9 +137,6 @@ function Navigation({
             >
               <Icon aria-hidden="true" />
               {label}
-              {active(href) && (
-                <span className="ml-auto size-1.5 rounded-full bg-primary" />
-              )}
             </Link>
           ))}
         </div>
@@ -161,19 +156,7 @@ function Navigation({
           ))}
         </div>
       </nav>
-      <div className="grid gap-4">
-        <div className="flex items-start gap-2 rounded-2xl bg-secondary p-3 text-xs text-secondary-foreground">
-          <ShieldCheck className="mt-0.5 size-4 shrink-0" />
-          <p>
-            <strong className="block font-semibold">
-              Acceso administrativo
-            </strong>
-            <span className="mt-1 block leading-relaxed">
-              Gestiona cada decisión con información clara y verificable.
-            </span>
-          </p>
-        </div>
-        <Separator />
+      <div className="admin-nav-footer">
         <Button variant="ghost" onClick={onLogout} className="justify-start">
           <LogOut data-icon="inline-start" />
           Cerrar sesión
@@ -280,22 +263,21 @@ function Notifications() {
         if (value) void load();
       }}
     >
-      <Button
+      <SheetTrigger asChild><Button
         variant="outline"
         size="icon-lg"
         aria-label={
           unread ? `Notificaciones, ${unread} sin leer` : "Notificaciones"
         }
-        onClick={() => setOpen(true)}
         className="relative"
       >
-        <Bell />
+        <Bell aria-hidden="true" />
         {unread > 0 && (
-          <span className="absolute -right-1 -top-1 flex min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] text-white">
+          <span aria-hidden="true" className="admin-notification-count">
             {unread > 99 ? "99+" : unread}
           </span>
         )}
-      </Button>
+      </Button></SheetTrigger>
       <SheetContent className="w-full sm:max-w-md">
         <SheetHeader>
           <SheetTitle>Notificaciones</SheetTitle>
@@ -303,10 +285,10 @@ function Notifications() {
             Avisos y solicitudes que requieren tu atención.
           </SheetDescription>
         </SheetHeader>
-        <div className="flex-1 overflow-y-auto px-5 pb-6">
+        <div className="admin-inbox">
           <Button
             variant="secondary"
-            className="mb-5"
+            className="mb-4 self-start whitespace-normal"
             onClick={() => void readAll()}
             disabled={!unread || marking}
           >
@@ -323,7 +305,7 @@ function Notifications() {
               description="Aquí aparecerán nuevas solicitudes y avisos del panel."
             />
           ) : (
-            <div className="grid gap-3">
+            <div className="grid gap-2">
               {items.map((item) => (
                 <button
                   key={item.id}
@@ -446,7 +428,7 @@ export default function DashboardLayout({
       (item) =>
         item.href === pathname ||
         (item.href !== "/dashboard" && pathname.startsWith(item.href + "/")),
-    )?.label ?? "Administración";
+    )?.label ?? (pathname === "/dashboard/pasantias" ? "Pasantías" : "Administración");
   return (
     <div className="admin-shell">
       <a href="#main-content" className="admin-skip-link">
@@ -459,7 +441,7 @@ export default function DashboardLayout({
         <SheetContent
           ref={menuContent}
           side="left"
-          className="w-72 p-0"
+          className="admin-mobile-nav w-72 p-0"
           onOpenAutoFocus={(event) => {
             event.preventDefault();
             menuContent.current
@@ -499,19 +481,19 @@ export default function DashboardLayout({
             >
               <Menu />
             </Button>
-            <div>
+            <div className="min-w-0">
               <p className="hidden text-xs text-muted-foreground sm:block">
-                UAM Connect / Administración
+                Panel UAM
               </p>
-              <p className="text-sm font-semibold">{title}</p>
+              <p className="admin-topbar-title">{title}</p>
             </div>
           </div>
-          <div className="flex shrink-0 items-center gap-3">
+          <div className="flex shrink-0 items-center gap-2">
             <Notifications />
             <Separator orientation="vertical" className="hidden h-8 sm:block" />
             <Link
               href="/dashboard/configuracion"
-              className="flex items-center gap-3 rounded-xl p-1 focus-visible:outline-2 focus-visible:outline-primary"
+              className="admin-account-link"
             >
               <span className="sr-only">Mi cuenta y configuración de </span>
               <span className="sr-only text-right sm:not-sr-only sm:block">
@@ -536,7 +518,12 @@ export default function DashboardLayout({
           </div>
         </header>
         <main id="main-content" tabIndex={-1} className="admin-main">
-          <div key={pathname} className="admin-page-enter">
+          <div key={pathname} className="admin-page" onAnimationStart={(event) => {
+            if (event.target === event.currentTarget && event.animationName === "admin-route-enter" &&
+              document.querySelector(":focus-visible")) {
+              event.currentTarget.getAnimations().forEach((animation) => animation.cancel());
+            }
+          }}>
             {children}
           </div>
         </main>

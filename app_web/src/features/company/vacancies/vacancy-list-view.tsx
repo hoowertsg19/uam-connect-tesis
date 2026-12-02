@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
   Archive,
+  BriefcaseBusiness,
   Edit3,
   PauseCircle,
   PlayCircle,
@@ -17,10 +18,9 @@ import {
   XCircle,
 } from "lucide-react";
 
-import { CompanyLayout } from "@/components/layout/company-layout";
+import { CompanyContentLoading, CompanyPageHeader } from "@/components/layout/company-workspace";
 import { EmptyState } from "@/components/shared/empty-state";
 import { ErrorState } from "@/components/shared/error-state";
-import { LoadingState } from "@/components/shared/loading-state";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -193,17 +193,11 @@ export function VacancyListView() {
     : jobs;
 
   return (
-    <CompanyLayout activeItem="vacancies" section="Vacantes">
+    <>
       <div className="company-workspace">
-        <header className="flex flex-wrap items-start justify-between gap-3">
-          <div className="grid gap-1">
-            <p className="text-xs font-semibold text-primary uppercase">Espacio empresa / Vacantes</p>
-            <h1 className="text-2xl font-bold text-[#073F4B] sm:text-3xl">Gestión de vacantes</h1>
-            <p className="text-sm text-uam-muted">
-              Crea borradores, envía oportunidades a revisión institucional y gestiona su ciclo de vida.
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-2">
+        <CompanyPageHeader section="vacancies" title="Gestión de vacantes"
+          description="Crea oportunidades, envíalas a revisión y consulta el estado de cada publicación."
+          actions={<>
             <Button
               type="button"
               variant="outline"
@@ -219,45 +213,34 @@ export function VacancyListView() {
                 Nueva vacante
               </Link>
             </Button>
-          </div>
-        </header>
+          </>}
+        />
 
-        <section className="company-panel grid gap-4" aria-label="Filtros de vacantes">
-          <div className="flex flex-wrap gap-2" role="group" aria-label="Filtrar vacantes por estado">
-            {STATUS_TABS.map((tab) => {
-              const active = statusFilter === tab.value;
-              return (
-                <Button
-                  key={tab.label}
-                  type="button"
-                  size="sm"
-                  variant={active ? "primary" : "outline"}
-                  aria-pressed={active}
-                  onClick={() => setStatusFilter(tab.value)}
-                >
+        <section className="company-panel company-list-panel" aria-label="Listado de vacantes">
+          <div className="company-list-tools">
+            <div>
+              <h2 className="company-section-title">Tus oportunidades</h2>
+              {!loading && !error && <p className="company-list-count" role="status">
+                <strong>{filteredJobs.length}</strong> {filteredJobs.length === 1 ? "vacante visible" : "vacantes visibles"}
+              </p>}
+            </div>
+            <div className="company-list-search relative">
+              <Label htmlFor="vacancy-search" className="sr-only">Buscar vacantes por título, sector o ubicación</Label>
+              <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-uam-muted" aria-hidden="true" />
+              <Input id="vacancy-search" placeholder="Buscar por título, sector o ubicación..."
+                value={query} onChange={(event) => setQuery(event.target.value)} className="pl-9" />
+            </div>
+          </div>
+          <div className="company-list-toolbar">
+            <div className="company-filters" role="group" aria-label="Filtrar vacantes por estado">
+              {STATUS_TABS.map((tab) => (
+                <Button key={tab.label} type="button" size="sm" variant="ghost"
+                  aria-pressed={statusFilter === tab.value} onClick={() => setStatusFilter(tab.value)}>
                   {tab.label}
                 </Button>
-              );
-            })}
+              ))}
+            </div>
           </div>
-
-          <div className="relative max-w-md">
-            <Label htmlFor="vacancy-search" className="sr-only">
-              Buscar vacantes por título, sector o ubicación
-            </Label>
-            <Search
-              className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-uam-muted"
-              aria-hidden="true"
-            />
-            <Input
-              id="vacancy-search"
-              placeholder="Buscar por título, sector o ubicación..."
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              className="pl-9"
-            />
-          </div>
-        </section>
 
         {actionNotice && (
           <div
@@ -274,7 +257,7 @@ export function VacancyListView() {
         )}
 
         {loading && jobs.length === 0 ? (
-          <LoadingState title="Cargando tus vacantes..." />
+          <CompanyContentLoading title="Cargando tus vacantes…" />
         ) : error && jobs.length === 0 ? (
           <ErrorState
             title="No pudimos cargar tus vacantes"
@@ -283,16 +266,20 @@ export function VacancyListView() {
           />
         ) : filteredJobs.length === 0 ? (
           <EmptyState
-            title="No hay vacantes que mostrar"
-            description="Crea una nueva oportunidad laboral o pasantía, o ajusta el filtro de estado."
+            className="company-empty"
+            icon={<BriefcaseBusiness size={22} aria-hidden="true" />}
+            title={statusFilter || query.trim() ? "No hay vacantes que coincidan" : "Aún no hay vacantes"}
+            description={statusFilter || query.trim()
+              ? "Prueba otro estado o cambia el texto de búsqueda."
+              : "Crea una vacante o pasantía. Puedes guardarla como borrador y enviarla a revisión cuando esté lista."}
             action={
               <Button asChild>
-                <Link href="/company-vacancies/new">Crear primera vacante</Link>
+                <Link href="/company-vacancies/new">{statusFilter || query.trim() ? "Crear vacante" : "Crear primera vacante"}</Link>
               </Button>
             }
           />
         ) : (
-          <ul className="grid gap-4">
+          <ul className="company-list" aria-busy={loading}>
             {filteredJobs.map((job) => {
               const statusMeta = JOB_STATUS_META[job.status];
               const busy = inFlightJobId === job.id;
@@ -301,13 +288,15 @@ export function VacancyListView() {
               const canDeleteDraft = isDraftDeletable(job);
 
               return (
-                <li key={job.id} className="company-panel grid gap-4">
+                <li key={job.id} className="company-record">
                   <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div className="min-w-0 flex-1 grid gap-1">
+                    <div className="company-record-identity">
+                      <span className="company-record-icon" aria-hidden="true"><BriefcaseBusiness /></span>
+                      <div className="grid min-w-0 gap-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <h2 className="text-lg font-bold text-[#073F4B]">
+                        <h3 className="text-lg font-bold text-[#073F4B]">
                           {job.title || "Borrador sin título"}
-                        </h2>
+                        </h3>
                         <Badge variant={statusMeta.variant}>{job.reactivationReviewRequired && ["OPEN", "PAUSED"].includes(job.status) ? "Requiere revisión para volver al catálogo" : statusMeta.label}</Badge>
                         <Badge variant="brand">
                           {OPPORTUNITY_TYPE_LABELS[job.opportunityType]}
@@ -320,6 +309,7 @@ export function VacancyListView() {
                         {MODALITY_LABELS[job.modality]} · {job.location || "Sin ubicación"} ·
                         Actualizada el {formatCompanyDate(job.updatedAt)}
                       </p>
+                      </div>
                     </div>
 
                     <div className="flex flex-wrap gap-2">
@@ -338,7 +328,7 @@ export function VacancyListView() {
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-2 rounded-xl bg-[#F4F7F8] p-3 text-xs sm:grid-cols-4">
+                  <div className="company-record-facts grid grid-cols-2 gap-3 sm:grid-cols-4">
                     <div>
                       <span className="block text-uam-muted">Cupos</span>
                       <strong className="text-[#142E38]">
@@ -524,6 +514,7 @@ export function VacancyListView() {
             })}
           </ul>
         )}
+        </section>
       </div>
 
       <Dialog
@@ -616,6 +607,6 @@ export function VacancyListView() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </CompanyLayout>
+    </>
   );
 }

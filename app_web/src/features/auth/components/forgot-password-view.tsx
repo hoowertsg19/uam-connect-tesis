@@ -16,6 +16,8 @@ import {
   type AuthSplitStepItem,
 } from "@/features/auth/components/auth-split-shell";
 import { PasswordStrengthField } from "@/features/auth/components/password-strength-field";
+import { SharedReviewNotice, useAcademicPilotNotice } from "@/features/auth/components/shared-review-notice";
+import { useOptionalSession } from "@/features/auth/context/session-provider";
 import {
   INVALID_EMAIL_MESSAGE,
   OTP_CODE_REGEX,
@@ -56,6 +58,9 @@ export function ForgotPasswordView({
 }: ForgotPasswordViewProps) {
   const isCompany = track === "company";
   const loginHref = isCompany ? "/company-login" : "/login";
+  const session = useOptionalSession();
+  const sharedSession = Boolean(session?.user?.sharedReviewAccount);
+  const academicPilot = useAcademicPilotNotice(sharedSession);
 
   const [step, setStep] = useState<RecoveryStep>(1);
   const [email, setEmail] = useState("");
@@ -94,7 +99,7 @@ export function ForgotPasswordView({
       setOtp("");
       setCooldownSeconds(60);
       setStatusMessage(
-        "Si el correo corresponde a una cuenta activa, recibirás un código OTP de 6 dígitos en los próximos instantes.",
+        "Si el correo corresponde a una cuenta activa con buzón habilitado, recibirás un código OTP de 6 dígitos en los próximos instantes.",
       );
       setStep(2);
     } catch (error) {
@@ -118,7 +123,9 @@ export function ForgotPasswordView({
     try {
       await requestPasswordRecovery(normalizeEmailInput(email));
       setCooldownSeconds(60);
-      setStatusMessage("Enviamos un nuevo código de recuperación a tu correo.");
+      setStatusMessage(
+        "Si el correo corresponde a una cuenta activa con buzón habilitado, recibirás un nuevo código de recuperación.",
+      );
     } catch (error) {
       setErrorMessage(
         mapRegistrationApiErrorMessage(
@@ -218,7 +225,7 @@ export function ForgotPasswordView({
       2: {
         title: "Ingresa el código de seguridad",
         description:
-          "Escribe los 6 dígitos enviados a tu buzón para autorizar el cambio de contraseña.",
+          "Si recibiste un código temporal en tu buzón habilitado, escribe los 6 dígitos para autorizar el cambio de contraseña.",
       },
       3: {
         title: "Define tu nueva contraseña",
@@ -245,6 +252,10 @@ export function ForgotPasswordView({
       formTitle={stepTitles[step].title}
       formDescription={stepTitles[step].description}
     >
+      <SharedReviewNotice
+        visible={(sharedSession || academicPilot) && step !== 4}
+        className="mb-1"
+      />
       {statusMessage && step === 2 ? (
         <div
           role="status"

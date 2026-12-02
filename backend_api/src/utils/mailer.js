@@ -17,8 +17,9 @@ function createMailer({
     (mode === "local"
       ? "UAM Connect <uam-connect@example.test>"
       : env.SMTP_USER);
-  if (pilot.enabled(env) && (mode !== "smtp" || pilot.mailCutover(env) === null ||
-    env.SMTP_HOST !== "smtp.gmail.com" || String(env.SMTP_PORT) !== "465")) reason = "ACADEMIC_PILOT_SMTP_NOT_READY";
+  if (pilot.enabled(env) && (pilot.mailCutover(env) === null ||
+    (!pilot.isLocalDemo(env) && (mode !== "smtp" ||
+      env.SMTP_HOST !== "smtp.gmail.com" || String(env.SMTP_PORT) !== "465")))) reason = "ACADEMIC_PILOT_SMTP_NOT_READY";
   else if (mode === "disabled") reason = "MAIL_DISABLED";
   else if (mode === "local")
     options = {

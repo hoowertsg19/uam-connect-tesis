@@ -1,13 +1,14 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import StudentDashboardPage from "@/app/student-dashboard/page";
+import ParticipantRoutesLayout from "@/app/(participant)/layout";
+import StudentDashboardPage from "@/app/(participant)/student-dashboard/page";
 import { SessionProvider, useSession } from "@/features/auth/context/session-provider";
 import { tabSessionStore } from "@/lib/auth";
 import type { Role } from "@/types/api";
 
 const { replace } = vi.hoisted(() => ({ replace: vi.fn() }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ replace }) }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ replace }), usePathname: () => "/student-dashboard" }));
 
 const privateCalls: string[] = [];
 const ada = {
@@ -41,6 +42,7 @@ const defaults = (path: string, account: typeof ada | typeof mia) => {
   if (path === "/auth/me") return response(account);
   if (path === "/profile/student") return response({ ...profile, firstName: account.firstName, userId: account.id });
   if (path.includes("/jobs/recommended")) return response(recommendation);
+  if (path === "/participants/jobs/saved") return response([]);
   if (path === "/participants/applications") return response([application]);
   throw new Error(`Ruta inesperada: ${path}`);
 };
@@ -72,7 +74,7 @@ async function setup({
     return null;
   }
   const page = await StudentDashboardPage({ searchParams: Promise.resolve({}) });
-  render(<SessionProvider><Probe />{page}</SessionProvider>);
+  render(<SessionProvider><Probe /><ParticipantRoutesLayout>{page}</ParticipantRoutesLayout></SessionProvider>);
   return () => latest;
 }
 
@@ -113,9 +115,9 @@ describe("PAR-01 y la sesión del participante", () => {
     expect(await screen.findByRole("status", { name: "Cargando las recomendaciones" })).toBeInTheDocument();
     expect(screen.queryByLabelText("Recomendadas: 0")).not.toBeInTheDocument();
     await act(async () => resolve(response(recommendation)));
-    expect(screen.getByLabelText("Recomendadas: 8")).toHaveTextContent("08");
-    expect(screen.getByLabelText("Vacantes guardadas: 2")).toHaveTextContent("02");
-    expect(screen.getByLabelText("Postulaciones: 1")).toHaveTextContent("01");
+    expect(screen.getByLabelText("Recomendadas: 8")).toHaveTextContent("8");
+    expect(screen.getByLabelText("Vacantes guardadas: 2")).toHaveTextContent("2");
+    expect(screen.getByLabelText("Postulaciones: 1")).toHaveTextContent("1");
     expect(screen.getByRole("progressbar")).toHaveAttribute("value", "40");
   });
 

@@ -53,8 +53,15 @@ async function verifyVacancies({ context, prisma, student, company, webUrl }) {
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await signIn(page, webUrl, student.email);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  const topbar = await page.locator(".participant-topbar").elementHandle();
   await page.getByRole("navigation", { name: "Navegación de participante" }).getByRole("link", { name: "Vacantes" }).click();
   await page.getByRole("heading", { name: "7 oportunidades" }).waitFor();
+  const workspace = page.locator("main .campus-workspace");
+  assert.equal(await workspace.evaluate((element) => getComputedStyle(element).animationName), "campus-section-enter");
+  assert(await topbar.evaluate((element) => element === document.querySelector(".participant-topbar")));
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  assert.equal(await workspace.evaluate((element) => getComputedStyle(element).animationName), "none");
   const nextRequest = page.waitForRequest((request) => request.url().includes("/jobs/catalog") && new URL(request.url()).searchParams.get("page") === "2");
   await page.getByRole("link", { name: "Siguiente página" }).click();
   assert.equal(new URL((await nextRequest).url()).searchParams.get("limit"), "5");
@@ -118,8 +125,10 @@ async function verifyVacancies({ context, prisma, student, company, webUrl }) {
   assert.equal(await page.getByRole("button", { name: "Postularme" }).count(), 0);
   const back = page.getByRole("link", { name: "Volver al catálogo" });
   assert.equal(await back.getAttribute("href"), `${route}?view=recommended`);
-  await page.getByRole("button", { name: `Guardar ${selected.title}` }).click();
-  await page.getByRole("button", { name: `Guardar ${selected.title}`, pressed: true }).waitFor();
+  const saveDetail = { name: `Guardar vacante: ${selected.title}`, exact: true };
+  const removeDetail = { name: `Quitar de guardadas: ${selected.title}`, exact: true };
+  await page.getByRole("button", saveDetail).click();
+  await page.getByRole("button", removeDetail).waitFor();
   await page.goto(`${webUrl}${route}?view=saved`);
   await page.getByRole("heading", { name: selected.title }).waitFor();
   await page.reload();
@@ -132,8 +141,8 @@ async function verifyVacancies({ context, prisma, student, company, webUrl }) {
   await page.reload();
   await page.getByText("No hay oportunidades guardadas en esta vista").waitFor();
   await page.goto(`${webUrl}${route}/${selected.id}`);
-  await page.getByRole("button", { name: `Guardar ${selected.title}`, pressed: false }).click();
-  await page.getByRole("button", { name: `Guardar ${selected.title}`, pressed: true }).waitFor();
+  await page.getByRole("button", saveDetail).click();
+  await page.getByRole("button", removeDetail).waitFor();
 
   const session = await page.evaluate(() => ({ storage: sessionStorage.getItem("uam.session.v2"), name: window.name }));
   for (const [width, height] of [[320, 700], [390, 844], [768, 1024], [1024, 768], [1440, 900]]) {
@@ -152,7 +161,7 @@ async function verifyVacancies({ context, prisma, student, company, webUrl }) {
         ]) {
           await visual.goto(`${webUrl}${route}${suffix}`);
           await visual.getByRole("heading", { name: heading, level: 1 }).waitFor();
-          if (name !== "detalle") await visual.getByRole("heading", { name: /^\d+ oportunidades$/ }).waitFor();
+          if (name !== "detalle") await visual.getByRole("heading", { name: /^\d+ oportunidad(?:es)?$/ }).waitFor();
           await visual.evaluate(() => document.fonts.ready);
           const overflow = await visual.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
           assert(overflow <= 0, `${name} ${width}×${height} al ${zoom * 100}%: ${overflow}px de desborde`);

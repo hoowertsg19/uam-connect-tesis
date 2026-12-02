@@ -6,6 +6,7 @@ const pilot = require('../src/config/academicPilot');
 const { getPrivacyPolicy } = require('../src/services/privacyPolicy');
 const { createMailer } = require('../src/utils/mailer');
 const { createNotificationOutboxService } = require('../src/services/notificationOutboxService');
+const { createSecurityChallengeService } = require('../src/services/securityChallengeService');
 
 const student = { role: 'STUDENT', email: 'demo-uam-student@uamv.edu.ni', cif: '00990001', recipient: 'authorized@example.test' };
 const admin = { role: 'ADMIN', email: 'academic-admin@example.test' };
@@ -52,6 +53,39 @@ test('the pilot requires the original verified runtime and keeps institutional a
     { UAM_PILOT_OPERATOR_EMAIL: student.email },
     { UAM_PILOT_IDENTITIES: JSON.stringify([admin]) },
   ]) assert.throws(() => pilot.assertRuntime({ ...env, ...override }), /^Error: ACADEMIC_PILOT_/);
+});
+
+test('the local academic demo preserves registration scope and uses only loopback mail and storage', async () => {
+  const local = {
+    ...env,
+    NODE_ENV: 'test', UAM_LOCAL_ACADEMIC_DEMO: 'true',
+    DATABASE_URL: 'postgresql://uam_campus_runtime:synthetic@127.0.0.1:55461/uam_campus_local',
+    CV_STORAGE_DRIVER: 'local', IMAGE_STORAGE_PROVIDER: 'local',
+    MAIL_MODE: 'local', SMTP_HOST: '127.0.0.1', SMTP_PORT: '1125',
+  };
+  assert.doesNotThrow(() => pilot.assertRuntime(local));
+  assert.equal(getPrivacyPolicy(local).registrationAvailable, true);
+  const delivered = [];
+  const mailer = createMailer({ env: local, createTransport(options) {
+    assert.equal(options.host, '127.0.0.1');
+    assert.equal(options.port, 1125);
+    return { sendMail: async message => delivered.push(message.to) };
+  } });
+  await mailer.sendMail({ to: student.email });
+  await assert.rejects(mailer.sendMail({ to: admin.email }), { code: 'PILOT_MAIL_RECIPIENT_FORBIDDEN' });
+  assert.deepEqual(delivered, [student.recipient]);
+
+  for (const override of [
+    { NODE_ENV: 'production' }, { VERCEL: '1' }, { UAM_SERVERLESS: '1' }, { UAM_LOCAL_ACADEMIC_DEMO: 'false' },
+    { DATABASE_URL: local.DATABASE_URL.replace('127.0.0.1', 'remote.example.test') },
+    { DATABASE_URL: local.DATABASE_URL + '?host=remote.example.test' },
+    { SMTP_HOST: 'remote.example.test' }, { IMAGE_STORAGE_PROVIDER: 'r2' },
+  ]) {
+    const invalid = { ...local, ...override };
+    assert.throws(() => pilot.assertRuntime(invalid), /ACADEMIC_PILOT_ISOLATION_REQUIRED/);
+    assert.equal(getPrivacyPolicy(invalid).registrationAvailable, false);
+    assert.equal(createMailer({ env: invalid, createTransport: () => assert.fail() }).ready, false);
+  }
 });
 
 test('pilot access binds a role, a permitted email and exact synthetic identity', () => {
@@ -156,4 +190,108 @@ test('PA-01 reserva el RUC de VUCEN al par exacto de la empresa ficticia', () =>
   const other = { ...fixture, email: 'demo-uam-other@example.test' };
   assert.equal(pilot.matchesRegistration(other, config([other])), false);
   assert.equal(pilot.matchesRegistration(fixture, config([company])), false);
+});
+
+test('autoriza entregas directas a correos reales de jueces y empresas, rechaza reenvíos antiguos y marca cuentas compartidas', async () => {
+  const judge1 = { role: 'STUDENT', email: 'juez1.revision@uamv.edu.ni', cif: '00997101' };
+  const judge2 = { role: 'ALUMNI', email: 'juez2.revision@uamv.edu.ni', cif: '00997102' };
+  const judge3 = { role: 'STUDENT', email: 'juez3.revision@uamv.edu.ni', cif: '00997103' };
+  const judge4 = { role: 'STUDENT', email: 'juez4.revision@uamv.edu.ni', cif: '00997104' };
+  const sharedStudent = { role: 'STUDENT', email: 'demo-uam-compartido@uamv.edu.ni', cif: '00997001', shared: true, mailEnabled: false };
+  const realCompany = { role: 'COMPANY', email: 'talento@empresa-aliada.com.ni', nif: 'J0310000099999', shared: true };
+
+  const reviewEnv = {
+    ...env,
+    UAM_PILOT_IDENTITIES: JSON.stringify([judge1, judge2, judge3, judge4, sharedStudent, realCompany]),
+    UAM_SHARED_REVIEW_ACCOUNTS: `${admin.email},${sharedStudent.email}`,
+  };
+
+  assert.equal(pilot.recipientFor(judge1.email, reviewEnv), judge1.email);
+  assert.equal(pilot.recipientFor(judge2.email, reviewEnv), judge2.email);
+  assert.equal(pilot.recipientFor(judge3.email, reviewEnv), judge3.email);
+  assert.equal(pilot.recipientFor(judge4.email, reviewEnv), judge4.email);
+  assert.equal(pilot.recipientFor(realCompany.email, reviewEnv), realCompany.email);
+  assert.equal(pilot.isPilotAccount(sharedStudent, reviewEnv), true);
+  assert.equal(pilot.recipientFor(sharedStudent.email, reviewEnv), null);
+
+  assert.equal(pilot.isSharedReviewAccount(admin, reviewEnv), true);
+  assert.equal(pilot.isSharedReviewAccount(sharedStudent, reviewEnv), true);
+  assert.equal(pilot.isSharedReviewAccount(realCompany, reviewEnv), true);
+  assert.equal(pilot.isSharedReviewAccount(judge1, reviewEnv), false);
+
+  // Rechaza configuración que intente redirigir a un buzón antiguo de demostración a un correo autorizado real.
+  assert.equal(pilot.recipientFor(judge1.email, {
+    ...reviewEnv,
+    UAM_PILOT_IDENTITIES: JSON.stringify([{ ...judge1, recipient: 'legacy-demo@example.test' }]),
+  }), null);
+  assert.equal(pilot.recipientFor(realCompany.email, {
+    ...reviewEnv,
+    UAM_PILOT_IDENTITIES: JSON.stringify([{ ...realCompany, recipient: 'legacy-demo@example.test' }]),
+  }), null);
+  assert.equal(pilot.recipientFor(sharedStudent.email, {
+    ...reviewEnv,
+    UAM_PILOT_IDENTITIES: JSON.stringify([{ ...sharedStudent, recipient: 'legacy-demo@example.test' }]),
+  }), null);
+
+  // En modo piloto, issueReset exige buzón habilitado, correo verificado y coincidencia de padrón/aprobación.
+  const prevPilot = process.env.UAM_ACADEMIC_PILOT;
+  const prevIdentities = process.env.UAM_PILOT_IDENTITIES;
+  process.env.UAM_ACADEMIC_PILOT = 'true';
+  process.env.UAM_PILOT_IDENTITIES = reviewEnv.UAM_PILOT_IDENTITIES;
+  try {
+    let queued = 0;
+    const makeDb = (account) => ({
+      $transaction: async (fn) => fn(makeDb(account)),
+      $queryRaw: async () => [account],
+      user: {
+        findUnique: async () => account,
+      },
+      passwordResetToken: {
+        findFirst: async () => null,
+        create: async () => ({ id: 'reset-1', sentAt: new Date('2026-12-02T12:00:00.000Z') }),
+      },
+      notification: {
+        create: async () => { queued++; return { id: 'notif-1' }; },
+      },
+    });
+    const service = (rosterRecord) => createSecurityChallengeService({
+      db: makeDb(rosterRecord.account),
+      roster: { lookupCif: async () => rosterRecord.match },
+      secret: 'test-otp-secret-with-at-least-32-chars',
+      now: () => new Date('2026-12-02T12:00:00.000Z'),
+    });
+
+    // Cuenta compartida ficticia sin buzón: no encola ni falla (respuesta neutral).
+    await service({
+      account: { id: 'u1', email: sharedStudent.email, role: 'STUDENT', deactivatedAt: null, emailVerifiedAt: new Date(), studentProfile: { cif: sharedStudent.cif } },
+      match: { record: { active: true, academicStatus: 'STUDENT', institutionalEmail: sharedStudent.email } },
+    }).issueReset(sharedStudent.email);
+    assert.equal(queued, 0);
+
+    // Estudiante verificado y coincidente con padrón: encola hacia su correo institucional.
+    await service({
+      account: { id: 'u2', email: judge1.email, role: 'STUDENT', deactivatedAt: null, emailVerifiedAt: new Date(), studentProfile: { cif: judge1.cif } },
+      match: { record: { active: true, academicStatus: 'STUDENT', institutionalEmail: judge1.email } },
+    }).issueReset(judge1.email);
+    assert.equal(queued, 1);
+
+    // Estudiante sin correo verificado: no encola.
+    await service({
+      account: { id: 'u3', email: judge1.email, role: 'STUDENT', deactivatedAt: null, emailVerifiedAt: null, studentProfile: { cif: judge1.cif } },
+      match: { record: { active: true, academicStatus: 'STUDENT', institutionalEmail: judge1.email } },
+    }).issueReset(judge1.email);
+    assert.equal(queued, 1);
+
+    // Empresa aprobada: encola.
+    await service({
+      account: { id: 'u4', email: realCompany.email, role: 'COMPANY', deactivatedAt: null, companyProfile: { approvalStatus: 'APPROVED' } },
+      match: null,
+    }).issueReset(realCompany.email);
+    assert.equal(queued, 2);
+  } finally {
+    if (prevPilot === undefined) delete process.env.UAM_ACADEMIC_PILOT;
+    else process.env.UAM_ACADEMIC_PILOT = prevPilot;
+    if (prevIdentities === undefined) delete process.env.UAM_PILOT_IDENTITIES;
+    else process.env.UAM_PILOT_IDENTITIES = prevIdentities;
+  }
 });

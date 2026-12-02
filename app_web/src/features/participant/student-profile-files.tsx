@@ -31,11 +31,13 @@ export function ProfilePhoto({ url, onPhoto }: { url: string | null; onPhoto: (u
     };
   }, [privatePath]);
   const source = privatePath ? (photo?.path === privatePath ? photo.src : null) : publicImageUrl(url);
-  return <div className="grid min-w-0 justify-items-center gap-2 rounded-xl border bg-secondary/40 p-3">
-    {source ? (
+  return <div className="campus-profile-photo">
+    <div className="campus-profile-avatar">
+      {source ? (
       // eslint-disable-next-line @next/next/no-img-element
-      <img src={source} alt="Foto de perfil" referrerPolicy="no-referrer" className="size-20 max-w-full rounded-full object-cover" />
-    ) : <UserRound className="size-10 text-primary" aria-hidden="true" />}
+        <img src={source} alt="Foto de perfil" referrerPolicy="no-referrer" className="size-full object-cover" />
+      ) : <UserRound className="size-8 text-primary" aria-hidden="true" />}
+    </div>
     {privatePath && photo?.path === privatePath && !source && <p role="status" className="text-xs text-uam-muted">Foto no disponible.</p>}
     <ProfileUpload kind="photo" replace={Boolean(url)} onUploaded={onPhoto} />
   </div>;
@@ -94,7 +96,7 @@ export function PrivateCv({ profile, onCv }: { profile: StudentProfile; onCv: (p
   }
 
   return <section aria-labelledby="private-cv" id="cv" className="grid gap-3">
-    <h2 className="flex items-center gap-2 text-lg font-semibold" id="private-cv"><FileText className="size-5 shrink-0" aria-hidden="true" /> Tu CV es privado</h2>
+    <h2 className="campus-section-title campus-label-icon" id="private-cv"><FileText aria-hidden="true" /> Tu CV es privado</h2>
     <p className="wrap-anywhere text-sm text-uam-muted">{hasCv ? name || "CV disponible" : "Aún no tienes un CV cargado."}</p>
     {cvDocument && <p className="text-sm text-uam-muted">
       {[format, cvDocument.byteSize > 0 ? new Intl.NumberFormat("es-NI", { style: "unit", unit: "kilobyte", maximumFractionDigits: 1 }).format(cvDocument.byteSize / 1000) : null,
@@ -123,7 +125,7 @@ export function PrivateCv({ profile, onCv }: { profile: StudentProfile; onCv: (p
       </>}
       {hasCv && <Dialog>
         <DialogTrigger asChild><Button variant="outline" size="sm">Eliminar del perfil</Button></DialogTrigger>
-        <DialogContent>
+        <DialogContent className="campus-overlay">
           <DialogHeader>
             <DialogTitle>Eliminar el CV del perfil</DialogTitle>
             <DialogDescription>Los documentos adjuntos a postulaciones anteriores seguirán disponibles en su historial.</DialogDescription>
@@ -149,7 +151,7 @@ function ProfileUpload({ kind, replace, onUploaded }: { kind: "photo" | "cv"; re
   return <div className="min-w-0">
     <Dialog open={open} onOpenChange={(value) => { if (!busy.current) setOpen(value); }}>
       <DialogTrigger asChild><Button variant="secondary" size="sm" className="sm:whitespace-normal">{label}</Button></DialogTrigger>
-      <DialogContent className="max-h-[calc(100dvh-1.5rem)] overflow-y-auto wrap-anywhere">
+      <DialogContent className="campus-overlay wrap-anywhere">
         <DialogHeader>
           <DialogTitle>{kind === "cv" ? "Actualiza tu CV privado" : "Selecciona tu foto de perfil"}</DialogTitle>
           <DialogDescription>{kind === "cv" ? `PDF, DOCX, JPG, JPEG o PNG de hasta ${max} MB. Se guarda en el repositorio privado.` : `PNG o JPEG de hasta ${max} MB.`}</DialogDescription>

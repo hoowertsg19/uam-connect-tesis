@@ -66,11 +66,13 @@ async function main() {
       pageErrors.push(String(err));
     });
 
-    // 1. Verificar redirección inicial '/' -> '/role-selection'
+    // 1. Verificar que la portada pública conduce a la selección de rol.
     await page.goto(BASE_URL, { waitUntil: "networkidle" });
+    await page.getByRole("link", { name: "Comenzar ahora" }).click();
+    await page.waitForURL("**/role-selection");
     assert(
       page.url().endsWith("/role-selection"),
-      `La ruta raíz debía redirigir a /role-selection, pero cargó: ${page.url()}`,
+      `El acceso de la portada debía abrir /role-selection, pero cargó: ${page.url()}`,
     );
 
     // 2. Verificar cada viewport requerido y capturar pantallas
@@ -132,6 +134,13 @@ async function main() {
         layoutReport.roleLinksCount === 2,
         `Se esperaban 2 enlaces de rol en ${vp.name}px, encontrados: ${layoutReport.roleLinksCount}`,
       );
+
+      if (vp.width < 896) {
+        const intro = await page.getByText("Conecta con tu próximo paso.").boundingBox();
+        const access = await page.getByRole("heading", { name: "¿Cómo quieres ingresar?" }).boundingBox();
+        assert(intro && access && intro.y + intro.height < access.y,
+          `En ${vp.name}px, el mensaje del campus debe aparecer antes de los accesos.`);
+      }
 
       await page.screenshot({
         path: path.join(OUTPUT_DIR, `auth01-${vp.name}.png`),
@@ -232,9 +241,17 @@ async function main() {
     await page.waitForLoadState("networkidle");
     const loginHeading = await page.locator("h1, [data-slot='card-title']").first().innerText();
     assert(
-      loginHeading.includes("Te damos la bienvenida"),
+      /\bInicia sesión en\s+UAM Connect\b/u.test(loginHeading),
       `La ruta /login debe mostrar la vista de acceso AUTH-02. Texto: ${loginHeading}`,
     );
+
+    await page.setViewportSize({ width: 1516, height: 728 });
+    const loginFits = await page.evaluate(async () => {
+      await document.fonts.ready;
+      return document.documentElement.scrollHeight <= innerHeight;
+    });
+    assert(loginFits, "El acceso de participante debe caber en una ventana de escritorio de 1516 × 728.");
+    await page.setViewportSize({ width: 1440, height: 900 });
 
     // Regresar y navegar con teclado a /company-login
     await page.goto(`${BASE_URL}/role-selection`, { waitUntil: "networkidle" });
@@ -256,7 +273,7 @@ async function main() {
       .first()
       .innerText();
     assert(
-      companyHeading.includes("Te damos la bienvenida"),
+      /\bInicia sesión en\s+UAM Connect\b/u.test(companyHeading),
       `La ruta /company-login debe mostrar la vista de acceso AUTH-03. Texto: ${companyHeading}`,
     );
 

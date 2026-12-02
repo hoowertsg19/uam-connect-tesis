@@ -2,16 +2,16 @@
 
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
-import { Lock, ShieldCheck } from "lucide-react";
+import { Bell, BookOpen, ChevronRight, CircleHelp, LogOut, ShieldCheck } from "lucide-react";
 
-import { CompanyLayout } from "@/components/layout/company-layout";
+import { CompanyContentLoading, CompanyPageHeader, focusCompanyFragment } from "@/components/layout/company-workspace";
 import { ErrorState } from "@/components/shared/error-state";
-import { LoadingState } from "@/components/shared/loading-state";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useSession } from "@/features/auth/context/session-provider";
 import { PasswordStrengthField } from "@/features/auth/components/password-strength-field";
+import { SharedReviewNotice } from "@/features/auth/components/shared-review-notice";
 import { evaluatePasswordStrength } from "@/features/auth/utils/validation";
 import { normalizeApiError } from "@/lib/api";
 import type { CompanyNotificationPreferences } from "@/types/company";
@@ -211,28 +211,20 @@ export function CompanySettingsPage() {
   };
 
   return (
-    <CompanyLayout activeItem="settings" section="Configuración">
       <div className="company-workspace">
-        <header className="grid gap-1">
-          <p className="text-xs font-semibold text-primary uppercase">
-            Espacio empresa / Configuración
-          </p>
-          <h1 className="text-2xl font-bold text-[#073F4B] sm:text-3xl">
-            Configuración y seguridad
-          </h1>
-          <p className="text-sm text-uam-muted">
-            Administra los avisos de reclutamiento, cambia tu contraseña y revisa tu sesión.
-          </p>
-        </header>
+        <CompanyPageHeader section="settings" title="Configuración y seguridad"
+          description="Elige qué avisos recibir, cambia tu contraseña o consulta las opciones de tu cuenta."
+        />
 
-        <div className="grid gap-5 lg:grid-cols-2">
-          <section className="company-panel grid content-start gap-4" aria-labelledby="company-prefs-heading">
-            <h2 id="company-prefs-heading" className="text-base font-bold text-[#073F4B]">
-              Preferencias de notificación
-            </h2>
+        <div className="company-settings-grid">
+          <section className="company-panel company-settings-section" aria-labelledby="company-prefs-heading">
+            <div className="company-section-heading">
+              <Bell aria-hidden="true" />
+              <h2 id="company-prefs-heading" className="company-section-title">Preferencias de notificación</h2>
+            </div>
 
             {prefsLoading ? (
-              <LoadingState title="Cargando preferencias empresariales..." />
+              <CompanyContentLoading title="Cargando preferencias empresariales…" />
             ) : prefsError && !prefs ? (
               <ErrorState
                 title="No pudimos cargar las preferencias"
@@ -247,9 +239,9 @@ export function CompanySettingsPage() {
                 <p className="text-sm text-uam-muted">
                   Estas preferencias se aplican a los próximos avisos de tu organización.
                 </p>
-                <fieldset className="grid gap-3" disabled={prefsSaving || prefsNeedsCheck}>
+                <fieldset className="company-setting-options" disabled={prefsSaving || prefsNeedsCheck}>
                   <legend className="sr-only">Canales de avisos empresariales</legend>
-                  <label className="flex min-h-11 items-start gap-3 text-sm">
+                  <label className="company-setting-option">
                     <input
                       type="checkbox"
                       checked={prefs.newApplicants}
@@ -257,11 +249,11 @@ export function CompanySettingsPage() {
                         setPrefs({ ...prefs, newApplicants: e.target.checked });
                         setPrefsNotice("");
                       }}
-                      className="mt-1 size-4 shrink-0 accent-primary"
+                      className="size-4 shrink-0 accent-primary"
                     />
                     <span>Avisarme cuando reciba nuevas postulaciones</span>
                   </label>
-                  <label className="flex min-h-11 items-start gap-3 text-sm">
+                  <label className="company-setting-option">
                     <input
                       type="checkbox"
                       checked={prefs.jobApproval}
@@ -269,7 +261,7 @@ export function CompanySettingsPage() {
                         setPrefs({ ...prefs, jobApproval: e.target.checked });
                         setPrefsNotice("");
                       }}
-                      className="mt-1 size-4 shrink-0 accent-primary"
+                      className="size-4 shrink-0 accent-primary"
                     />
                     <span>Avisarme sobre aprobación o rechazo institucional de vacantes</span>
                   </label>
@@ -297,13 +289,15 @@ export function CompanySettingsPage() {
             ) : null}
           </section>
 
-          <section className="company-panel grid content-start gap-4" aria-labelledby="company-security-heading">
-            <div className="flex items-center gap-2">
-              <ShieldCheck className="size-5 text-primary" aria-hidden="true" />
-              <h2 id="company-security-heading" className="text-base font-bold text-[#073F4B]">
+          <section className="company-panel company-settings-section" aria-labelledby="company-security-heading">
+            <div className="company-section-heading">
+              <ShieldCheck aria-hidden="true" />
+              <h2 id="company-security-heading" className="company-section-title">
                 Seguridad y cambio de contraseña
               </h2>
             </div>
+
+            <SharedReviewNotice visible={Boolean(user?.sharedReviewAccount)} className="mb-3" />
 
             {!passwordStepVerified ? (
               <form
@@ -312,7 +306,7 @@ export function CompanySettingsPage() {
                 className="grid gap-3"
               >
                 <p className="text-sm text-uam-muted">
-                  Paso 1 de 2: verifica tu contraseña actual antes de definir una nueva.
+                  <strong className="text-uam-heading">Paso 1 de 2.</strong> Verifica tu contraseña actual antes de definir una nueva.
                 </p>
                 <div className="grid gap-1.5">
                   <Label htmlFor="current-company-password">Contraseña actual</Label>
@@ -349,7 +343,7 @@ export function CompanySettingsPage() {
                 className="grid gap-3"
               >
                 <p className="text-sm text-uam-muted">
-                  Paso 2 de 2: define tu nueva contraseña segura.
+                  <strong className="text-uam-heading">Paso 2 de 2.</strong> Define tu nueva contraseña segura.
                 </p>
                 <PasswordStrengthField
                   id="new-company-password"
@@ -398,25 +392,28 @@ export function CompanySettingsPage() {
           </section>
         </div>
 
-        <section id="ayuda" className="company-panel grid gap-3" aria-labelledby="company-help-heading">
-          <div className="flex items-center gap-2">
-            <Lock className="size-4 text-primary" aria-hidden="true" />
-            <h2 id="company-help-heading" className="text-base font-bold text-[#073F4B]">
-              Cuenta, privacidad y ayuda
-            </h2>
+        <section id="ayuda" ref={focusCompanyFragment} tabIndex={-1} className="company-panel company-help" aria-labelledby="company-help-heading">
+          <div className="company-help__introduction">
+            <div className="company-section-heading">
+              <CircleHelp aria-hidden="true" />
+              <h2 id="company-help-heading" className="company-section-title">Ayuda y privacidad</h2>
+            </div>
+            <p className="text-sm text-uam-muted">
+              Consulta la guía para empresas o revisa cómo se protegen los datos de reclutamiento.
+            </p>
+            <p className="company-form-note">
+              <strong className="block text-uam-heading">Sesión activa</strong>
+              <span className="block">{user?.email}</span>
+              Tu sesión es privada en esta pestaña. Los CV solo están disponibles mediante descarga autorizada.
+            </p>
           </div>
-          <p className="text-sm text-uam-muted">
-            Cuenta activa: <strong className="text-[#142E38]">{user?.email}</strong> · Sesión
-            aislada por pestaña (D02). Los CV de postulantes se consultan únicamente mediante
-            descarga autorizada privada.
-          </p>
-          <div className="flex flex-wrap gap-2">
-            <Button asChild variant="outline" size="sm">
-              <Link href="/company-onboarding">Revisar presentación inicial</Link>
-            </Button>
-            <Button asChild variant="outline" size="sm">
-              <Link href="/privacidad">Aviso de privacidad</Link>
-            </Button>
+          <div className="company-help__resources">
+            <Link href="/company-onboarding" className="company-help__link">
+              <BookOpen aria-hidden="true" /> Revisar presentación inicial <ChevronRight aria-hidden="true" />
+            </Link>
+            <Link href="/privacidad" className="company-help__link">
+              <ShieldCheck aria-hidden="true" /> Aviso de privacidad <ChevronRight aria-hidden="true" />
+            </Link>
             <Button
               type="button"
               variant="secondary"
@@ -424,11 +421,10 @@ export function CompanySettingsPage() {
               loading={isSigningOut}
               onClick={() => void signOut("logged_out")}
             >
-              Cerrar sesión
+              <LogOut aria-hidden="true" /> Cerrar sesión
             </Button>
           </div>
         </section>
       </div>
-    </CompanyLayout>
   );
 }

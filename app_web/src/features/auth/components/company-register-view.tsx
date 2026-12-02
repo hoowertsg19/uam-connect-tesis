@@ -22,6 +22,8 @@ import {
   type AuthSplitStepItem,
 } from "@/features/auth/components/auth-split-shell";
 import { PrivacyConsentField } from "@/features/auth/components/privacy-consent-field";
+import { SharedReviewNotice, useAcademicPilotNotice } from "@/features/auth/components/shared-review-notice";
+import { useOptionalSession } from "@/features/auth/context/session-provider";
 import {
   CENTRAL_AMERICA_DIAL_CODES,
   NICARAGUA_DEPARTMENTS,
@@ -84,6 +86,10 @@ export function CompanyRegisterView({
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [result, setResult] = useState<CompanyRegisterResult | null>(null);
+  const session = useOptionalSession();
+  const sharedSession = Boolean(session?.user?.sharedReviewAccount);
+  const academicPilot = useAcademicPilotNotice(sharedSession || policy?.status === "academic-pilot");
+  const showSharedNotice = sharedSession || policy?.status === "academic-pilot" || academicPilot;
 
   const handleStep1Continue = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -252,6 +258,10 @@ export function CompanyRegisterView({
       formTitle={stepTitles[step].title}
       formDescription={stepTitles[step].description}
     >
+      <SharedReviewNotice
+        visible={showSharedNotice && (step === 1 || step === 2)}
+        className="mb-4"
+      />
       {errorMessage && step !== 3 ? (
         <div
           role="alert"

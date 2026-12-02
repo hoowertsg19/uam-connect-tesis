@@ -236,10 +236,13 @@ const uploadProfilePicture = async (req, res) => {
   } catch (error) {
     logFailure('[companyProfileController] uploadProfilePicture', error);
     const status = error.statusCode || 500;
+    const message = status < 500 ? error.message : status === 503
+      ? 'El almacenamiento de imágenes no está disponible. Intenta más tarde.'
+      : 'Error interno al subir la imagen.';
     return res.status(status).json({
       success: false,
       data:    null,
-      message: error.statusCode < 500 ? error.message : 'Error interno al subir la imagen.',
+      message,
     });
   }
 };

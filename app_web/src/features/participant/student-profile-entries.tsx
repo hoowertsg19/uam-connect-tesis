@@ -114,7 +114,7 @@ export function ProfileEntryEditor({ entry, project, onSaved }: {
       <Input name="location" maxLength={120} defaultValue={entry?.location ?? ""} />
     </label>
     {request.error && <p role="alert" className="text-sm text-destructive">{request.error.message}</p>}
-    <div className="flex flex-wrap gap-2">
+    <div className="campus-form-footer">
       <Button type="submit" loading={request.loading} disabled={Boolean(request.data)} className="sm:whitespace-normal">Guardar registro</Button>
       <Button asChild variant="secondary" className="sm:whitespace-normal"><Link href={EXPERIENCE_PATH}>Cancelar</Link></Button>
     </div>
@@ -124,15 +124,19 @@ export function ProfileEntryEditor({ entry, project, onSaved }: {
 const month = new Intl.DateTimeFormat("es", { month: "short", year: "numeric", timeZone: "UTC" });
 
 export function ProfileEntries({ entries, onRemove }: { entries: ProfileEntry[]; onRemove: (id: string) => void }) {
-  if (!entries.length) return <EmptyState title="Aún no tienes experiencias ni proyectos" description="Agrega un registro para mostrar tu trabajo." />;
+  if (!entries.length) return <EmptyState className="campus-section-empty" title="Aún no tienes experiencias ni proyectos"
+    description="Agrega un proyecto académico o una experiencia laboral para mostrar lo que has hecho." />;
   return <ul className="grid gap-3">
     {entries.map((entry) => {
       const href = profileLink(entry.projectUrl);
       const period = [month.format(new Date(entry.startDate)), entry.isCurrent ? "Actual" : entry.endDate && month.format(new Date(entry.endDate))].filter(Boolean).join(" – ");
-      return <li key={entry.id} className="grid min-w-0 gap-3 rounded-xl border bg-white p-4 @2xl:grid-cols-[minmax(0,1fr)_auto]">
+      return <li key={entry.id} className="campus-panel grid min-w-0 gap-3 @2xl:grid-cols-[minmax(0,1fr)_auto]">
         <div className="grid min-w-0 gap-1">
           <h2 className="font-semibold">{entry.title}</h2>
-          <p className="text-sm text-primary">{entryTypes[entry.type]} · {entry.organization} · {period}</p>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="campus-status">{entryTypes[entry.type]}</span>
+            <p className="text-sm text-uam-muted">{entry.organization} · {period}</p>
+          </div>
           <p className="whitespace-pre-line text-sm text-uam-muted">{entry.description}</p>
           {entry.location && <p className="text-sm text-uam-muted">{entry.location}</p>}
           {!!entry.skills.length && <p className="text-sm text-uam-muted">{entry.skills.join(" · ")}</p>}
@@ -173,7 +177,7 @@ function DeleteProfileEntry({ entry, onRemove }: { entry: ProfileEntry; onRemove
     setOpen(value);
   }}>
     <DialogTrigger asChild><Button variant="secondary" size="sm" aria-label={`Eliminar ${entry.title}`}>Eliminar</Button></DialogTrigger>
-    <DialogContent className="max-h-[calc(100dvh-1.5rem)] overflow-y-auto wrap-anywhere" onOpenAutoFocus={(event) => {
+    <DialogContent className="campus-overlay wrap-anywhere" onOpenAutoFocus={(event) => {
       if (cancel.current) { event.preventDefault(); cancel.current.focus(); }
     }}>
       <DialogHeader>

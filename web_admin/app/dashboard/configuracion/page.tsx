@@ -32,7 +32,9 @@ import {
   FieldDescription,
   FieldGroup,
 } from "@/components/ui/field";
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { Tabs, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { AdminViewSwitch } from "@/components/admin/admin-view-switch";
+import { SharedReviewNotice } from "@/components/admin/shared-review-notice";
 import {
   AdminPageHeader,
   AdminError,
@@ -196,7 +198,7 @@ function NotificationSettings({ initial }: { initial: SystemSettings }) {
     </Card>
   );
 }
-function PasswordSettings() {
+function PasswordSettings({ sharedReviewAccount = false }: { sharedReviewAccount?: boolean }) {
   const router = useRouter();
   const [current, setCurrent] = useState(""),
     [password, setPassword] = useState(""),
@@ -255,7 +257,8 @@ function PasswordSettings() {
           acceso a la cuenta.
         </CardDescription>
       </CardHeader>
-      <CardContent>
+      <CardContent className="grid gap-5">
+        <SharedReviewNotice visible={sharedReviewAccount} />
         <form
           id="admin-password"
           onSubmit={(e) => void change(e)}
@@ -335,17 +338,18 @@ function PasswordSettings() {
   );
 }
 export default function SettingsPage() {
+  const [section, setSection] = useState("account");
   const settings = useAdminQuery(getSettings),
     account = useAdminQuery(getCurrentUser);
   return (
-    <div className="grid gap-6">
+    <div className="admin-stack">
       <AdminPageHeader
         title="Configuración"
-        description="Tu cuenta, la seguridad del acceso y los avisos del programa en un solo lugar."
+        description="Actualiza tus datos, cambia la contraseña y elige qué avisos quieres recibir."
         icon={Settings}
       />
-      <Tabs defaultValue="account" className="gap-6">
-        <TabsList className="h-auto w-fit max-w-full flex-wrap">
+      <Tabs value={section} onValueChange={setSection} className="gap-6">
+        <AdminViewSwitch label="Secciones de configuración" value={section} tabs>
           <TabsTrigger value="account">
             <UserRound />
             Mi cuenta
@@ -358,7 +362,7 @@ export default function SettingsPage() {
             <BellRing />
             Avisos del programa
           </TabsTrigger>
-        </TabsList>
+        </AdminViewSwitch>
         <TabsContent
           value="account"
           forceMount
@@ -373,7 +377,8 @@ export default function SettingsPage() {
                   administrativo.
                 </CardDescription>
               </CardHeader>
-              <CardContent>
+              <CardContent className="grid gap-4">
+                <SharedReviewNotice visible={Boolean(account.data?.sharedReviewAccount)} />
                 {account.loading ? (
                   <AdminLoading rows={2} />
                 ) : account.error ? (
@@ -431,7 +436,7 @@ export default function SettingsPage() {
           forceMount
           className="max-w-3xl data-[state=inactive]:hidden"
         >
-          <PasswordSettings />
+          <PasswordSettings sharedReviewAccount={Boolean(account.data?.sharedReviewAccount)} />
         </TabsContent>
         <TabsContent
           value="notifications"

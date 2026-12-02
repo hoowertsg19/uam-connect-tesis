@@ -5,6 +5,7 @@ export interface ParticipantProfile extends StudentProfileSummary {
   preferredTracks?: string[];
   preferredModalities?: string[];
   cvUrl: string | null;
+  hasCv?: boolean;
   skills: string[];
   languages: Array<{ language: string; level: string }>;
   experienceProjects: Array<{ id: string }>;
@@ -20,7 +21,17 @@ export interface DashboardJob {
   opportunityType: OpportunityType;
   schedule: string | null;
   saved?: boolean;
+  hasApplied?: boolean;
+  capacity?: { isAcceptingApplications: boolean };
+  matchedSkills?: string[];
+  matchReasons?: string[];
   companyProfile: { id?: string; companyName: string; location: string | null } | null;
+}
+
+export interface SavedDashboardJob {
+  id: string;
+  createdAt?: string;
+  job: DashboardJob | null;
 }
 
 interface RecommendationSummary {
@@ -42,7 +53,7 @@ export function getRecommendations(signal: AbortSignal) {
 }
 
 export function getSavedJobs(signal: AbortSignal) {
-  return apiClient.get<Array<{ id: string; job: DashboardJob | null }>>("/participants/jobs/saved", { auth: "required", signal });
+  return apiClient.get<SavedDashboardJob[]>("/participants/jobs/saved", { auth: "required", signal });
 }
 
 export function getExploreJobs(signal: AbortSignal, type: OpportunityType | "") {

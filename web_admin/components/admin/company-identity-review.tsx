@@ -110,14 +110,14 @@ function Review() {
     }
   }
 
-  return <Card className="mb-5 min-w-0">
+  return <Card>
     <CardHeader><CardTitle>Solicitudes de modificación</CardTitle></CardHeader>
     <CardContent className="grid min-w-0 gap-4">
       <Button variant="outline" className="justify-self-start" aria-expanded={open}
-        disabled={busy} onClick={() => setOpen(!open)}>{open ? "Cerrar solicitudes" : "Ver solicitudes"}</Button>
+        disabled={busy} onClick={() => setOpen(!open)}>{open ? "Ocultar solicitudes" : "Ver solicitudes"}</Button>
       {open && <>
         <label className="grid max-w-xs gap-1 text-sm">Estado de la solicitud
-          <select className="rounded-md border bg-background px-3 py-2" value={status} onChange={(event) => {
+          <select className="admin-native-select" value={status} onChange={(event) => {
             setList(null); setListError(""); setPage(1); setStatus(event.target.value as Status | "ALL");
           }}>
             <option value="ALL">Todas</option>

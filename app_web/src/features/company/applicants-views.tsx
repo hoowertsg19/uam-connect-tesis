@@ -14,13 +14,13 @@ import {
   RefreshCw,
   ShieldAlert,
   UserCheck,
+  Users,
   XCircle,
 } from "lucide-react";
 
-import { CompanyLayout } from "@/components/layout/company-layout";
+import { CompanyContentLoading, CompanyPageHeader } from "@/components/layout/company-workspace";
 import { EmptyState } from "@/components/shared/empty-state";
 import { ErrorState } from "@/components/shared/error-state";
-import { LoadingState } from "@/components/shared/loading-state";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -142,33 +142,28 @@ export function CompanyApplicantsGlobalView() {
   }, [loadCandidates, reloadTick]);
 
   return (
-    <CompanyLayout activeItem="applicants" section="Candidatos">
       <div className="company-workspace">
-        <header className="flex flex-wrap items-start justify-between gap-3">
-          <div className="grid gap-1">
-            <p className="text-xs font-semibold text-primary uppercase">
-              Espacio empresa / Candidatos
-            </p>
-            <h1 className="text-2xl font-bold text-[#073F4B] sm:text-3xl">
-              Postulaciones recibidas
-            </h1>
-            <p className="text-sm text-uam-muted">
-              Consulta postulantes por estado y accede al detalle de cada proceso para evaluar y
-              descargar su CV privado.
-            </p>
-          </div>
-          <Button
+        <CompanyPageHeader section="applicants" title="Postulaciones recibidas"
+          description="Filtra las postulaciones por estado y abre el expediente de cada candidato para evaluarlo."
+          actions={<Button
             type="button"
             variant="outline"
             onClick={() => setReloadTick((tick) => tick + 1)}
           >
             <RefreshCw className="size-4" aria-hidden="true" />
             Actualizar
-          </Button>
-        </header>
+          </Button>}
+        />
 
-        <section className="company-panel grid gap-4">
-          <div className="flex flex-wrap gap-2" role="group" aria-label="Filtrar candidatos por estado">
+        <section className="company-panel company-list-panel" aria-label="Listado de postulaciones">
+          <div className="company-list-tools">
+            <h2 className="company-section-title">Bandeja de candidatos</h2>
+            {data && !loading && <p className="company-list-count" role="status">
+              <strong>{data.candidatesPagination.total}</strong> {data.candidatesPagination.total === 1 ? "postulación" : "postulaciones"}
+            </p>}
+          </div>
+          <div className="company-list-toolbar">
+          <div className="company-filters" role="group" aria-label="Filtrar candidatos por estado">
             {GLOBAL_FILTERS.map((filter) => {
               const active = statusFilter === filter.value;
               return (
@@ -176,7 +171,7 @@ export function CompanyApplicantsGlobalView() {
                   key={filter.label}
                   type="button"
                   size="sm"
-                  variant={active ? "primary" : "outline"}
+                  variant="ghost"
                   aria-pressed={active}
                   onClick={() => {
                     setStatusFilter(filter.value);
@@ -188,9 +183,10 @@ export function CompanyApplicantsGlobalView() {
               );
             })}
           </div>
+          </div>
 
           {loading && !data ? (
-            <LoadingState title="Cargando postulaciones..." />
+            <CompanyContentLoading title="Cargando postulaciones…" />
           ) : error && !data ? (
             <ErrorState
               title="No pudimos cargar los candidatos"
@@ -199,8 +195,12 @@ export function CompanyApplicantsGlobalView() {
             />
           ) : data && data.recentCandidates.length === 0 ? (
             <EmptyState
-              title="No hay postulaciones en este estado"
-              description="Cambia el filtro o revisa tus vacantes activas para consultar postulantes."
+              className="company-empty"
+              icon={<Users size={22} aria-hidden="true" />}
+              title={statusFilter ? "No hay postulaciones en este estado" : "Aún no has recibido postulaciones"}
+              description={statusFilter
+                ? "Cambia el filtro para ver postulaciones en otros estados."
+                : "Cuando alguien se postule a una vacante de tu empresa, podrás consultar y evaluar su expediente aquí."}
               action={
                 <Button asChild variant="secondary" size="sm">
                   <Link href="/company-vacancies">Ver mis vacantes</Link>
@@ -209,7 +209,7 @@ export function CompanyApplicantsGlobalView() {
             />
           ) : data ? (
             <>
-              <ul className="divide-y divide-[#DCE9EB]">
+              <ul className="company-list" aria-busy={loading}>
                 {data.recentCandidates.map((candidate) => {
                   const statusMeta = APPLICATION_STATUS_META[candidate.status];
                   const detailHref = candidate.jobId
@@ -221,9 +221,13 @@ export function CompanyApplicantsGlobalView() {
                   return (
                     <li
                       key={candidate.applicationId}
-                      className="flex flex-wrap items-center justify-between gap-3 py-3.5"
+                      className="company-record company-record--row"
                     >
-                      <div className="min-w-0 flex-1 grid gap-0.5">
+                      <div className="company-record-identity">
+                        <span className="company-record-icon" aria-hidden="true">
+                          {candidate.fullName.trim().split(/\s+/).slice(0, 2).map((part) => part.charAt(0).toUpperCase()).join("")}
+                        </span>
+                        <div className="grid min-w-0 gap-1">
                         <div className="flex flex-wrap items-center gap-2">
                           <strong className="text-sm font-semibold text-[#142E38]">
                             {candidate.fullName}
@@ -233,14 +237,13 @@ export function CompanyApplicantsGlobalView() {
                         <p className="text-xs text-uam-muted">
                           {candidate.major} · Vacante: {candidate.jobTitle}
                         </p>
-                        <p className="text-xs text-uam-muted">
-                          Recibida el {formatCompanyDate(candidate.appliedAt)}
-                        </p>
+                        <p className="text-xs text-uam-muted">Recibida el <time dateTime={candidate.appliedAt}>{formatCompanyDate(candidate.appliedAt)}</time></p>
+                        </div>
                       </div>
                       <div className="flex flex-wrap gap-2">
                         {jobAppsHref && (
                           <Button asChild variant="outline" size="sm">
-                            <Link href={jobAppsHref}>Ver vacante</Link>
+                            <Link href={jobAppsHref}>Ver postulantes de la vacante</Link>
                           </Button>
                         )}
                         {detailHref && (
@@ -288,7 +291,6 @@ export function CompanyApplicantsGlobalView() {
           ) : null}
         </section>
       </div>
-    </CompanyLayout>
   );
 }
 
@@ -382,7 +384,6 @@ export function CompanyJobApplicantsView({ jobId, initialIds, comparisonRoute = 
     data?.applications.filter((app) => !statusFilter || app.status === statusFilter) ?? [];
 
   return (
-    <CompanyLayout activeItem="vacancies" section="Postulantes de vacante">
       <div className="company-workspace">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <Button asChild variant="outline" size="sm">
@@ -403,7 +404,7 @@ export function CompanyJobApplicantsView({ jobId, initialIds, comparisonRoute = 
         </div>
 
         {loading && !data ? (
-          <LoadingState title="Cargando postulantes de la vacante..." />
+          <CompanyContentLoading title="Cargando postulantes de la vacante…" />
         ) : error && !data ? (
           <ErrorState
             title="No pudimos cargar las postulaciones"
@@ -412,18 +413,14 @@ export function CompanyJobApplicantsView({ jobId, initialIds, comparisonRoute = 
           />
         ) : data ? (
           <>
-            <header className="grid gap-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-2xl font-bold text-[#073F4B] sm:text-3xl">{data.job.title}</h1>
+            <CompanyPageHeader section="applicants" title={data.job.title}
+              description={`${data.totalApplications} ${data.totalApplications === 1 ? "postulación registrada" : "postulaciones registradas"} · Versión ${data.job.versionNumber}`}
+              actions={
                 <Badge variant={JOB_STATUS_META[data.job.status].variant}>
                   {JOB_STATUS_META[data.job.status].label}
                 </Badge>
-              </div>
-              <p className="text-sm text-uam-muted">
-                {data.totalApplications} postulación(es) registradas · Versión v
-                {data.job.versionNumber}
-              </p>
-            </header>
+              }
+            />
 
             {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
             {unavailableSelection && <p role="status" className="text-sm text-uam-muted">Algunas postulaciones del enlace no están disponibles para esta vacante.</p>}
@@ -452,7 +449,7 @@ export function CompanyJobApplicantsView({ jobId, initialIds, comparisonRoute = 
                     </button>
                   </Button>
                 </div>
-                <div className="flex flex-wrap gap-2" role="group" aria-label="Filtrar por estado">
+                <div className="company-filters" role="group" aria-label="Filtrar por estado">
                   {JOB_APP_FILTERS.map((filter) => {
                     const active = statusFilter === filter.value;
                     return (
@@ -460,7 +457,7 @@ export function CompanyJobApplicantsView({ jobId, initialIds, comparisonRoute = 
                         key={filter.label}
                         type="button"
                         size="sm"
-                        variant={active ? "primary" : "outline"}
+                        variant="ghost"
                         aria-pressed={active}
                         onClick={() => setStatusFilter(filter.value)}
                       >
@@ -472,18 +469,20 @@ export function CompanyJobApplicantsView({ jobId, initialIds, comparisonRoute = 
 
                 {visibleApplications.length === 0 ? (
                   <EmptyState
+                    className="company-empty"
+                    icon={<Users size={22} aria-hidden="true" />}
                     title="Sin postulaciones en este estado"
                     description="Todavía no hay candidatos que coincidan con el filtro seleccionado."
                   />
                 ) : (
-                  <ul className="divide-y divide-[#DCE9EB]">
+                  <ul className="company-list">
                     {visibleApplications.map((app) => {
                       const statusMeta = APPLICATION_STATUS_META[app.status];
                       const name = candidateDisplayName(app);
                       return (
                         <li
                           key={app.id}
-                          className="flex flex-wrap items-center justify-between gap-3 py-3.5"
+                          className="company-record company-record--row"
                         >
                           <input
                             type="checkbox"
@@ -530,7 +529,6 @@ export function CompanyJobApplicantsView({ jobId, initialIds, comparisonRoute = 
           </>
         ) : null}
       </div>
-    </CompanyLayout>
   );
 }
 
@@ -729,7 +727,7 @@ export function CompanyApplicantDetailView({
   const languages = formatLanguages(sp?.languages);
 
   return (
-    <CompanyLayout activeItem="vacancies" section="Evaluación de candidato">
+    <>
       <div className="company-workspace">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <Button asChild variant="outline" size="sm">
@@ -752,7 +750,7 @@ export function CompanyApplicantDetailView({
         </div>
 
         {loading && !application ? (
-          <LoadingState title="Cargando expediente de postulación..." />
+          <CompanyContentLoading title="Cargando expediente de postulación…" />
         ) : mismatchOrNotFound ? (
           <ErrorState
             title="Postulación no disponible"
@@ -769,18 +767,11 @@ export function CompanyApplicantDetailView({
         ) : application ? (
           <>
             <header className="company-panel grid gap-3">
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div className="grid gap-1">
-                  <p className="text-xs font-semibold text-primary uppercase">
-                    {jobTitle || "Vacante"}
-                    {jobStatus ? ` · ${JOB_STATUS_META[jobStatus].label}` : ""}
-                  </p>
-                  <h1 className="text-2xl font-bold text-[#073F4B]">
-                    {candidateDisplayName(application)}
-                  </h1>
-                  <p className="text-sm text-uam-muted">
-                    {sp?.major || "Carrera no especificada"} · {application.user.email}
-                  </p>
+              <div className="company-page-heading company-page-heading--inside">
+                <div className="company-page-heading__copy">
+                  <h1 className="company-page-title">{candidateDisplayName(application)}</h1>
+                  <p className="company-page-description">{sp?.major || "Carrera no especificada"} · {application.user.email}</p>
+                  <p className="text-xs text-uam-muted">{jobTitle || "Vacante"}{jobStatus ? ` · ${JOB_STATUS_META[jobStatus].label}` : ""}</p>
                 </div>
                 <Badge variant={APPLICATION_STATUS_META[application.status].variant}>
                   {APPLICATION_STATUS_META[application.status].label}
@@ -1091,6 +1082,6 @@ export function CompanyApplicantDetailView({
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </CompanyLayout>
+    </>
   );
 }

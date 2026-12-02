@@ -61,7 +61,10 @@ function useInboxState() {
   }, [perform]);
 
   useEffect(() => {
-    void refresh();
+    // En desarrollo, React repite el montaje de efectos. Evita iniciar una
+    // solicitud que esa primera limpieza abortaría antes del montaje efectivo.
+    let mounted = true;
+    queueMicrotask(() => { if (mounted) void refresh(); });
     const onFocus = () => {
       if (document.visibilityState === "hidden" || Date.now() - lastRead.current < 4000) return;
       void refresh();
@@ -69,6 +72,7 @@ function useInboxState() {
     window.addEventListener("focus", onFocus);
     document.addEventListener("visibilitychange", onFocus);
     return () => {
+      mounted = false;
       window.removeEventListener("focus", onFocus);
       document.removeEventListener("visibilitychange", onFocus);
     };

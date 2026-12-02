@@ -324,10 +324,11 @@ try {
       await route.abort("connectionreset");
     }, { times: 1 });
     await other.getByRole("button", { name: "Confirmar retiro" }).click();
-    await other.getByRole("dialog", { name: "Postulación retirada" }).waitFor();
-    await other.getByRole("button", { name: "Cerrar", exact: true }).click();
+    const withdrawalReceipt = other.getByRole("dialog", { name: "Postulación retirada" });
+    await withdrawalReceipt.getByRole("button", { name: "Cerrar", exact: true }).click();
+    await withdrawalReceipt.waitFor({ state: "hidden" });
     await other.getByRole("heading", { name: "Retirada" }).waitFor();
-    await other.getByText("Postulación retirada", { exact: true }).waitFor();
+    await other.getByRole("region", { name: "Seguimiento", exact: true }).getByText("Postulación retirada", { exact: true }).waitFor();
     assert.equal((await prisma.application.findUniqueOrThrow({ where: { id: withdrawnId } })).status, "WITHDRAWN");
     await other.getByRole("link", { name: "Ver vacante" }).click();
     await other.getByRole("link", { name: "Ver seguimiento" }).waitFor();

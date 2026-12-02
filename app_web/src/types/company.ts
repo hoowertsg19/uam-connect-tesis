@@ -1,5 +1,3 @@
-import type React from "react";
-
 import type {
   ApplicationStatus,
   ApprovalStatus,
@@ -26,12 +24,6 @@ export type CompanyNavKey =
   | "reports"
   | "settings"
   | "help";
-
-export interface CompanyLayoutProps {
-  children: React.ReactNode;
-  activeItem: CompanyNavKey;
-  section: string;
-}
 
 export interface CompanyNotificationSummary {
   unreadCount: number | undefined;

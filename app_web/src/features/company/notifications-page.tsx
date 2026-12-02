@@ -5,10 +5,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Bell, Check, CheckCheck, ExternalLink, RefreshCw } from "lucide-react";
 
-import { CompanyLayout } from "@/components/layout/company-layout";
+import { CompanyContentLoading, CompanyPageHeader } from "@/components/layout/company-workspace";
 import { EmptyState } from "@/components/shared/empty-state";
 import { ErrorState } from "@/components/shared/error-state";
-import { LoadingState } from "@/components/shared/loading-state";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { normalizeApiError } from "@/lib/api";
@@ -94,23 +93,10 @@ export function CompanyNotificationsPage() {
   };
 
   return (
-    <CompanyLayout activeItem="notifications" section="Notificaciones">
       <div className="company-workspace">
-        <header className="flex flex-wrap items-start justify-between gap-3">
-          <div className="grid gap-1">
-            <p className="text-xs font-semibold text-primary uppercase">
-              Espacio empresa / Notificaciones
-            </p>
-            <h1 className="text-2xl font-bold text-[#073F4B] sm:text-3xl">
-              Buzón de notificaciones
-            </h1>
-            <p className="text-sm text-uam-muted">
-              {inbox
-                ? `${inbox.unreadCount} sin leer · ${allItems.length} aviso(s) en total.`
-                : "Revisa novedades de tus vacantes y nuevas postulaciones."}
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-2">
+        <CompanyPageHeader section="notifications" title="Buzón de notificaciones"
+          description="Consulta los avisos de tus vacantes y postulaciones."
+          actions={<>
             <Button
               type="button"
               variant="outline"
@@ -121,6 +107,20 @@ export function CompanyNotificationsPage() {
               <RefreshCw className="size-4" aria-hidden="true" />
               Actualizar
             </Button>
+            <Button asChild variant="outline" size="sm">
+              <Link href="/company-settings">Preferencias</Link>
+            </Button>
+          </>}
+        />
+
+        <section className="company-panel company-list-panel" aria-label="Listado de notificaciones">
+          <div className="company-list-tools">
+            <div>
+              <h2 className="company-section-title">Avisos de tu empresa</h2>
+              {inbox && <p className="company-list-summary">
+                <strong>{inbox.unreadCount} sin leer</strong> · {allItems.length} {allItems.length === 1 ? "aviso" : "avisos"}
+              </p>}
+            </div>
             <Button
               type="button"
               variant="secondary"
@@ -132,14 +132,9 @@ export function CompanyNotificationsPage() {
               <CheckCheck className="size-4" aria-hidden="true" />
               Marcar todas como leídas
             </Button>
-            <Button asChild variant="outline" size="sm">
-              <Link href="/company-settings">Preferencias</Link>
-            </Button>
           </div>
-        </header>
-
-        <section className="company-panel grid gap-4">
-          <div className="flex flex-wrap gap-2" role="group" aria-label="Filtrar notificaciones">
+          <div className="company-list-toolbar">
+          <div className="company-filters" role="group" aria-label="Filtrar notificaciones">
             {(
               [
                 ["all", "Todas"],
@@ -151,13 +146,14 @@ export function CompanyNotificationsPage() {
                 key={key}
                 type="button"
                 size="sm"
-                variant={filter === key ? "primary" : "outline"}
+                variant="ghost"
                 aria-pressed={filter === key}
                 onClick={() => setFilter(key)}
               >
                 {label}
               </Button>
             ))}
+          </div>
           </div>
 
           {notifications?.notice && (
@@ -172,7 +168,7 @@ export function CompanyNotificationsPage() {
           )}
 
           {notifications?.loading && !inbox ? (
-            <LoadingState title="Cargando avisos empresariales..." />
+            <CompanyContentLoading title="Cargando avisos empresariales…" />
           ) : notifications?.error && !inbox ? (
             <ErrorState
               title="No pudimos cargar tus notificaciones"
@@ -181,11 +177,15 @@ export function CompanyNotificationsPage() {
             />
           ) : filteredItems.length === 0 ? (
             <EmptyState
-              title="Tu buzón empresarial está al día"
-              description="No hay notificaciones pendientes para el filtro seleccionado."
+              className="company-empty"
+              icon={<Bell size={22} aria-hidden="true" />}
+              title={filter === "read" ? "No hay avisos leídos" : "Tu buzón está al día"}
+              description={filter === "read"
+                ? "Los avisos que marques como leídos aparecerán aquí."
+                : "Aquí verás novedades sobre tus vacantes y postulaciones."}
             />
           ) : (
-            <ul className="divide-y divide-[#DCE9EB]">
+            <ul className="company-list">
               {filteredItems.map((item) => {
                 const potentialHref = resolveCompanyNotificationHref(item);
                 const busy = busyId === item.id;
@@ -193,21 +193,20 @@ export function CompanyNotificationsPage() {
                   <li
                     key={item.id}
                     id={`company-notification-${item.id}`}
-                    className="flex flex-wrap items-start justify-between gap-3 py-3.5"
+                    className="company-record company-record--row company-notice"
+                    data-unread={!item.isRead || undefined}
                   >
-                    <div className="min-w-0 flex-1 grid gap-1">
+                    <div className="company-record-identity">
+                      <span className="company-record-icon" aria-hidden="true"><Bell /></span>
+                      <div className="grid min-w-0 gap-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <Bell
-                          className={item.isRead ? "size-4 text-uam-muted" : "size-4 text-primary"}
-                          aria-hidden="true"
-                        />
                         <Badge variant={item.isRead ? "neutral" : "brand"}>
                           {item.isRead ? "Leída" : "Nueva"}
                         </Badge>
                         {item.createdAt && (
-                          <span className="text-xs text-uam-muted">
+                          <time dateTime={item.createdAt} className="text-xs text-uam-muted">
                             {formatCompanyDateTime(item.createdAt)}
-                          </span>
+                          </time>
                         )}
                       </div>
                       <p
@@ -219,6 +218,7 @@ export function CompanyNotificationsPage() {
                       >
                         {item.message}
                       </p>
+                      </div>
                     </div>
 
                     <div className="flex flex-wrap gap-2">
@@ -260,6 +260,5 @@ export function CompanyNotificationsPage() {
           )}
         </section>
       </div>
-    </CompanyLayout>
   );
 }

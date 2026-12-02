@@ -50,6 +50,7 @@ export type PendingAuthChallenge =
       transientToken: string;
       email: string;
       track: AuthPortalTrack;
+      sharedReviewAccount?: boolean;
     }
   | {
       kind: "email_verification_required";
@@ -430,6 +431,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
               transientToken: loginData.token,
               email: candidateUser.email,
               track,
+              sharedReviewAccount: Boolean(candidateUser.sharedReviewAccount),
             });
           } else if (
             block.reason === "email_verification_required" &&

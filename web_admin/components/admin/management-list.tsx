@@ -7,6 +7,7 @@ import {
   useState,
   Suspense,
   type FormEvent,
+  type ReactNode,
 } from "react";
 import {
   Building2,
@@ -18,8 +19,8 @@ import {
   Search,
   RefreshCw,
 } from "lucide-react";
-import AnimatedContent from "@/components/AnimatedContent";
 import { VacancyStatus } from "./vacancy-content";
+import { AdminViewSwitch } from "./admin-view-switch";
 import {
   AdminPageHeader,
   AdminEmpty,
@@ -29,14 +30,6 @@ import {
   SelectField,
   useAdminQuery,
 } from "./admin-ui";
-import {
-  Card,
-  CardHeader,
-  CardTitle,
-  CardDescription,
-  CardContent,
-  CardFooter,
-} from "@/components/ui/card";
 import { Field, FieldLabel, FieldGroup } from "@/components/ui/field";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -44,14 +37,14 @@ import { Input } from "@/components/ui/input";
 import { getManagementList, waitingLabel } from "@/lib/adminManagement";
 import { statusLabel, dateTime, number } from "@/lib/adminPresentation";
 import type { CompanyProfile, Job } from "@/lib/apiClient";
-export function ManagementList({ kind }: { kind: "companies" | "jobs" }) {
+export function ManagementList({ kind, actions, related }: { kind: "companies" | "jobs"; actions?: ReactNode; related?: ReactNode }) {
   return (
     <Suspense fallback={<AdminLoading />}>
-      <ManagementContent key={kind} kind={kind} />
+      <ManagementContent key={kind} kind={kind} actions={actions} related={related} />
     </Suspense>
   );
 }
-function ManagementContent({ kind }: { kind: "companies" | "jobs" }) {
+function ManagementContent({ kind, actions, related }: { kind: "companies" | "jobs"; actions?: ReactNode; related?: ReactNode }) {
   const params = useSearchParams();
   const companies = kind === "companies",
     pending = companies ? "PENDING" : "PENDING_APPROVAL";
@@ -96,56 +89,38 @@ function ManagementContent({ kind }: { kind: "companies" | "jobs" }) {
     setPage(1);
   }
   return (
-    <div className="grid gap-6">
-      <AnimatedContent trigger="mount" distance={16} duration={0.4}>
+    <div className="admin-stack">
         <AdminPageHeader
           title={companies ? "Empresas" : "Vacantes"}
           description={
             companies
-              ? "Acompaña cada solicitud y consulta las empresas del programa en un mismo lugar."
-              : "Revisa nuevas ofertas y consulta el recorrido completo de las oportunidades."
+              ? "Revisa solicitudes de acceso y consulta los expedientes de empresas aprobadas o rechazadas."
+              : "Revisa ofertas pendientes y consulta las publicaciones, postulaciones e historial de cada vacante."
           }
-          eyebrow="Gestión del programa"
           icon={companies ? Building2 : BriefcaseBusiness}
           actions={
-            <Button
+            <>{actions}<Button
               variant="outline"
               disabled={loading}
               onClick={() => void refresh()}
             >
               <RefreshCw data-icon="inline-start" />
               Actualizar
-            </Button>
+            </Button></>
           }
         />
-      </AnimatedContent>
-      <Card
-        className={
-          companies
-            ? "admin-management-intro"
-            : "admin-management-intro vacancy-list-intro"
-        }
-      >
-        <CardHeader>
-          <CardTitle>
-            {companies
-              ? "Una relación que continúa después de aprobar"
-              : "Oportunidades que conectan talento"}
-          </CardTitle>
-          <CardDescription>
-            {companies
-              ? "Consulta contactos, publicaciones y decisiones anteriores antes de actuar."
-              : "El envío revisado, las observaciones y los cambios permanecen juntos en el expediente."}
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-wrap gap-3">
+      {related}
+      <section className="admin-directory" aria-label="Filtros y resultados">
+        <div className="admin-directory-toolbar">
+          <AdminViewSwitch label="Vistas frecuentes" value={status}>
           {(companies
             ? ["PENDING", "APPROVED", "REJECTED"]
             : ["PENDING_APPROVAL", "OPEN", "CLOSED"]
           ).map((s) => (
             <Button
               key={s}
-              variant={status === s ? "default" : "outline"}
+              variant="ghost"
+              aria-pressed={status === s}
               disabled={loading}
               onClick={() => {
                 setStatus(s);
@@ -153,22 +128,14 @@ function ManagementContent({ kind }: { kind: "companies" | "jobs" }) {
               }}
             >
               {statusLabel(s)}{" "}
-              <Badge variant="secondary">
+              <Badge variant="secondary" className="admin-view-count">
                 {data ? number(data.counts[s] ?? 0) : "—"}
               </Badge>
             </Button>
           ))}
-        </CardContent>
-      </Card>
-      <Card>
-        <CardHeader>
-          <CardTitle>
-            Encuentra {companies ? "una empresa" : "una vacante"}
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
+          </AdminViewSwitch>
           <form onSubmit={submit}>
-            <FieldGroup className="grid gap-5 md:grid-cols-2 xl:grid-cols-[1.5fr_1fr_1fr_auto] items-end">
+            <FieldGroup className="admin-management-filters">
               <Field>
                 <FieldLabel htmlFor="management-search">Buscar</FieldLabel>
                 <Input
@@ -217,15 +184,14 @@ function ManagementContent({ kind }: { kind: "companies" | "jobs" }) {
               </Button>
             </FieldGroup>
           </form>
-        </CardContent>
-      </Card>
+        </div>
       {error ? (
-        <AdminError message={error} onRetry={() => void refresh()} />
+        <div className="admin-directory-inset"><AdminError message={error} onRetry={() => void refresh()} /></div>
       ) : loading ? (
-        <AdminLoading />
+        <div className="admin-directory-inset"><AdminLoading /></div>
       ) : data?.rows.length ? (
         <>
-          <p className="text-sm text-muted-foreground" role="status">
+          <p className="admin-management-count" role="status">
             {number(data.pagination.total)}{" "}
             {companies
               ? data.pagination.total === 1
@@ -236,25 +202,38 @@ function ManagementContent({ kind }: { kind: "companies" | "jobs" }) {
                 : "vacantes"}{" "}
             · {status === "ALL" ? "Todos los estados" : statusLabel(status)}
           </p>
-          <div className="admin-management-grid">
+          <ul className="admin-management-results">
             {data.rows.map((row) => {
               const c = row as CompanyProfile,
                 j = row as Job,
-                state = companies ? c.approvalStatus : j.status;
+                state = companies ? c.approvalStatus : j.status,
+                name = companies ? c.companyName : j.title,
+                href = `/dashboard/${companies ? "empresas" : "vacantes"}/${encodeURIComponent(row.id)}?list=${encodeURIComponent(new URLSearchParams({ status, sort, search, page: String(page) }).toString())}`;
               return (
-                <Card
-                  key={row.id}
-                  className={
-                    companies
-                      ? "admin-case-card"
-                      : "admin-case-card vacancy-list-card"
-                  }
-                >
-                  <CardHeader>
-                    <div className="flex flex-wrap items-center justify-between gap-3">
+                <li key={row.id} className="admin-management-row">
+                  <div className="admin-directory-identity">
+                    <h2><Link href={href} className="admin-directory-link">{name}
+                      <ArrowUpRight className="admin-record-arrow" aria-hidden="true" />
+                    </Link></h2>
+                    <p>{companies ? c.sector : j.companyProfile?.companyName}</p>
+                    {!companies && <p className="vacancy-list-type">
+                      {j.opportunityType ? statusLabel(j.opportunityType) : "Oportunidad"}
+                      {j.modality ? ` · ${statusLabel(j.modality)}` : ""}
+                    </p>}
+                  </div>
+                  <div className="admin-directory-identity">
+                    <p className="vacancy-list-fact"><MapPin aria-hidden="true" />
+                      {companies ? c.location : j.location || j.companyProfile?.location || "Ubicación por confirmar"}
+                    </p>
+                    <p className="vacancy-list-fact"><Users aria-hidden="true" />
+                      {companies ? `${number(c._count?.jobs ?? 0)} publicaciones` : `${number(j._count?.applications ?? 0)} postulaciones`}
+                    </p>
+                  </div>
+                  <div className="admin-directory-identity">
+                    <div className="admin-row-actions">
                       {companies ? (
                         <>
-                          <Badge variant="secondary">{statusLabel(state)}</Badge>
+                          <span className="admin-status" data-tone={state === "APPROVED" ? "success" : state === "REJECTED" ? "danger" : "warning"}>{statusLabel(state)}</span>
                           {c.approvalStatus === "APPROVED" && c.operationStatus && (
                             <Badge variant="outline">{c.operationStatus === "SUSPENDED" ? "Suspendida" : "Habilitada"}</Badge>
                           )}
@@ -275,78 +254,30 @@ function ManagementContent({ kind }: { kind: "companies" | "jobs" }) {
                         </span>
                       )}
                     </div>
-                    {!companies && (
-                      <span className="vacancy-list-type">
-                        <BriefcaseBusiness
-                          className="size-3.5"
-                          aria-hidden="true"
-                        />
-                        {j.opportunityType
-                          ? statusLabel(j.opportunityType)
-                          : "Oportunidad"}
-                        {j.modality && (
-                          <>
-                            <span aria-hidden="true">·</span>
-                            {statusLabel(j.modality)}
-                          </>
-                        )}
-                      </span>
-                    )}
-                    <CardTitle className="break-words leading-snug">
-                      {companies ? c.companyName : j.title}
-                    </CardTitle>
-                    <CardDescription>
-                      {companies ? c.sector : j.companyProfile?.companyName}
-                    </CardDescription>
-                  </CardHeader>
-                  <CardContent className="grid gap-2 text-sm text-muted-foreground">
-                    <p className={!companies ? "vacancy-list-fact" : undefined}>
-                      {!companies && <MapPin aria-hidden="true" />}
-                      {companies
-                        ? c.location
-                        : j.location ||
-                          j.companyProfile?.location ||
-                          "Ubicación por confirmar"}
-                    </p>
-                    <p className={!companies ? "vacancy-list-fact" : undefined}>
-                      {!companies && <Users aria-hidden="true" />}
-                      {companies
-                        ? `${number(c._count?.jobs ?? 0)} publicaciones`
-                        : `${number(j._count?.applications ?? 0)} postulaciones`}
-                    </p>
-                    <time>
+                    <time dateTime={row.submittedAt}>
                       {state === pending ? "Solicitud: " : "Registro: "}
                       {dateTime(row.submittedAt)}
                     </time>
-                  </CardContent>
-                  <CardFooter className="mt-auto">
-                    <Button asChild className="w-full">
-                      <Link
-                        href={`/dashboard/${companies ? "empresas" : "vacantes"}/${encodeURIComponent(row.id)}?list=${encodeURIComponent(new URLSearchParams({ status, sort, search, page: String(page) }).toString())}`}
-                      >
-                        Abrir expediente
-                        <ArrowUpRight data-icon="inline-end" />
-                      </Link>
-                    </Button>
-                  </CardFooter>
-                </Card>
+                  </div>
+                </li>
               );
             })}
-          </div>
-          <AdminPagination
+          </ul>
+          <div className="admin-management-pagination"><AdminPagination
             page={data.pagination.page}
             pages={data.pagination.totalPages}
             total={data.pagination.total}
             busy={loading}
             onChange={setPage}
-          />
+          /></div>
         </>
       ) : (
-        <AdminEmpty
+        <div className="admin-directory-inset"><AdminEmpty
           title="No hay resultados con estos filtros"
           description="Prueba otro estado o cambia la búsqueda."
-        />
+        /></div>
       )}
+      </section>
     </div>
   );
 }

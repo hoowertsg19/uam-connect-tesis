@@ -16,9 +16,8 @@ import {
   Users,
 } from "lucide-react";
 
-import { CompanyLayout } from "@/components/layout/company-layout";
+import { CompanyContentLoading, CompanyPageHeader } from "@/components/layout/company-workspace";
 import { ErrorState } from "@/components/shared/error-state";
-import { LoadingState } from "@/components/shared/loading-state";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -424,10 +423,6 @@ export function VacancyFormWorkspace({ jobId, previewOnly = false }: VacancyForm
   };
 
   return (
-    <CompanyLayout
-      activeItem="vacancies"
-      section={isEditMode ? "Detalle de vacante" : "Nueva vacante"}
-    >
       <div className="company-workspace">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <Button asChild variant="outline" size="sm">
@@ -455,17 +450,11 @@ export function VacancyFormWorkspace({ jobId, previewOnly = false }: VacancyForm
           </div>
         </div>
 
-        <header className="flex flex-wrap items-center justify-between gap-3">
-          <div className="grid gap-1">
-            <h1 ref={stepHeading} tabIndex={-1} className="text-2xl font-bold text-[#073F4B] sm:text-3xl">
-              {WIZARD_TITLES[currentStep - 1]}
-            </h1>
-            <p className="text-sm text-uam-muted">
-              {currentStep === 4
-                ? "Vista previa para participantes"
-                : "Completa los requisitos institucionales (RN-10) o guarda un borrador para continuar después."}
-            </p>          </div>
-          {existingJob && (
+        <CompanyPageHeader section="vacancies" title={WIZARD_TITLES[currentStep - 1]} headingRef={stepHeading}
+          description={currentStep === 4
+            ? "Así verán la oportunidad los participantes."
+            : "Completa los datos de la oportunidad o guarda un borrador para continuar después."}
+          actions={existingJob && (
             <div className="flex flex-wrap items-center gap-2">
               <Badge variant={JOB_STATUS_META[existingJob.status].variant}>
                 {JOB_STATUS_META[existingJob.status].label}
@@ -475,10 +464,10 @@ export function VacancyFormWorkspace({ jobId, previewOnly = false }: VacancyForm
               )}
             </div>
           )}
-        </header>
+        />
 
         {loading ? (
-          <LoadingState title="Cargando vacante..." />
+          <CompanyContentLoading title="Cargando vacante…" />
         ) : notFound ? (
           <ErrorState
             title="Oportunidad no encontrada"
@@ -565,21 +554,22 @@ export function VacancyFormWorkspace({ jobId, previewOnly = false }: VacancyForm
               </div>
             )}
 
-            <div className="grid min-w-0 items-start gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+            <div className="company-form-grid">
               {currentStep === 4 ? (
                 <VacancyPreview form={form} companyName={companyName} />
               ) : (
                 <form onSubmit={handleStepSubmit} noValidate className="company-panel grid min-w-0 gap-5 [&_div]:min-w-0 [&_input]:min-w-0 [&_select]:min-w-0 [&_textarea]:min-w-0">
-                  <ol className="grid min-w-0 gap-2 text-sm sm:grid-cols-3" aria-label="Pasos de la vacante">
+                   <ol className="company-steps" aria-label="Pasos de la vacante">
                     {(["Información", "Requisitos", "Revisión"] as const).map((label, index) => {
                       const destination = (index + 1) as 1 | 2 | 3;
                       return (
-                        <li key={label} aria-current={currentStep === destination ? "step" : undefined}>
-                          <Button type="button" variant={currentStep === destination ? "secondary" : "ghost"}
+                         <li key={label} data-complete={destination < currentStep || undefined}
+                           aria-current={currentStep === destination ? "step" : undefined}>
+                           <Button type="button" variant="ghost"
                             size="sm" disabled={destination >= currentStep || Boolean(inFlight)}
                             className="w-full justify-start disabled:opacity-100"
                             onClick={() => goToStep(destination)}>
-                            {destination}. {label}
+                             <span className="company-step-number">{destination}</span> {label}
                           </Button>
                         </li>
                       );
@@ -1037,9 +1027,8 @@ export function VacancyFormWorkspace({ jobId, previewOnly = false }: VacancyForm
                 </form>
               )}
               {editable && (
-                <aside className={currentStep === 4 ? "company-panel grid min-w-0 gap-3" :
-                  "company-panel grid min-w-0 gap-3 bg-[#E7F6F6]!"}>
-                  <h2 className="font-bold text-[#073F4B]">
+                <aside className="company-panel company-form-aside grid min-w-0 gap-3">
+                  <h2 className="company-section-title">
                     {currentStep === 4 ? "Revisa antes de publicar" : "Tu trabajo se conserva al guardar"}
                   </h2>
                   <p className="text-sm text-uam-muted">
@@ -1071,6 +1060,5 @@ export function VacancyFormWorkspace({ jobId, previewOnly = false }: VacancyForm
           </>
         )}
       </div>
-    </CompanyLayout>
   );
 }

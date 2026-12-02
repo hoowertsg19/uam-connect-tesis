@@ -1,6 +1,8 @@
 "use client";
 
 import { useId, useRef, useState, type FormEvent } from "react";
+import { ChevronDown, LockKeyhole } from "lucide-react";
+import { ParticipantContentLoading } from "@/components/layout/participant-workspace";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useApiRequest } from "@/hooks/use-api-request";
@@ -20,11 +22,11 @@ export function PersonalInformation() {
   const [opened, setOpened] = useState(false);
   const id = useId();
   return <section aria-labelledby={id} className="grid min-w-0 gap-2">
-    <h2 id={id} className="text-lg font-semibold">Información personal</h2>
+    <h2 id={id} className="campus-section-title campus-label-icon"><LockKeyhole aria-hidden="true" /> Información personal</h2>
     <p className="text-sm text-uam-muted">Consulta y actualiza tus datos privados. Las empresas solo reciben los datos del perfil profesional autorizados.</p>
-    <details onToggle={event => { if (event.currentTarget.open) setOpened(true); }}>
-      <summary className="cursor-pointer rounded-sm text-sm font-medium text-primary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary">
-        Consultar y editar información personal
+    <details className="campus-disclosure" onToggle={event => { if (event.currentTarget.open) setOpened(true); }}>
+      <summary className="campus-disclosure-heading rounded-sm text-sm">
+        <span>Consultar y editar información personal</span><ChevronDown aria-hidden="true" />
       </summary>
       {opened && <PersonalInformationResource />}
     </details>
@@ -34,7 +36,7 @@ export function PersonalInformation() {
 function PersonalInformationResource() {
   const resource = useDashboardResource(loadPersonalProfile);
   return <div className="pt-4">
-    <Resource {...resource} title="la información personal">
+    <Resource {...resource} title="la información personal" pending={<ParticipantContentLoading title="Cargando la información personal" />}>
       {profile => profile.enabled
         ? <PersonalInformationForm key={profile.revision} profile={profile} reload={() => void resource.reload()} />
         : <p role="status" className="text-sm text-uam-muted">La información personal privada está desactivada.</p>}

@@ -225,7 +225,7 @@ try {
 
     // Preferencias profesionales compartidas con perfil y dashboard.
     await page.getByRole("link", { name: "Volver a configuración" }).click();
-    await page.getByRole("link", { name: "Abrir preferencias profesionales" }).click();
+    await page.getByRole("link", { name: /^Preferencias profesionales/ }).click();
     await page.getByRole("checkbox", { name: "Datos", exact: true }).check();
     await page.getByRole("checkbox", { name: "Remoto", exact: true }).check();
     await page.getByLabel("Departamento", { exact: true }).selectOption("Managua");
@@ -264,7 +264,7 @@ try {
     await page.goto(`${webUrl}${settings}`);
     await page.getByRole("heading", { name: "Configura tu experiencia" }).waitFor();
     await responsive(page, "configuracion");
-    await page.getByRole("link", { name: "Abrir cuenta y seguridad" }).click();
+    await page.getByRole("link", { name: /^Cuenta y seguridad/ }).click();
     await page.getByRole("heading", { name: "Seguridad y cuenta" }).waitFor();
     await responsive(page, "cuenta");
 

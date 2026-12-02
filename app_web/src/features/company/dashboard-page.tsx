@@ -7,23 +7,28 @@ import {
   BarChart3,
   Briefcase,
   Building2,
+  CircleCheck,
+  Clock3,
+  FileText,
+  Inbox,
+  MoreHorizontal,
   Plus,
   RefreshCw,
   Users,
 } from "lucide-react";
 
-import { CompanyLayout } from "@/components/layout/company-layout";
-import { EmptyState } from "@/components/shared/empty-state";
+import { DashboardBanner } from "@/components/layout/dashboard-banner";
+import styles from "@/components/layout/dashboards.module.css";
 import { ErrorState } from "@/components/shared/error-state";
 import { LoadingState } from "@/components/shared/loading-state";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { normalizeApiError } from "@/lib/api";
-import type { CompanyDashboardData } from "@/types/company";
+import type { CompanyDashboardCandidate, CompanyDashboardData } from "@/types/company";
 
 import { CompanyDashboardActivity } from "./dashboard-activity";
 import { getCompanyDashboard, type DashboardCandidateFilter } from "./company-api";
+import { getCompanyReports, type CompanyReportsData } from "./reports-api";
 import { useCompanySessionGuard } from "./session-guard";
 import { APPLICATION_STATUS_META, formatCompanyDate } from "./status-labels";
 
@@ -43,6 +48,7 @@ export function CompanyDashboardPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [reloadTick, setReloadTick] = useState(0);
+  const [report, setReport] = useState<CompanyReportsData["summary"] | null>(null);
 
   const loadDashboard = useCallback(
     async (signal: AbortSignal) => {
@@ -81,50 +87,40 @@ export function CompanyDashboardPage() {
     return () => controller.abort();
   }, [loadDashboard, reloadTick]);
 
+  useEffect(() => {
+    const snapshot = guard.capture();
+    if (!snapshot) return;
+    const controller = new AbortController();
+    void getCompanyReports(1, controller.signal).then((result) => {
+      if (guard.isActive(snapshot) && !controller.signal.aborted) setReport(result.summary ?? null);
+    }, () => {
+      if (guard.isActive(snapshot) && !controller.signal.aborted) setReport(null);
+    });
+    return () => controller.abort();
+  }, [guard, reloadTick]);
+
   const handleFilterChange = (next: DashboardCandidateFilter) => {
     setCandidateStatus(next);
     setCandidatesPage(1);
   };
 
   return (
-    <CompanyLayout activeItem="dashboard" section="Inicio">
-      <div className="company-workspace">
-        <section className="company-hero" aria-label="Resumen empresarial">
-          <div className="grid gap-2">
-            <p className="text-xs font-semibold tracking-wider text-[#9BEFF2] uppercase">
-              UAM Connect · Espacio empresarial
-            </p>
-            <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
-              {data?.companyName ? `Hola, ${data.companyName}` : "Panel de reclutamiento"}
-            </h1>
-            <p className="max-w-2xl text-sm text-[#DDF6F7]">
-              Administra tus vacantes, evalúa postulaciones UAM con trazabilidad y exporta
-              reportes de tu proceso.
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {data?.employmentEnabled && <Button asChild size="lg" className="bg-white text-[#073F4B] hover:bg-[#E7F6F6]">
-              <Link href="/company-internships"><Users aria-hidden="true" />Mis pasantes</Link>
+      <div className={styles.dashboard}>
+        <DashboardBanner portal="company">
+          <h1 id="dashboard-greeting">{data?.companyName ? `Hola, ${data.companyName}` : "Panel de reclutamiento"}</h1>
+          <p>Administra tus vacantes y evalúa las postulaciones de estudiantes y egresados UAM en un solo lugar.</p>
+          <div className={styles.bannerActions}>
+            <Button asChild variant="outline" size="lg" className="bg-white text-[#073F4B]">
+              <Link href="/company-vacancies/new"><Plus aria-hidden="true" />Nueva vacante</Link>
+            </Button>
+            <Button asChild variant="outline" size="lg" className="border-white/80 bg-transparent text-white hover:bg-white/15 hover:text-white">
+              <Link href="/company-applicants"><Users aria-hidden="true" />Ver candidatos</Link>
+            </Button>
+            {data?.employmentEnabled && <Button asChild variant="outline" className="border-white/80 bg-transparent text-white hover:bg-white/15 hover:text-white">
+              <Link href="/company-internships">Mis pasantes</Link>
             </Button>}
-            <Button asChild size="lg" className="bg-white text-[#073F4B] hover:bg-[#E7F6F6]">
-              <Link href="/company-vacancies/new">
-                <Plus aria-hidden="true" data-icon="inline-start" />
-                Nueva vacante
-              </Link>
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              size="lg"
-              className="border-white/40 bg-transparent text-white hover:bg-white/15 hover:text-white"
-              onClick={() => setReloadTick((tick) => tick + 1)}
-              aria-label="Actualizar panel empresarial"
-            >
-              <RefreshCw className="size-4" aria-hidden="true" />
-              Actualizar
-            </Button>
           </div>
-        </section>
+        </DashboardBanner>
 
         {loading && !data ? (
           <LoadingState
@@ -148,51 +144,28 @@ export function CompanyDashboardPage() {
               </div>
             )}
 
-            <section aria-label="Indicadores clave" className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-              {[
-                { label: "Vacantes activas", value: data.stats.activeJobs, href: "/company-vacancies?status=OPEN" },
-                { label: "Borradores", value: data.stats.draftJobs, href: "/company-vacancies?status=DRAFT" },
-                { label: "Pausadas", value: data.stats.pausedJobs, href: "/company-vacancies?status=PAUSED" },
-                { label: "Recibidas", value: data.stats.newCandidates, href: "/company-applicants?status=PENDING" },
-                { label: "En revisión", value: data.stats.reviewing, href: "/company-applicants?status=REVIEWING" },
-              ].map((kpi) => (
-                <Card key={kpi.label} className="rounded-2xl border-[#DCE9EB] shadow-none">
-                  <CardContent className="grid gap-1.5 p-4">
-                    <p className="text-xs font-medium text-uam-muted">{kpi.label}</p>
-                    <p className="text-2xl font-bold text-[#073F4B] tabular-nums">{kpi.value}</p>
-                    <Link
-                      href={kpi.href}
-                      className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
-                    >
-                      Ver detalle <ArrowRight className="size-3.5" aria-hidden="true" />
-                    </Link>
-                  </CardContent>
-                </Card>
-              ))}
-            </section>
+            <CompanyMetrics stats={data.stats} report={report} />
 
-            <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-              <section className="company-panel grid gap-4" aria-labelledby="recent-candidates-heading">
-                <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className={`${styles.stack} ${styles.companyColumns}`} data-dashboard-enter="2">
+              <section className={styles.panel} aria-labelledby="recent-candidates-heading">
+                <div className={styles.sectionHeading}>
                   <div>
-                    <h2 id="recent-candidates-heading" className="text-lg font-bold text-[#073F4B]">
-                      Candidatos recientes
-                    </h2>
-                    <p className="text-xs text-uam-muted">
-                      Mostrando {data.recentCandidates.length} de {data.candidatesPagination.total} postulaciones activas.
-                    </p>
+                    <h2 id="recent-candidates-heading">Candidatos recientes</h2>
+                    <p className={styles.muted}>Últimas postulaciones recibidas en tus vacantes.</p>
                   </div>
-                  <Button asChild variant="outline" size="sm">
-                    <Link href="/company-applicants">
-                      Ver todos <ArrowRight className="size-4" aria-hidden="true" />
-                    </Link>
-                  </Button>
+                  <span className="flex items-center gap-2">
+                    <Link href="/company-applicants" className={styles.textLink}>Ver todos <ArrowRight aria-hidden="true" /></Link>
+                    <Button type="button" variant="ghost" size="icon" aria-label="Actualizar panel empresarial"
+                      title="Actualizar panel" onClick={() => setReloadTick((tick) => tick + 1)}>
+                      <RefreshCw aria-hidden="true" />
+                    </Button>
+                  </span>
                 </div>
 
                 <div
                   role="group"
                   aria-label="Filtrar candidatos por estado"
-                  className="flex flex-wrap gap-2"
+                  className="flex flex-wrap gap-1.5"
                 >
                   {CANDIDATE_FILTERS.map((filter) => {
                     const active = candidateStatus === filter.value;
@@ -202,6 +175,7 @@ export function CompanyDashboardPage() {
                         type="button"
                         size="sm"
                         variant={active ? "primary" : "outline"}
+                        className="min-h-9 rounded-lg px-2 text-xs"
                         aria-pressed={active}
                         onClick={() => handleFilterChange(filter.value)}
                       >
@@ -214,46 +188,14 @@ export function CompanyDashboardPage() {
                 {loading ? (
                   <LoadingState title="Actualizando candidatos..." />
                 ) : data.recentCandidates.length === 0 ? (
-                  <EmptyState
-                    title="Sin postulaciones para este filtro"
-                    description="Cuando estudiantes o egresados UAM se postulen a tus vacantes activas, aparecerán aquí."
-                    action={
-                      <Button asChild variant="secondary" size="sm">
-                        <Link href="/company-vacancies">Gestionar vacantes</Link>
-                      </Button>
-                    }
-                  />
+                  <div className={`${styles.smallEmpty} ${styles.tableEmpty}`} role="status">
+                    <Inbox size={24} aria-hidden="true" />
+                    <h3>{candidateStatus ? "Sin postulaciones para este filtro" : "Aún no hay postulaciones"}</h3>
+                    <p className={styles.muted}>Aquí podrás evaluar a quienes se postulen a tus vacantes.</p>
+                    <Link className={styles.textLink} href="/company-vacancies">Gestionar vacantes <ArrowRight aria-hidden="true" /></Link>
+                  </div>
                 ) : (
-                  <ul className="divide-y divide-[#DCE9EB]">
-                    {data.recentCandidates.map((candidate) => {
-                      const statusMeta = APPLICATION_STATUS_META[candidate.status];
-                      const detailHref = candidate.jobId
-                        ? `/company-vacancies/${encodeURIComponent(candidate.jobId)}/applicants/${encodeURIComponent(candidate.applicationId)}`
-                        : "/company-applicants";
-                      return (
-                        <li
-                          key={candidate.applicationId}
-                          className="flex flex-wrap items-center justify-between gap-3 py-3"
-                        >
-                          <div className="min-w-0 flex-1">
-                            <div className="flex flex-wrap items-center gap-2">
-                              <p className="font-semibold text-[#142E38]">{candidate.fullName}</p>
-                              <Badge variant={statusMeta.variant}>{statusMeta.label}</Badge>
-                            </div>
-                            <p className="text-xs text-uam-muted">
-                              {candidate.major} · {candidate.jobTitle}
-                            </p>
-                            <p className="text-xs text-uam-muted">
-                              Postulado el {formatCompanyDate(candidate.appliedAt)}
-                            </p>
-                          </div>
-                          <Button asChild variant="secondary" size="sm">
-                            <Link href={detailHref}>Evaluar</Link>
-                          </Button>
-                        </li>
-                      );
-                    })}
-                  </ul>
+                  <CandidatesTable candidates={data.recentCandidates} />
                 )}
 
                 {data.candidatesPagination.totalPages > 1 && (
@@ -291,61 +233,89 @@ export function CompanyDashboardPage() {
                 )}
               </section>
 
-              <div className="grid min-w-0 content-start gap-5">
+              <div className={styles.stack}>
                 <CompanyDashboardActivity refresh={reloadTick} />
-                <aside className="company-panel grid content-start gap-3" aria-label="Accesos rápidos empresariales">
-                  <h2 className="text-base font-bold text-[#073F4B]">Accesos directos</h2>
-                  {[
-                    {
-                      href: "/company-vacancies",
-                      title: "Mis vacantes y pasantías",
-                      desc: "Crea borradores, envía a revisión y controla cupos.",
-                      icon: Briefcase,
-                    },
-                    {
-                      href: "/company-applicants",
-                      title: "Evaluación de candidatos",
-                      desc: "Revisa perfiles, CV privados e historial auditable.",
-                      icon: Users,
-                    },
-                    {
-                      href: "/company-profile",
-                      title: "Perfil y galería pública",
-                      desc: "Actualiza logo, descripción y fotos institucionales.",
-                      icon: Building2,
-                    },
-                    {
-                      href: "/company-reports",
-                      title: "Reportes y Excel",
-                      desc: "Consulta métricas y descarga el reporte en XLSX.",
-                      icon: BarChart3,
-                    },
-                  ].map((item) => {
-                    const Icon = item.icon;
-                    return (
-                      <Link
-                        key={item.href}
-                        href={item.href}
-                        className="flex items-start gap-3 rounded-xl border border-[#DCE9EB] p-3 transition-colors hover:border-primary/40 hover:bg-[#F0FAFB]"
-                      >
-                        <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-[#E7F6F6] text-primary">
-                          <Icon className="size-4" aria-hidden="true" />
-                        </span>
-                        <span className="min-w-0 flex-1">
-                          <strong className="block text-sm font-semibold text-[#142E38]">
-                            {item.title}
-                          </strong>
-                          <span className="block text-xs text-uam-muted">{item.desc}</span>
-                        </span>
-                      </Link>
-                    );
-                  })}
-                </aside>
+                <Shortcuts />
               </div>
             </div>
           </>
         ) : null}
       </div>
-    </CompanyLayout>
   );
+}
+
+function CompanyMetrics({ stats, report }: { stats: CompanyDashboardData["stats"]; report: CompanyReportsData["summary"] | null }) {
+  const statuses = report?.applicationsByStatus;
+  const accepted = statuses?.ACCEPTED ?? 0;
+  const answered = accepted + (statuses?.REJECTED ?? 0);
+  const total = answered + (statuses?.PENDING ?? 0) + (statuses?.REVIEWING ?? 0);
+  const responseRate = total ? `${Math.round(answered * 100 / total)} %` : "—";
+  const metrics = [
+    { label: "Vacantes activas", value: stats.activeJobs, href: "/company-vacancies?status=OPEN", icon: Briefcase, note: `${stats.draftJobs} borradores · ${stats.pausedJobs} pausadas` },
+    { label: "Recibidas", value: stats.newCandidates, href: "/company-applicants?status=PENDING", icon: Users, note: "Pendientes de revisión" },
+    { label: "En revisión", value: stats.reviewing, href: "/company-applicants?status=REVIEWING", icon: Clock3, note: "En evaluación" },
+    { label: "Seleccionadas", value: statuses ? accepted : "—", href: "/company-applicants?status=ACCEPTED", icon: CircleCheck, note: "Con decisión favorable" },
+    { label: "Tasa de respuesta", value: responseRate, href: "/company-reports", icon: BarChart3, note: "Con decisión final" },
+  ];
+  return <section aria-label="Indicadores clave" className={`${styles.metrics} ${styles.companyMetrics}`} data-dashboard-enter="1">
+    {metrics.map(({ label, value, href, icon: Icon, note }) => <Link key={label} href={href}
+      className={`${styles.panel} ${styles.metric} ${styles.metricLink}`}>
+      <span className={styles.iconTile}><Icon aria-hidden="true" /></span>
+      <h2>{label}</h2>
+      <strong>{value}</strong>
+      <span className={styles.metricNote}>{note}</span>
+    </Link>)}
+  </section>;
+}
+
+function CandidatesTable({ candidates }: { candidates: CompanyDashboardCandidate[] }) {
+  return <table className={styles.candidateTable} aria-label="Postulaciones recientes">
+    <thead><tr>
+      <th scope="col">Candidato</th><th scope="col">Carrera</th><th scope="col">Estado</th><th scope="col">Fecha</th>
+      <th scope="col" aria-label="Acciones"><span className={styles.actionLabel}>Acciones</span><span className={styles.compactAction}>Ver</span></th>
+    </tr></thead>
+    <tbody>{candidates.map((candidate) => {
+      const status = APPLICATION_STATUS_META[candidate.status];
+      const detailHref = candidate.jobId
+        ? `/company-vacancies/${encodeURIComponent(candidate.jobId)}/applicants/${encodeURIComponent(candidate.applicationId)}`
+        : "/company-applicants";
+      const initials = candidate.fullName.trim().split(/\s+/).slice(0, 2).map((part) => part.charAt(0)).join("").toLocaleUpperCase("es");
+      const date = formatCompanyDate(candidate.appliedAt);
+      return <tr key={candidate.applicationId}>
+        <td><div className={styles.candidateName}>
+          <span className={styles.iconTile} aria-hidden="true">{initials || "U"}</span>
+          <div>
+            {candidate.fullName}
+            <small>{candidate.jobTitle}</small>
+            <small className={styles.compactMeta}>{candidate.major} · {date}</small>
+          </div>
+        </div></td>
+        <td>{candidate.major}</td>
+        <td><Badge className="whitespace-normal" variant={status.variant}>{status.label}</Badge></td>
+        <td>{date}</td>
+        <td><Button asChild variant="outline" size="sm" className={styles.candidateAction}>
+          <Link href={detailHref} aria-label={`Evaluar a ${candidate.fullName}`} title="Evaluar postulación"><MoreHorizontal aria-hidden="true" /></Link>
+        </Button></td>
+      </tr>;
+    })}</tbody>
+  </table>;
+}
+
+function Shortcuts() {
+  const shortcuts = [
+    { href: "/company-reports", title: "Crear reporte", detail: "Consulta y descarga tus métricas.", icon: FileText },
+    { href: "/company-applicants", title: "Buscar candidatos", detail: "Explora y filtra postulaciones.", icon: Users },
+    { href: "/company-profile", title: "Editar perfil empresarial", detail: "Actualiza los datos de tu empresa.", icon: Building2 },
+  ];
+  return <aside className={styles.panel} aria-labelledby="company-shortcuts">
+    <h2 id="company-shortcuts">Accesos directos</h2>
+    <div className={styles.shortcutGrid}>
+      {shortcuts.map(({ href, title, detail, icon: Icon }) => <Link key={href} href={href} className={styles.shortcut}>
+        <Icon size={21} aria-hidden="true" />
+        <strong>{title}</strong>
+        <p>{detail}</p>
+        <ArrowRight size={17} aria-hidden="true" />
+      </Link>)}
+    </div>
+  </aside>;
 }

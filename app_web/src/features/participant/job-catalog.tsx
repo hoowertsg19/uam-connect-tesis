@@ -1,37 +1,33 @@
 "use client";
 
-import { useCallback, useRef, type FormEvent } from "react";
+import { useCallback, useRef, type CSSProperties, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Building2, Search, SlidersHorizontal } from "lucide-react";
-import { ParticipantLayout } from "@/components/layout/participant-layout";
+import { ArrowRight, Bookmark, Building2, ChevronDown, Compass, Search, SlidersHorizontal, Sparkles } from "lucide-react";
+import { ParticipantContentLoading, ParticipantPageHeading } from "@/components/layout/participant-workspace";
 import { EmptyState } from "@/components/shared/empty-state";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useSession } from "@/features/auth/context/session-provider";
-import { APPLICATIONS_PATH } from "./applications-api";
 import { Resource } from "./dashboard-panels";
-import { dateLabels, getJobPage, jobHref, jobsHref, jobViews, modalityLabels, parseJobQuery, sortLabels, typeLabels, JOBS_PATH, type JobPage, type JobView, type ParticipantJob } from "./job-catalog-api";
+import { dateLabels, getJobPage, jobHref, jobsHref, jobViews, modalityLabels, parseJobQuery, sortLabels, typeLabels, type JobPage, type JobView, type ParticipantJob } from "./job-catalog-api";
 import { JobSavedButton } from "./job-saved-button";
 import { CompareJobButton, ComparisonSelection } from "./job-comparison-state";
 import { companyHref } from "./company-profile-api";
-import { PROFILE_PATH } from "./student-profile-api";
 import { useDashboardResource } from "./use-dashboard-resource";
 import { cn } from "@/lib/utils";
 
 const viewLabels = { explore: "Explorar", recommended: "Recomendadas", saved: "Guardadas" };
 const headings = { explore: "Oportunidades que conectan contigo", recommended: "Recomendadas para ti", saved: "Tus vacantes guardadas" };
+const descriptions = {
+  explore: "Busca empleos y pasantías por puesto, empresa o modalidad.",
+  recommended: "Revisa las oportunidades sugeridas según tu perfil y tus intereses.",
+  saved: "Retoma las oportunidades que guardaste para revisar después.",
+};
+const viewIcons = { explore: Compass, recommended: Sparkles, saved: Bookmark };
 const emptyTitles = { explore: "No hay oportunidades para esta búsqueda", recommended: "Aún no hay oportunidades recomendadas", saved: "No hay oportunidades guardadas en esta vista" };
-export const vacancyDestinations = { home: "/student-dashboard", jobs: JOBS_PATH, applications: APPLICATIONS_PATH, profile: PROFILE_PATH };
-export const vacancyPanel = "rounded-xl border border-border bg-white p-4 sm:p-6";
-export const vacancyWorkspace = "grid min-w-0 gap-5 px-4 pt-4 pb-6 @xl:gap-6 @xl:px-8 @xl:pt-8 @4xl:px-10";
-
-export function VacanciesBanner() {
-  return <div className="hidden rounded-xl border-s-4 border-primary bg-secondary px-6 py-4 text-uam-ink @3xl:block">
-    <p className="text-xs font-semibold text-primary uppercase">Explora / Oportunidades</p>
-    <p className="mt-1 font-semibold">Encuentra oportunidades que conectan contigo.</p>
-  </div>;
-}
+export const vacancyPanel = "campus-panel";
+export const vacancyWorkspace = "campus-workspace campus-enter";
 
 export function JobCatalog() {
   const { user } = useSession();
@@ -39,27 +35,20 @@ export function JobCatalog() {
   const { view, params, page } = parseJobQuery(search);
   const query = params.toString();
   return (
-    <ParticipantLayout destinations={vacancyDestinations} activeItem="jobs" section="Vacantes">
-      <div className={vacancyWorkspace}>
-        <VacanciesBanner />
-        <header className="grid gap-2">
-          <p className="text-xs font-semibold uppercase text-primary">Encuentra tu oportunidad</p>
-          <h1 className="text-2xl font-bold @3xl:text-3xl">{headings[view]}</h1>
-        </header>
-        <nav aria-label="Vistas de vacantes" className="flex flex-wrap gap-1.5">
-          {jobViews.map((item) => (
-            <Link key={item} href={jobsHref(new URLSearchParams(item === "explore" ? {} : { view: item }))}
-              aria-current={item === view ? "page" : undefined}
-              className={cn("inline-flex min-h-11 items-center rounded-lg px-2 py-2 text-xs font-medium hover:bg-secondary sm:px-4 sm:text-sm",
-                item === view ? "bg-secondary text-primary" : "text-uam-muted")}>
-              {viewLabels[item]}
-            </Link>
-          ))}
+      <div className={cn(vacancyWorkspace, "campus-catalog")}>
+        <ParticipantPageHeading section="jobs" title={headings[view]} description={descriptions[view]} />
+        <nav aria-label="Vistas de vacantes" className="campus-tabs"
+          style={{ "--campus-tab-index": jobViews.indexOf(view) } as CSSProperties}>
+          {jobViews.map((item) => {
+            const Icon = viewIcons[item];
+            return <Link key={item} href={jobsHref(new URLSearchParams(item === "explore" ? {} : { view: item }))}
+              aria-current={item === view ? "page" : undefined}>
+              <Icon aria-hidden="true" /> {viewLabels[item]}
+            </Link>;
+          })}
         </nav>
-        <ComparisonSelection query={query} />
         <CatalogResults key={`${user?.id}:${query}`} view={view} query={query} page={page} />
       </div>
-    </ParticipantLayout>
   );
 }
 
@@ -92,9 +81,9 @@ function CatalogResults({ view, query, page }: { view: JobView; query: string; p
   }
 
   return <>
-    {canFilter && <form onSubmit={apply} className={cn(vacancyPanel, "flex flex-wrap items-end gap-2")}>
+    {canFilter && <form onSubmit={apply} className="campus-search" role="search" aria-label="Buscar en el catálogo">
       <label className="grid min-w-0 flex-1 basis-36 gap-1.5 text-sm font-medium">
-        Buscar vacantes
+        <span className="sr-only">Buscar vacantes</span>
         <span className="relative">
           <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-uam-muted" aria-hidden="true" />
           <Input name="search" className="min-w-0 pl-9" defaultValue={params.get("search") ?? ""} maxLength={200} placeholder="Puesto o empresa" />
@@ -102,10 +91,11 @@ function CatalogResults({ view, query, page }: { view: JobView; query: string; p
       </label>
       <Button type="submit">Buscar</Button>
     </form>}
-    <div className={cn("grid min-w-0 items-start gap-5", canFilter && "@3xl:grid-cols-[minmax(14rem,1fr)_minmax(0,3.7fr)]")}>
-      {canFilter && <details className={vacancyPanel} ref={openWideFilters}>
-        <summary className="cursor-pointer font-semibold">
-          <SlidersHorizontal className="mr-1 inline size-4 align-middle" aria-hidden="true" /> Filtrar
+    <ComparisonSelection query={query} />
+    <div className={cn("campus-catalog-content grid min-w-0 items-start gap-4", canFilter && "@3xl:grid-cols-[minmax(14rem,1fr)_minmax(0,3.5fr)]")}>
+      {canFilter && <details className="campus-panel campus-filters campus-disclosure" ref={openWideFilters}>
+        <summary className="campus-disclosure-heading">
+          <SlidersHorizontal aria-hidden="true" /> <span>Filtrar</span> <ChevronDown aria-hidden="true" />
         </summary>
         <form onSubmit={apply} className="mt-4 grid gap-3">
           <FilterSelect name="modality" label="Modalidad" params={params} options={Object.entries(modalityLabels)} blank="Todas" />
@@ -120,11 +110,11 @@ function CatalogResults({ view, query, page }: { view: JobView; query: string; p
           <Link className="text-sm font-semibold text-primary underline-offset-4 hover:underline" href={jobsHref(new URLSearchParams(view === "saved" ? { view } : {}))}>Limpiar filtros</Link>
         </form>
       </details>}
-      <section aria-labelledby="vacancy-results" aria-busy={resource.loading} className="grid min-w-0 gap-3">
+      <section aria-labelledby="vacancy-results" aria-busy={resource.loading} className="campus-results">
         <h2 ref={resultsHeading} id="vacancy-results" tabIndex={-1} className="text-lg font-semibold">
-          {resource.data && !resource.error ? `${resource.data.pagination.total} oportunidades` : "Resultados"}
+          {resource.data && !resource.error ? `${resource.data.pagination.total} ${resource.data.pagination.total === 1 ? "oportunidad" : "oportunidades"}` : "Resultados"}
         </h2>
-        <Resource {...resource} title="las oportunidades">
+        <Resource {...resource} title="las oportunidades" pending={<ParticipantContentLoading title="Cargando las oportunidades" />}>
           {(data) => <>
             {data.jobs.length > 0 ? <ul className="grid gap-3">
               {data.jobs.map((job) => <li key={job.id}>
@@ -136,8 +126,11 @@ function CatalogResults({ view, query, page }: { view: JobView; query: string; p
                     else void resource.reload();
                   }} />
               </li>)}
-            </ul> : <EmptyState title={data.pagination.total > 0 ? "Esta página no tiene resultados" : emptyTitles[view]}
-              description={data.pagination.total > 0 ? "Vuelve a una página con resultados." : view === "recommended" ? "Explora las vacantes abiertas para conocer otras oportunidades." : "Puedes cambiar los filtros o explorar otras oportunidades."} />}
+            </ul> : <EmptyState className="campus-section-empty" icon={<Search aria-hidden="true" />}
+              title={data.pagination.total > 0 ? "Esta página no tiene resultados" : emptyTitles[view]}
+              description={data.pagination.total > 0 ? "Vuelve a una página con resultados." : view === "saved"
+                ? "Guarda las vacantes que quieras revisar después. Si ya guardaste alguna, prueba con otros filtros."
+                : view === "recommended" ? "Explora las vacantes abiertas para conocer otras oportunidades." : "Prueba cambiar el texto de búsqueda o quitar algún filtro."} />}
             <Pagination data={data} pageLink={pageLink} />
           </>}
         </Resource>
@@ -186,19 +179,21 @@ export function VacancyCard({ job, query, recommended, onSaved }: {
   job: ParticipantJob; query: string; recommended: boolean; onSaved?: (saved: boolean) => void;
 }) {
   const employer = [job.companyProfile?.companyName, job.location || job.companyProfile?.location].filter(Boolean).join(" · ");
-  const meta = [job.modality && modalityLabels[job.modality], job.opportunityType && typeLabels[job.opportunityType], job.schedule].filter(Boolean).join(" · ");
+  const meta = [job.opportunityType && typeLabels[job.opportunityType], job.modality && modalityLabels[job.modality], job.schedule].filter(Boolean);
   const canOpen = !job.unavailable && job.status === "OPEN";
   const context = new URLSearchParams(query);
   const publicCompany = canOpen && job.companyProfile?.id && !context.has("company")
     ? companyHref(job.companyProfile.id, context) : null;
-  return <article className={cn(vacancyPanel, "grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-2 gap-y-3 @xl:grid-cols-[auto_minmax(0,1fr)_auto] @xl:gap-x-4")}>
-    <span className="hidden rounded-lg bg-secondary p-3 text-primary @xl:inline-flex"><Building2 className="size-5" aria-hidden="true" /></span>
+  return <article className="campus-vacancy">
+    <span className="campus-vacancy__icon"><Building2 className="size-5" aria-hidden="true" /></span>
     <div className="grid min-w-0 gap-1.5">
       <h3 className="font-semibold">{job.title}</h3>
       {employer && <p className="text-sm text-uam-muted">{publicCompany
         ? <Link prefetch={false} href={publicCompany} className="text-primary underline underline-offset-2">{employer}</Link>
         : employer}</p>}
-      {meta && <p className="text-xs text-uam-muted">{meta}</p>}
+      {meta.length > 0 && <ul className="campus-vacancy__tags" aria-label="Características de la vacante">
+        {meta.map((item, index) => <li key={index}>{item}</li>)}
+      </ul>}
       {!canOpen && !job.unavailable && <p className="text-xs font-semibold text-uam-muted">Vacante no disponible</p>}
       {job.hasApplied && <p className="text-xs font-semibold text-primary">Ya postulaste a esta oportunidad</p>}
       {job.capacity?.isAcceptingApplications === false && !job.unavailable && <p className="text-xs font-semibold text-uam-muted">No recibe postulaciones</p>}
@@ -208,18 +203,18 @@ export function VacancyCard({ job, query, recommended, onSaved }: {
         </ul>
       )}
     </div>
-    <div className="grid justify-items-end gap-2 @xl:col-start-3 @xl:row-start-1">
+    <div className="campus-vacancy__actions">
       {canOpen && (
         <Button asChild size="sm" className="hidden @xl:inline-flex">
-          <Link href={jobHref(job.id, query)} aria-label={`Ver vacante: ${job.title}`}>Ver vacante</Link>
+          <Link href={jobHref(job.id, query)} aria-label={`Ver vacante: ${job.title}`}>Ver vacante <ArrowRight aria-hidden="true" /></Link>
         </Button>
       )}
       {(job.saved || canOpen) &&
         <JobSavedButton id={job.id} title={job.title} saved={job.saved} icon onSaved={onSaved} />}
     </div>
-    {canOpen && <Button asChild size="sm" className="col-span-full justify-self-stretch @xl:hidden">
-      <Link href={jobHref(job.id, query)} aria-label={`Ver vacante: ${job.title}`}>Ver vacante</Link>
+    {canOpen && <Button asChild size="sm" className="campus-vacancy__mobile justify-self-stretch @xl:hidden">
+      <Link href={jobHref(job.id, query)} aria-label={`Ver vacante: ${job.title}`}>Ver vacante <ArrowRight aria-hidden="true" /></Link>
     </Button>}
-    {canOpen && <div className="col-span-full"><CompareJobButton job={job} /></div>}
+    {canOpen && <div className="campus-vacancy__compare"><CompareJobButton job={job} /></div>}
   </article>;
 }

@@ -231,19 +231,6 @@ a.participant-nav__item:hover, .participant-nav__item--active {
   .participant-job__action:hover { background: var(--muted); border-color: var(--primary); }
 }
 
-@container (min-width: 52rem) {
-  .participant-dashboard { grid-template-columns: minmax(0, 2.05fr) minmax(0, 1fr); column-gap: 1.125rem; row-gap: 1.4rem; }
-  .participant-hero, .participant-metrics, .participant-private { grid-column: 1 / -1; }
-  .participant-recommendations { grid-area: 3 / 1 / 5 / 2; }
-  .participant-profile { grid-area: 3 / 2 / 4 / 3; align-self: end; border: 1px solid var(--participant-stroke); border-bottom: 0; border-radius: 1.125rem 1.125rem 0 0; }
-  .participant-recent { grid-area: 4 / 2 / 5 / 3; margin-top: -1.4rem; border-radius: 0 0 1.125rem 1.125rem; border-top: 0; padding: 0.4rem 1.3rem 1.3rem; }
-  .participant-recent h2 { border-top: 1px solid var(--participant-stroke); padding-top: 0.8rem; }
-  .participant-profile__summary { padding: 1.1rem 1.3rem 0.9rem; }
-  .participant-profile__action { padding: 0.2rem 1.3rem 0.35rem; background: white; }
-  .participant-profile__button { background: none; color: var(--primary); padding-inline: 0; min-height: 2rem; }
-  .participant-profile__button:hover { background: none; }
-}
-
 @media (min-width: 48rem) {
   .participant-shell { display: grid; grid-template-columns: 5rem minmax(0, 1fr); }
   .participant-nav--sidebar { position: sticky; top: 0; display: flex; flex-direction: column; align-self: start; min-block-size: 100dvh; padding: 1rem; border-right: 1px solid #dce9eb; background: white; }

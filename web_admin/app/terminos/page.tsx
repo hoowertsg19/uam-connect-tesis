@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 export default function TerminosPage() {
   return (
     <main className="min-h-screen bg-slate-50 py-14 px-4">
-      <article className="max-w-3xl mx-auto">
+      <article className="admin-document max-w-3xl mx-auto">
         {/* ── Encabezado ── */}
         <header className="mb-10">
           <Link

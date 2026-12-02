@@ -28,8 +28,15 @@ describe("M02-B1 Participant Registration & OTP Verification (AUTH-04 / AUTH-05)
   });
 
   it("valida formato de CIF y muestra error accesible si no es elegible", async () => {
-    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
-      mockJsonResponse(200, {
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      if (String(input).endsWith("/auth/privacy-policy")) {
+        return mockJsonResponse(200, {
+          success: true,
+          message: "ok",
+          data: { status: "approved", registrationAvailable: true },
+        });
+      }
+      return mockJsonResponse(200, {
         success: true,
         message: "ok",
         data: {
@@ -37,8 +44,8 @@ describe("M02-B1 Participant Registration & OTP Verification (AUTH-04 / AUTH-05)
           academicStatus: null,
           mayRequestAlumniReview: false,
         },
-      }),
-    );
+      });
+    });
 
     render(<ParticipantRegisterView />);
 
@@ -51,7 +58,11 @@ describe("M02-B1 Participant Registration & OTP Verification (AUTH-04 / AUTH-05)
     expect(
       await screen.findByText(/debe contener exactamente 8 dígitos/i),
     ).toBeInTheDocument();
-    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(
+      fetchSpy.mock.calls.some(([url]) =>
+        String(url).endsWith("/auth/institutional-check"),
+      ),
+    ).toBe(false);
 
     fireEvent.change(cifInput, { target: { value: "99998888" } });
     fireEvent.click(
