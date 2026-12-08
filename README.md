@@ -8,14 +8,16 @@
 
 <br />
 
-[![Node.js](https://img.shields.io/badge/Node.js-22_LTS-339933?style=flat-square&logo=nodedotjs&logoColor=white)](backend_api/package.json)
-[![Express](https://img.shields.io/badge/Express-5.3-07262E?style=flat-square&logo=express&logoColor=white)](backend_api/package.json)
-[![Prisma](https://img.shields.io/badge/Prisma_ORM-7.10-2D3748?style=flat-square&logo=prisma&logoColor=white)](backend_api/prisma/schema.prisma)
-[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17%2F18-336791?style=flat-square&logo=postgresql&logoColor=white)](backend_api/prisma/schema.prisma)
-[![Next.js](https://img.shields.io/badge/Next.js-16.4-000000?style=flat-square&logo=nextdotjs&logoColor=white)](app_web/package.json)
-[![React](https://img.shields.io/badge/React-19.3-0099A8?style=flat-square&logo=react&logoColor=white)](app_web/package.json)
-[![Flutter](https://img.shields.io/badge/Flutter-3.44%2B-02569B?style=flat-square&logo=flutter&logoColor=white)](app_movil/pubspec.yaml)
-[![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?style=flat-square&logo=docker&logoColor=white)](docker-compose.dev.yml)
+<p align="center">
+  <a href="backend_api/package.json"><img src="docs/assets/readme/badges/nodejs.svg" alt="Node.js 22 LTS" height="22" /></a>
+  <a href="backend_api/package.json"><img src="docs/assets/readme/badges/express.svg" alt="Express 5.3" height="22" /></a>
+  <a href="backend_api/prisma/schema.prisma"><img src="docs/assets/readme/badges/prisma.svg" alt="Prisma ORM 7.10" height="22" /></a>
+  <a href="backend_api/prisma/schema.prisma"><img src="docs/assets/readme/badges/postgresql.svg" alt="PostgreSQL 17/18" height="22" /></a>
+  <a href="app_web/package.json"><img src="docs/assets/readme/badges/nextjs.svg" alt="Next.js 16.4" height="22" /></a>
+  <a href="app_web/package.json"><img src="docs/assets/readme/badges/react.svg" alt="React 19.3" height="22" /></a>
+  <a href="app_movil/pubspec.yaml"><img src="docs/assets/readme/badges/flutter.svg" alt="Flutter 3.44+" height="22" /></a>
+  <a href="docker-compose.dev.yml"><img src="docs/assets/readme/badges/docker.svg" alt="Docker Compose" height="22" /></a>
+</p>
 
 <p align="center">
   <strong>«Desarrollo de un sistema multiplataforma para la gestión de vacantes, pasantías y postulaciones de estudiantes y egresados de la Universidad Americana»</strong>

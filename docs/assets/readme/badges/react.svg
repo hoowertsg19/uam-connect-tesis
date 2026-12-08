@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="113" height="24" viewBox="0 0 113 24" role="img" aria-label="React: 19.3">
+  <title>React: 19.3</title>
+  <clipPath id="r">
+    <rect width="113" height="24" rx="4" fill="#fff"/>
+  </clipPath>
+  <g clip-path="url(#r)">
+    <rect width="69" height="24" fill="#222B35"/>
+    <rect x="69" width="44" height="24" fill="#008B99"/>
+  </g>
+  <rect x="0.5" y="0.5" width="112" height="23" rx="3.5" fill="none" stroke="rgba(255,255,255,0.12)"/>
+  <g transform="translate(7, 5) scale(0.5833)">
+    <circle cx="12" cy="12" r="2.15" fill="#fff"/><g stroke="#fff" stroke-width="1.35" fill="none"><ellipse rx="10" ry="4.1" cx="12" cy="12"/><ellipse rx="10" ry="4.1" cx="12" cy="12" transform="rotate(60 12 12)"/><ellipse rx="10" ry="4.1" cx="12" cy="12" transform="rotate(120 12 12)"/></g>
+  </g>
+  <g fill="#FFFFFF" font-family="Verdana,Geneva,DejaVu Sans,sans-serif" font-size="11">
+    <text x="25" y="15.8" font-weight="600">React</text>
+    <text x="91" y="15.8" text-anchor="middle" font-weight="700">19.3</text>
+  </g>
+</svg>
